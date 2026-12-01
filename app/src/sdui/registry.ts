@@ -213,6 +213,12 @@ export const CORE_COMPONENTS = [
    */
   "PersonBot",
   /**
+   * NOT A COMPONENT — PersonBot's `avatar` may be a look of its own (a spec over Blip, as BotBuddy takes), not only an id in the
+   * catalog (personBotCore.ts readPersonBot; looks.avatar compiles it). The Wall's bots are drawn this way, each made from parts by
+   * its owner; a build without it is sent the catalog's character nearest the look.
+   */
+  "PersonBotLook",
+  /**
    * NOT A COMPONENT — the messages' face: "Tailzu Bricolage", "Tailzu Bricolage Medium" and "Tailzu Bricolage SemiBold"
    * (Bricolage Grotesque 400, 500, 600). Loaded as the Geist faces are, from the bootstrap's `fonts` (theme/remoteFonts.ts), which
    * the server fills with them for a build that says this; others get the same nodes in Geist.

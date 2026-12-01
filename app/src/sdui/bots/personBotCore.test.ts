@@ -58,6 +58,10 @@ test("the node's props: a size in range (32 by default), a colour that is one, l
   assert.deepStrictEqual(d, { seed: "", avatar: "", color: PERSON.ink, size: 32, live: true, label: "" });
   const p = readPersonBot({ seed: "u1", avatar: "pip", color: "#B5654A", size: 28.4, live: false, label: "Mom" });
   assert.deepStrictEqual(p, { seed: "u1", avatar: "pip", color: "#B5654A", size: 28, live: false, label: "Mom" });
+  // A look of its own (PersonBotLook: a Wall bot's face, made from parts) is kept as it is, for looks.avatar to compile.
+  const own = { extends: "blip", eyes: { style: "two" }, wear: [{ part: "cap", on: "crown" }] };
+  assert.deepStrictEqual(readPersonBot({ seed: "w", avatar: own }).avatar, own);
+  assert.strictEqual(readPersonBot({ seed: "w", avatar: ["pip"] }).avatar, "");
   assert.strictEqual(readPersonBot({ size: 4 }).size, PERSON.minSize);
   assert.strictEqual(readPersonBot({ size: 4000 }).size, PERSON.maxSize);
   assert.strictEqual(readPersonBot({ size: "big" }).size, 32);

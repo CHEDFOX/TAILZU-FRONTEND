@@ -10,7 +10,7 @@
  * screen step (each measured twice a second), and nothing runs in the background. Reduce Motion, or `live` false: his standing
  * pose, still. A fault in the drawing leaves a plain circle in his colour (what a build without PersonBot is sent).
  *
- *   { type: "PersonBot", props: { seed, avatar, color, size?, live?, label? } }
+ *   { type: "PersonBot", props: { seed, avatar, color, size?, live?, label? } }    avatar: an id, or a look of its own (PersonBotLook)
  *
  * PersonBotView is the same bot for a component that draws people from data (MentionField's "@" list).
  */

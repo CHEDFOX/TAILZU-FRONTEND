@@ -48,7 +48,8 @@ export const PERSON = {
 /** What the node says (types.ts PersonBotProps), read safely: a size in range, a colour that is one. */
 export interface PersonBotSpec {
   seed: string;
-  avatar: string;
+  /** An avatar's id in the catalog, or a look of its own over Blip (a Wall bot's face: PersonBotLook). */
+  avatar: string | Record<string, unknown>;
   color: string;
   size: number;
   live: boolean;
@@ -62,7 +63,7 @@ export function readPersonBot(p: Record<string, unknown> | null | undefined): Pe
   const c = typeof p?.color === "string" ? p.color.trim() : "";
   return {
     seed: typeof p?.seed === "string" || typeof p?.seed === "number" ? String(p.seed) : "",
-    avatar: typeof p?.avatar === "string" ? p.avatar : "",
+    avatar: typeof p?.avatar === "string" ? p.avatar : p?.avatar && typeof p.avatar === "object" && !Array.isArray(p.avatar) ? (p.avatar as Record<string, unknown>) : "",
     color: /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c) ? c : PERSON.ink,
     size,
     live: p?.live !== false,
