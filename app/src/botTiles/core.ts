@@ -5179,10 +5179,14 @@ export class BotTile {
     if (pl !== this.fillNow) ctx.fillStyle = pl;
     const g = clamp(this.glow, 0, 1.5);
     const tip = av.light ? ANT_B2 : ANT_A2, tipX = x[tip]!, tipY = y[tip]!;
-    ctx.globalAlpha = alpha * (0.12 + 0.24 * g + (this.mood === "working" ? 0.1 : 0));
-    ctx.beginPath();
-    ctx.arc(tipX, tipY, S * (0.09 + 0.06 * g), 0, TAU);
-    ctx.fill();
+    // NO HALO AT REST: the tip is the stalk's own egg, as in the icon. Only while a moment lights it (the microphone live, a
+    // glow track) does a soft halo come up round it, as bright as the light is, and go again with it.
+    if (g > 0.05) {
+      ctx.globalAlpha = alpha * 0.24 * Math.min(1, g);
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, S * (0.07 + 0.06 * g), 0, TAU);
+      ctx.fill();
+    }
     ctx.globalAlpha = alpha;
     ctx.beginPath();
     this.eggTip(ctx, av.light, tipX, tipY, S * av.antTipR[av.light]!);
