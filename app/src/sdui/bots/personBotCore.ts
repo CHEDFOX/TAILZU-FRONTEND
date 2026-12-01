@@ -55,6 +55,8 @@ export interface PersonBotSpec {
   live: boolean;
   /** What a screen reader says; "": he is decoration beside the name. */
   label: string;
+  /** His own gestures (moments in the catalog), instead of everyone's: a Wall bot's signature move (PersonBotLook). Empty: everyone's. */
+  gestures: string[];
 }
 
 export function readPersonBot(p: Record<string, unknown> | null | undefined): PersonBotSpec {
@@ -68,6 +70,7 @@ export function readPersonBot(p: Record<string, unknown> | null | undefined): Pe
     size,
     live: p?.live !== false,
     label: typeof p?.label === "string" ? p.label : "",
+    gestures: Array.isArray(p?.gestures) ? p.gestures.filter((g): g is string => typeof g === "string" && g.length > 0 && g.length <= 40).slice(0, 4) : [],
   };
 }
 

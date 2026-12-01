@@ -134,7 +134,7 @@ export function PersonBotView(p: ViewProps): React.ReactElement {
 
 export const PersonBot = ({ props, style }: CompProps): React.ReactElement => <PersonBotView {...readPersonBot(props)} style={style} />;
 
-function Person({ seed, avatar, color, size, live: liveProp, label, style }: ViewProps): React.ReactElement {
+function Person({ seed, avatar, color, size, live: liveProp, label, gestures: own, style }: ViewProps): React.ReactElement {
   const reduced = useReducedMotion();
   const live = liveProp && reduced === false;
   const L = useLooks();
@@ -149,9 +149,14 @@ function Person({ seed, avatar, color, size, live: liveProp, label, style }: Vie
     every: K.list<number>("ui.PersonBot.everyS", [16, 36]) as [number, number],
     first: K.list<number>("ui.PersonBot.firstS", [4, 24]) as [number, number],
   })), [bot, st, n, size]);
+  // His own (a Wall bot's signature move) when the node names any this build can play; else everyone's, from the server's knobs.
+  const ownKey = own.join(",");
   const gestures = useMemo(
-    () => K.list<string>("ui.PersonBot.gestures", ["shrug", "react.look"]).map((id) => L.moment(id)).filter((m): m is Moment => !!m),
-    [L],
+    () => {
+      const mine = own.map((id) => L.moment(id)).filter((m): m is Moment => !!m);
+      return mine.length ? mine : K.list<string>("ui.PersonBot.gestures", ["shrug", "react.look"]).map((id) => L.moment(id)).filter((m): m is Moment => !!m);
+    },
+    [L, ownKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // The box is the middle of his world: drawn from there.

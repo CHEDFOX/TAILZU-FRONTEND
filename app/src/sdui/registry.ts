@@ -215,7 +215,8 @@ export const CORE_COMPONENTS = [
   /**
    * NOT A COMPONENT — PersonBot's `avatar` may be a look of its own (a spec over Blip, as BotBuddy takes), not only an id in the
    * catalog (personBotCore.ts readPersonBot; looks.avatar compiles it). The Wall's bots are drawn this way, each made from parts by
-   * its owner; a build without it is sent the catalog's character nearest the look.
+   * its owner; a build without it is sent the catalog's character nearest the look. With it, `gestures` names the moments
+   * that one bot plays now and then instead of everyone's: its own signature move.
    */
   "PersonBotLook",
   /**
