@@ -26,6 +26,7 @@ import { num, str } from "./knobs";
 import { gesturesOn, motionMode, nodeOff, noteBadNode, rulesOn } from "./safety";
 import { usesMotion, wrapMotion, type MotionHost } from "./motion";
 import { usesGesture, wrapGesture, type GestureHost } from "./gesture";
+import { SwipeArea, usesSwipe } from "./swipe/Swipe";
 import {
   NO_EXPRESSIONS, compileNode, kernelScope, resolveActionRef, resolveInto, scopeFor,
   type OpsGuard, type RenderScope, type ScreenBudget,
@@ -458,6 +459,9 @@ function RenderNodeBody({ node, ctx, scope }: { node: Node; ctx: Ctx; scope?: Re
   }
   if (on(ctx, "gesture") && gesturesOn() && usesGesture(node)) {
     rendered = wrapGesture(node, rendered, ctx.hosts?.gesture as GestureHost | undefined);
+  } else if (usesSwipe(node.on as Record<string, unknown> | undefined)) {
+    // A sideways swipe on the node (capability Swipe1, swipe/Swipe.tsx): left or right fires its own action.
+    rendered = <SwipeArea onSwipe={(dir) => fire(dir === "left" ? "onSwipeLeft" : "onSwipeRight")}>{rendered}</SwipeArea>;
   }
 
   // Fire onAppear once, and wrap in entry motion if requested (the seven vocab-1 presets, unchanged: a format-2

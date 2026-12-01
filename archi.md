@@ -59,6 +59,7 @@ src/
 ├─ sdui/                  the server-driven UI engine
 │  ├─ SduiApp.tsx         the shell: state, the hooks below in order, and the frame (header, screen, tabs, toast, overlays)
 │  ├─ Renderer.tsx        a node → its component: bindings, conditions, events, motion, styles
+│  ├─ swipe/              a node's onSwipeLeft / onSwipeRight (Swipe1): Swipe.tsx wraps it, swipeCore.ts says what a swipe is
 │  ├─ registry.ts         what this build declares to the server (node types, actions, capabilities)
 │  ├─ actions.ts          the action interpreter (navigate, setState, callEndpoint, iap.*, …)
 │  ├─ fill.ts             "$state.x" references in an action's params and text

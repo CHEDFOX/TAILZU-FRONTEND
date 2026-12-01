@@ -139,6 +139,9 @@ exports.usesMotion = (n) => !!n?.motion && typeof n.motion === "object" && !n.mo
 exports.wrapMotion = (n, child) => React.createElement("motion", null, child);
 exports.usesGesture = (n) => Array.isArray(n?.gestures) && n.gestures.length > 0;
 exports.wrapGesture = (n, child) => React.createElement("gesture", null, child);
+// --- swipe (swipe/Swipe.tsx): a node with onSwipeLeft / onSwipeRight is wrapped in its area
+exports.usesSwipe = (on) => !!on && (on.onSwipeLeft !== undefined || on.onSwipeRight !== undefined);
+exports.SwipeArea = ({ children }) => React.createElement("swipe", null, children);
 exports.SharedOverlay = () => null;
 
 // --- the hosts, the live socket and the shell: nothing this harness draws needs them
@@ -239,6 +242,7 @@ const SOURCES: Record<string, [string, Record<string, string>]> = {
     "./knobs": "./knobs.cjs",
     "./safety": "./safety.cjs",
     "./motion": "./stubs.cjs",
+    "./swipe/Swipe": "./stubs.cjs",
     "./gesture": "./stubs.cjs",
     "./blocks/nodeCore.ts": "./stubs.cjs",
     "./blocks/scope": "./stubs.cjs",

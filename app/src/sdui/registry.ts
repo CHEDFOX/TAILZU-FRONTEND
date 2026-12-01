@@ -220,6 +220,12 @@ export const CORE_COMPONENTS = [
    */
   "PersonBotLook",
   /**
+   * NOT A COMPONENT — a node's `on.onSwipeLeft` / `on.onSwipeRight` fire on a sideways swipe across it (swipe/Swipe.tsx, the rule
+   * in swipeCore.ts): a finger that goes sideways more than up or down, far enough or fast enough. The Wall's bot maker is
+   * swiped through this way; a build without it is given arrows to tap.
+   */
+  "Swipe1",
+  /**
    * NOT A COMPONENT — the messages' face: "Tailzu Bricolage", "Tailzu Bricolage Medium" and "Tailzu Bricolage SemiBold"
    * (Bricolage Grotesque 400, 500, 600). Loaded as the Geist faces are, from the bootstrap's `fonts` (theme/remoteFonts.ts), which
    * the server fills with them for a build that says this; others get the same nodes in Geist.
