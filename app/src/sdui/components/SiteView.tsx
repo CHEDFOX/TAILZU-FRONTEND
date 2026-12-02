@@ -27,6 +27,8 @@ import * as K from "../knobs";
 const LOOK_EVERY_MS = 2000;
 /** How long a read waits after the page loads for a single-page site to draw its content. */
 const READ_SETTLE_MS = 2500;
+/** How long a read that said "not yet" waits before it is asked again. */
+const READ_AGAIN_MS = 2000;
 /** A read that has said nothing by now has failed. */
 const READ_GIVE_UP_MS = 25_000;
 
@@ -69,6 +71,11 @@ export function SiteView({ props, style, fire }: CompProps) {
     if (!m) return;
     if (m.k === "error") {
       if (m.kind === "read" && !sent.current) { sent.current = true; fire("onError", m.message); }
+      return;
+    }
+    // NOT YET: an orders page draws its orders a moment after it loads; the server's script says so, and is asked again.
+    if (m.k === "wait") {
+      if (p.mode === "read" && !sent.current) setTimeout(() => { if (!sent.current) run("read"); }, READ_AGAIN_MS);
       return;
     }
     if (m.k === "read") {

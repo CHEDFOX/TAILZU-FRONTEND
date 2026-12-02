@@ -152,3 +152,9 @@ test("once signed in it stays done, whatever the page does next", () => {
   assert.ok(st.done);
   assert.strictEqual(signInStep(st, at("u", { signIn: true })).next, "wait");
 });
+
+test("a read that says the page has not drawn yet is a wait, not an empty read (SiteViewWait)", () => {
+  assert.deepStrictEqual(parseSiteMessage(JSON.stringify({ k: "read", v: { wait: true } })), { k: "wait" });
+  const r = parseSiteMessage(JSON.stringify({ k: "read", v: { url: "https://www.swiggy.com/my-account/orders", title: "t", text: "₹240 Reorder" } }));
+  assert.strictEqual(r?.k, "read");
+});

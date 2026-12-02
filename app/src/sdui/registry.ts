@@ -150,6 +150,8 @@ export const CORE_COMPONENTS = [
    * this. Nothing of the session leaves the phone: what goes back is a host name, or a page's words. types.ts 3e.
    */
   "SiteView",
+  /** A SiteView read that can wait: a script that answers { wait: true } is asked again two seconds on (SiteView.tsx). */
+  "SiteViewWait",
   /**
    * NOT A COMPONENT — pull to refresh with a bot in it (types.ts PULL_BOT_CAPABILITY): a screen's `pullBot` turns it on
    * for the top, the bottom or both of its Screen (PullBot.tsx, pullBotCore.ts). The server sends it only to a bundle
