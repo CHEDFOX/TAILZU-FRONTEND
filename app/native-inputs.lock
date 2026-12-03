@@ -157,6 +157,9 @@
       "writeNativeFont"
     ],
     "tulmi-keyboard": [],
+    "tulmi-paste": [
+      "armPaste"
+    ],
     "tulmi-perms": [
       "abilities",
       "arrivalArm",
@@ -199,5 +202,5 @@
       "stop"
     ]
   },
-  "sourcesSha256": "4ac233dc811895914d5b86c0176ea65ff11cf3cf3c5f4bd095ee5fe4c2d383c8"
+  "sourcesSha256": "a0108d4dd4c7822a53988da7fb1e5f4051e10ab49b94b34ce4d58a3d2c76e2a9"
 }

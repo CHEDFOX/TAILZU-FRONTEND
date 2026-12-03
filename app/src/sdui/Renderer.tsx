@@ -337,7 +337,8 @@ function RenderNodeBody({ node, ctx, scope }: { node: Node; ctx: Ctx; scope?: Re
     if (on(ctxNow, "defs") && act && typeof act === "object" && "$ref" in (act as object)) {
       act = resolveActionRef(act, kernelScope(baseScope(ctxNow), scopeRef.current));
     }
-    void runAction(act as never, { ...ctxNow, event: value });
+    // Returned, so a component that must wait for what it started can (a box's pasted pictures go up one after another).
+    return runAction(act as never, { ...ctxNow, event: value });
   }, []);
 
   // ONCE A SECOND while this node is on screen, if anything on it reads the clock (SPEC 2.2).

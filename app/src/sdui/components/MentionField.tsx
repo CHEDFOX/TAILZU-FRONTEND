@@ -32,7 +32,7 @@ import { runAction } from "../actions";
 import { callEndpoint } from "../client";
 import type { ActionRef } from "../types";
 import { FooterField } from "./Screen";
-import { PasteKey, usePasteKey } from "./pasteKey";
+import { PasteKey, sendPasted, usePasteKey } from "./pasteKey";
 import { ThoughtContext } from "../bots/thought";
 import { PersonBotView } from "../bots/PersonBot";
 import { readPersonBot } from "../bots/personBotCore";
@@ -98,7 +98,7 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
   const thought = useContext(ThoughtContext);
   // A PICTURE ON THE CLIPBOARD (PasteFiles): while the field has the keyboard, a Paste key over the words (pasteKey.tsx).
   const [hasKeys, setHasKeys] = useState(false);
-  const paste = usePasteKey(!!node?.on?.onPasteFiles, hasKeys);
+  const paste = usePasteKey(!!node?.on?.onPasteFiles, hasKeys, (files) => { void sendPasted(fire, files); });
   const pasted = (data?: string) => { paste.used(); fire("onPasteFiles", data ? { data } : undefined); };
 
   const stRef = useRef(st);

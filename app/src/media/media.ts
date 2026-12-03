@@ -58,11 +58,18 @@ const warn = (what: string, e: unknown) => console.warn(`[Tailzu][media] ${what}
 interface Picked { uri: string; name: string; mime: string; size: number; kind: PickKind }
 
 /**
- * A PICTURE FROM THE CLIPBOARD (pick "clipboard", PasteFiles): the one a box's Paste key already took — iOS's own Paste button
- * hands it over without asking again (components/pasteKey.tsx) — else the one on the clipboard now, as a JPEG the server reads.
+ * A PICTURE FROM THE CLIPBOARD (pick "clipboard", PasteFiles): the file the box's own Paste made (`event.file`, modules/tulmi-paste);
+ * else the one a box's Paste key already took — iOS's own Paste button hands it over without asking again
+ * (components/pasteKey.tsx) — else the one on the clipboard now, as a JPEG the server reads.
  * Written to our cache under a name ("Pasted picture.png") and sent like a picked photo. Nothing there: null (onCancel).
  */
 async function fromClipboard(event: unknown): Promise<Picked | null> {
+  // The box's own Paste took it (modules/tulmi-paste): a file already in our cache, as the phone wrote it.
+  const file = (event as { file?: { uri?: unknown; name?: unknown; mime?: unknown; size?: unknown } } | null | undefined)?.file;
+  if (file && typeof file.uri === "string" && file.uri.startsWith("file://")) {
+    const mime = typeof file.mime === "string" && /^(image|video)\/[\w.+-]+$/.test(file.mime) ? file.mime : "image/jpeg";
+    return { uri: file.uri, name: nameFor("clipboard", file.name, file.uri, mime), mime, size: Number(file.size) || 0, kind: "clipboard" };
+  }
   const handed = (event as { data?: unknown } | null | undefined)?.data;
   let data = typeof handed === "string" ? handed : "";
   if (!data) {

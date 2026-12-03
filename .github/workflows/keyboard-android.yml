@@ -26,6 +26,9 @@ on:
       # either has to go through a real prebuild and Kotlin compile.
       - "app/modules/tulmi-perms/android/**"
       - "app/modules/tulmi-perms/plugin/**"
+      # tulmi-paste: a chat box's own Paste takes a picture (the box's content
+      # receiver). Autolinked, so the compile below builds it.
+      - "app/modules/tulmi-paste/android/**"
       - "app/react-native.config.js"
       - "app/android/**"
       - "app/app.config.ts"

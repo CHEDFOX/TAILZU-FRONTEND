@@ -14,12 +14,21 @@
  *
  * ONCE A PICTURE. Pressed, the key goes until the clipboard changes (or the person comes back to the app, having perhaps
  * copied something else), so the same picture is not put on the message twice by a second look at the box.
+ *
+ * THE BOX'S OWN PASTE, WHERE THE APP BUILD CAN (modules/tulmi-paste). A build that carries it needs no key: a long press in
+ * the box offers the system's own Paste for a picture, as any messaging app does, and the pictures come back as files. The box
+ * arms it while it has the keyboard (`armPaste`) and sends each file through its on.onPasteFiles, one after another. Older
+ * builds (null from natives.ts) keep the key.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform, Pressable, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import Svg, { Path, Rect } from "react-native-svg";
 import * as K from "../knobs";
+import { tulmiPaste } from "../../device/natives";
+import { cleanPasted, type PastedFile } from "./pasteCore";
+
+export { sendPasted, type PastedFile } from "./pasteCore";
 
 const INK = "#0a0a0a";
 const FACE_SEMI = "Tailzu Geist SemiBold";
@@ -27,30 +36,58 @@ const FACE_SEMI = "Tailzu Geist SemiBold";
 /** How long after the box lets go of the keyboard the key stays, so a press on it is not lost to the blur. */
 const HIDE_AFTER_MS = 400;
 
+/** Whether this app build's boxes take a picture through their own Paste (modules/tulmi-paste). */
+export const ownPaste = (): boolean => {
+  const n = tulmiPaste();
+  return !!(n && typeof n.armPaste === "function" && typeof n.addListener === "function");
+};
+
 /**
  * Whether the key shows: `on` (the box can take a picture), the box has the keyboard (`focused`), a picture is on the
- * clipboard, and it has not just been pasted. `used()` is called when it was pressed.
+ * clipboard, and it has not just been pasted. `used()` is called when it was pressed. Where the box's own Paste can take a
+ * picture (`ownPaste`), the key never shows: the box is armed while it has the keyboard and `onFiles` gets what is pasted.
  */
-export function usePasteKey(on: boolean, focused: boolean): { show: boolean; used: () => void } {
+export function usePasteKey(on: boolean, focused: boolean, onFiles?: (files: PastedFile[]) => void): { show: boolean; used: () => void } {
+  const own = on && ownPaste();
+  const take = useRef(onFiles);
+  take.current = onFiles;
+  useEffect(() => {
+    if (!own || !focused) return;
+    const n = tulmiPaste();
+    let sub: { remove(): void } | null = null;
+    try {
+      sub = n?.addListener?.("onPasted", (e) => {
+        const files = cleanPasted(e?.files);
+        if (files.length) take.current?.(files);
+      }) ?? null;
+      n?.armPaste?.(true);
+    } catch { sub = null; }
+    return () => {
+      sub?.remove();
+      try { n?.armPaste?.(false); } catch { /* the box is gone */ }
+    };
+  }, [own, focused]);
+
+  const key = on && !own;
   const [has, setHas] = useState(false);
   const [near, setNear] = useState(false);
   const spent = useRef(false);
   const look = useCallback(() => {
-    if (!on) return;
+    if (!key) return;
     Clipboard.hasImageAsync().then((h) => setHas(!!h && !spent.current)).catch(() => setHas(false));
-  }, [on]);
+  }, [key]);
 
   // The box has the keyboard: look; it let go: the key goes a moment later.
   useEffect(() => {
-    if (!on) return;
+    if (!key) return;
     if (focused) { setNear(true); look(); return; }
     const t = setTimeout(() => setNear(false), HIDE_AFTER_MS);
     return () => clearTimeout(t);
-  }, [on, focused, look]);
+  }, [key, focused, look]);
 
   // Something new copied while the app is open, or the person back in the app: a picture there may be a new one.
   useEffect(() => {
-    if (!on) return;
+    if (!key) return;
     let sub: { remove(): void } | null = null;
     try {
       sub = Clipboard.addClipboardListener((e) => {
@@ -61,10 +98,10 @@ export function usePasteKey(on: boolean, focused: boolean): { show: boolean; use
     } catch { sub = null; }
     const app = AppState.addEventListener("change", (s) => { if (s === "active") { spent.current = false; look(); } });
     return () => { sub?.remove(); app.remove(); };
-  }, [on, look]);
+  }, [key, look]);
 
   const used = useCallback(() => { spent.current = true; setHas(false); }, []);
-  return { show: on && near && has, used };
+  return { show: key && near && has, used };
 }
 
 /**

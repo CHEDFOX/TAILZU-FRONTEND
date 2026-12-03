@@ -5,7 +5,7 @@ import * as K from "../knobs";
 import { useTheme } from "../theme/ThemeContext";
 import type { CompProps } from "./props";
 import { FooterField } from "./Screen";
-import { PasteKey, usePasteKey } from "./pasteKey";
+import { PasteKey, sendPasted, usePasteKey } from "./pasteKey";
 
 /**
  * KitExtras' `keyboard`: email (the email keyboard, no capitals or corrections, filled from the person's addresses) or
@@ -34,7 +34,7 @@ export const TextField = ({ node, props, style, store, fire }: CompProps) => {
   // keyboard (pasteKey.tsx). Any other field is the bare TextInput it always was.
   const takes = !!node.on?.onPasteFiles;
   const [hasKeys, setHasKeys] = useState(false);
-  const paste = usePasteKey(takes, hasKeys);
+  const paste = usePasteKey(takes, hasKeys, (files) => { void sendPasted(fire, files); });
   const field = (
     <TextInput
       value={String(props.value ?? "")}

@@ -25,6 +25,7 @@ on:
       - "app/targets/share/**"
       - "app/modules/tulmi-share/ios/**"
       - "app/modules/tulmi-perms/ios/**"
+      - "app/modules/tulmi-paste/ios/**"
       - "tools/ci/**"
       - ".github/workflows/keyboard-ios.yml"
   workflow_dispatch: {}
@@ -269,3 +270,39 @@ jobs:
             -typecheck \
             app/modules/tulmi-perms/ios/*.swift
           echo "✅ Perms module type-checks cleanly."
+
+  # A chat box's own Paste takes a picture (modules/tulmi-paste): hooks on React
+  # Native's two text boxes and the clipboard read. UIKit, ObjectiveC and
+  # UniformTypeIdentifiers are in the simulator SDK, so the hooks' block and
+  # function types are checked for real; ExpoModulesCore is the same stand-in.
+  paste:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode 16
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n1)
+          sudo xcode-select -s "$XC/Contents/Developer"
+          swiftc -version
+
+      - name: Type-check the paste module (stand-in ExpoModulesCore)
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          STUB=$(mktemp -d)
+          swiftc \
+            -sdk "$SDK" \
+            -target arm64-apple-ios15.1-simulator \
+            -module-name ExpoModulesCore \
+            -parse-as-library \
+            -emit-module -emit-module-path "$STUB/ExpoModulesCore.swiftmodule" \
+            tools/ci/ExpoModulesCoreStub.swift
+          swiftc \
+            -sdk "$SDK" \
+            -target arm64-apple-ios15.1-simulator \
+            -module-name TulmiPaste \
+            -I "$STUB" \
+            -typecheck \
+            app/modules/tulmi-paste/ios/*.swift
+          echo "✅ Paste module type-checks cleanly."

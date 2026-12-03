@@ -1,7 +1,7 @@
 // A compile-only stand-in for the slice of ExpoModulesCore that
 // app/modules/tulmi-bridge/ios/TulmiBridgeModule.swift and
-// app/modules/tulmi-perms/ios/TulmiPermsModule.swift use, so CI can type-check
-// both without CocoaPods. Never shipped.
+// app/modules/tulmi-perms/ios/TulmiPermsModule.swift (and the share and paste
+// modules) use, so CI can type-check them without CocoaPods. Never shipped.
 //
 // The declarations mirror expo-modules-core's own (Module is the same
 // protocol composition, Function takes the same parameter-pack closure with
