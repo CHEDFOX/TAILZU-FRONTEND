@@ -1157,6 +1157,7 @@
     "desktop.agent.askOpensMic": false,
     "desktop.agent.batch": true,
     "desktop.agent.batchMax": 7,
+    "desktop.agent.bringToFront": true,
     "desktop.agent.browsers": [],
     "desktop.agent.clipWaitMs": 8000,
     "desktop.agent.confirmAll": false,
@@ -1168,6 +1169,7 @@
     "desktop.agent.draw": true,
     "desktop.agent.enabled": true,
     "desktop.agent.finalTextMs": 400,
+    "desktop.agent.frontWaitMs": 4000,
     "desktop.agent.grammar": {},
     "desktop.agent.historyMax": 16,
     "desktop.agent.instant": true,
@@ -1183,6 +1185,7 @@
     "desktop.agent.maxElements": 250,
     "desktop.agent.maxSteps": 8,
     "desktop.agent.muteHotkey": "Alt+M",
+    "desktop.agent.openUrl": true,
     "desktop.agent.page": true,
     "desktop.agent.pageScrollMs": 20000,
     "desktop.agent.pageWaitMs": 1500,
@@ -1318,10 +1321,12 @@
     "desktop.guide.contentProtection": false,
     "desktop.guide.cursorMs": 30,
     "desktop.guide.dock": true,
+    "desktop.guide.eyeFollowPx": 260,
     "desktop.guide.fitRate": 15,
     "desktop.guide.foldMs": 620,
     "desktop.guide.glideRate": 11,
     "desktop.guide.growMs": 220,
+    "desktop.guide.hideWindowOnWindows": false,
     "desktop.guide.highlightAlpha": 0.26,
     "desktop.guide.hint": "#E8A23C",
     "desktop.guide.hintGap": 6,
@@ -1334,6 +1339,7 @@
     "desktop.guide.inkWidth": 3,
     "desktop.guide.inkWobble": 1.2,
     "desktop.guide.labelSize": 19,
+    "desktop.guide.listenStyle": "ripple+spring+eye",
     "desktop.guide.peekHeight": 54,
     "desktop.guide.peekTallField": 120,
     "desktop.guide.ring": "#E8A23C",
@@ -1341,9 +1347,10 @@
     "desktop.guide.roam": true,
     "desktop.guide.roamMaxS": 8.5,
     "desktop.guide.roamMinS": 3.5,
-    "desktop.guide.roamSides": 0.3,
     "desktop.guide.seedOffset": 40,
     "desktop.guide.slideGap": 44,
+    "desktop.guide.talkMouth": true,
+    "desktop.guide.talkStyle": "pixels",
     "desktop.guide.tether": 56,
     "desktop.guide.tetherAmp": 7,
     "desktop.guide.tetherHand": 0.45,
@@ -2501,31 +2508,31 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1210"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1228"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:844"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:846"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:874"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:876"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1857"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1875"
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:764"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:799"
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1496"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1534"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1486"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1524"
     },
     "desktop.router.bots": {
       "kind": "list",
