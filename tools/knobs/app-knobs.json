@@ -1326,10 +1326,9 @@
     "desktop.guide.botsRing": "#0a0a0a",
     "desktop.guide.bottomOffset": 110,
     "desktop.guide.companion": true,
-    "desktop.guide.companionLift": 56,
+    "desktop.guide.companionMargin": 12,
     "desktop.guide.companionMaxH": 760,
     "desktop.guide.companionShape": true,
-    "desktop.guide.companionSink": 3,
     "desktop.guide.contentProtection": false,
     "desktop.guide.cursorMs": 30,
     "desktop.guide.dock": true,
@@ -1338,6 +1337,7 @@
     "desktop.guide.foldMs": 620,
     "desktop.guide.glideRate": 11,
     "desktop.guide.growMs": 220,
+    "desktop.guide.hideCompanionOnWindows": false,
     "desktop.guide.hideWindowOnWindows": false,
     "desktop.guide.highlightAlpha": 0.26,
     "desktop.guide.hint": "#E8A23C",
@@ -1354,6 +1354,7 @@
     "desktop.guide.listenStyle": "ripple+spring+eye",
     "desktop.guide.peekHeight": 54,
     "desktop.guide.peekTallField": 120,
+    "desktop.guide.reducedMotion": false,
     "desktop.guide.ring": "#E8A23C",
     "desktop.guide.ringPad": 6,
     "desktop.guide.roam": true,
@@ -1361,6 +1362,7 @@
     "desktop.guide.roamMinS": 3.5,
     "desktop.guide.seedOffset": 40,
     "desktop.guide.slideGap": 44,
+    "desktop.guide.spotPointer": 6,
     "desktop.guide.talkMouth": true,
     "desktop.guide.talkStyle": "pixels",
     "desktop.guide.tether": 56,
@@ -2523,23 +2525,27 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1259"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1264"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:860"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:865"
     },
     "desktop.agent.handsApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1868"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1873"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:890"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:895"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1982"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1987"
+    },
+    "desktop.guide.spotKeep": {
+      "kind": "num",
+      "at": "../TAILZU-DESKTOP/src/agent/ask.js:341"
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
