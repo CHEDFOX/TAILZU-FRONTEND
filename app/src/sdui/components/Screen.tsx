@@ -10,6 +10,7 @@ import { usePullBot, PullBotScroll } from "../bots/PullBot";
 import type { CompProps } from "./props";
 import { pageScrolled, pageTouched } from "./pageBus";
 import { keepScrolled, landing, scrolledTo } from "./scrollMemory";
+import { holdBusy, holdStep, holdTouched, newHold } from "./answerHold";
 import { publishScroll, useScrollInto } from "../motion/scroll";
 import { ScreenScrollerContext } from "./v3Host";
 import { screenListPlan } from "./listCore";
@@ -93,7 +94,7 @@ export function KeyboardAbove({ style, children }: { style: any; children: React
   );
 }
 
-export const Screen = ({ node, props, children, style, ctx }: CompProps) => {
+export const Screen = ({ node, props, children, style, ctx, store }: CompProps) => {
   const [vh, setVh] = useState(0);
   // Pull-a-bot, when the screen on show asks for it (ScreenResponse.pullBot): the same scroll, with a bot in its pull.
   const pull = usePullBot();
@@ -200,6 +201,46 @@ export const Screen = ({ node, props, children, style, ctx }: CompProps) => {
   const nearEnd = () => scrolled.current + ends.current.view >= ends.current.content - K.num("ui.Screen.endSlop", 80);
   const toEnd = (animated: boolean) => requestAnimationFrame(() => scroll.current?.scrollToEnd({ animated }));
   /**
+   * AN ANSWER ON ITS WAY DOES NOT DRAG THE PAGE (`holdEndWhile`: the state path that holds while one is out — Talk's `asking`).
+   *
+   * Talk writes its answer in above the box as it comes, and every line it gained made the scroll view a line shorter; a page at
+   * its end followed each one, then followed the kept turn to ITS end once the answer was whole. Someone reading the answer as it
+   * arrived, or scrolling back to something above it, had the page pulled out from under them line by line, and landed at the
+   * bottom of a long answer they had been reading from the top.
+   *
+   * Now, while that path holds, the page stays exactly where it is: nothing that grows or shrinks moves it. When it lets go and the
+   * answer lands in the page, the page shows it from its START — what was sent at the top, the answer under it — and not its end;
+   * an answer short enough to fit simply sits at the end. Their finger wins here too: if they took hold of the page while it was on
+   * its way and are not at the end, they are left where they are.
+   */
+  const holdPath = atEnd && typeof props?.holdEndWhile === "string" ? props.holdEndWhile : "";
+  const answer = useRef(newHold());
+  useEffect(() => {
+    if (!holdPath || !store) return;
+    let was = !!store.get(holdPath);
+    return store.subscribe(() => {
+      const now = !!store.get(holdPath);
+      if (now === was) return;
+      was = now;
+      holdBusy(answer.current, now, ends.current.content, Date.now(), K.num("ui.Screen.answerLandMs", 8000));
+    });
+  }, [store, holdPath]);
+  /** True when the hold has this change of size: the page is not to follow it (it stays, or lands on the new turn). */
+  const heldOrLanded = (): boolean => {
+    if (!holdPath) return false;
+    const step = holdStep(answer.current, {
+      content: ends.current.content, view: ends.current.view, scrolled: scrolled.current, now: Date.now(),
+      slop: K.num("ui.Screen.endSlop", 80), above: K.num("ui.Screen.answerLandAbove", 56), settleMs: K.num("ui.Screen.answerSettleMs", 900),
+    });
+    if (step.kind === "free") return false;
+    if (step.kind === "land" && Math.abs(step.y - scrolled.current) > 1) {
+      const y = step.y;
+      scrolled.current = y;
+      requestAnimationFrame(() => scroll.current?.scrollTo({ y, animated: false }));
+    }
+    return true;
+  };
+  /**
    * Back where it was left. A page that opens at its end (startAtEnd) has its own answer just below and is left
    * alone; so is one never seen, whose remembered place is 0 — the top, and already where it is.
    */
@@ -226,7 +267,9 @@ export const Screen = ({ node, props, children, style, ctx }: CompProps) => {
     const near = e.first || nearEnd();
     e.content = h;
     land(h);
-    if (!atEnd || !near || h <= 0) return;
+    if (!atEnd || h <= 0) return;
+    if (!e.first && heldOrLanded()) return;
+    if (!near) return;
     toEnd(!e.first);
     e.first = false;
   };
@@ -237,6 +280,7 @@ export const Screen = ({ node, props, children, style, ctx }: CompProps) => {
       // THEIR FINGER WINS. Once they have taken hold of the page, it no longer owes anyone an offset: landing at the
       // top is a small disappointment, and a page that scrolls itself out from under a moving thumb is not.
       owed.current = null;
+      holdTouched(answer.current);
       pageTouched(e.nativeEvent.pageX, e.nativeEvent.pageY);
     },
     onTouchMove: (e: GestureResponderEvent) => pageTouched(e.nativeEvent.pageX, e.nativeEvent.pageY),
@@ -247,7 +291,7 @@ export const Screen = ({ node, props, children, style, ctx }: CompProps) => {
       if (atEnd && h > 0 && h !== ends.current.view) {
         const near = nearEnd();
         ends.current.view = h;
-        if (near && !ends.current.first) toEnd(false);
+        if (near && !ends.current.first && !heldOrLanded()) toEnd(false);
       }
       if (h > 0 && h !== viewH.current) {
         viewH.current = h;
