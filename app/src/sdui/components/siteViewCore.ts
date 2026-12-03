@@ -120,6 +120,8 @@ export type SiteMessage =
   | { k: "shape"; v: PageShape }
   | { k: "login"; v: { clicked: string | null } }
   | { k: "read"; v: PageRead }
+  /** A read script that says the page has not drawn what it reads yet: ask again shortly (SiteViewWait). */
+  | { k: "wait" }
   | { k: "error"; kind: string; message: string };
 
 const MAX_MESSAGE = 120_000;
@@ -136,7 +138,7 @@ export function parseSiteMessage(data: unknown): SiteMessage | null {
   const v = (m.v ?? {}) as Record<string, unknown>;
   if (k === "shape") return { k, v: { url: str(v.url, 2000), title: str(v.title, 200), signIn: v.signIn === true, loginLink: v.loginLink === true } };
   if (k === "login") return { k, v: { clicked: typeof v.clicked === "string" ? v.clicked.slice(0, 80) : null } };
-  if (k === "read") return { k, v: readOf(v) };
+  if (k === "read") return v.wait === true ? { k: "wait" } : { k, v: readOf(v) };
   return null;
 }
 

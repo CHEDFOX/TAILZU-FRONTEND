@@ -7,7 +7,9 @@
  * Kept per `key` for the life of the app: drawn gone at once when it is gone at its first draw, and a repaint never
  * replays it. Reduce Motion: gone and back at once.
  *
- *   { type: "Vanish", props: { goneWhen, key }, children: [...] }
+ * `specks` (BotStagePlay): how many specks drift up (default 12); 0 is a plain fade, the way a lesson leaves for the next.
+ *
+ *   { type: "Vanish", props: { goneWhen, key, specks? }, children: [...] }
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing } from "react-native";
@@ -23,6 +25,7 @@ const SPECKS = 12;
 
 export const Vanish = ({ props, ctx, children, style }: CompProps): React.ReactElement => {
   const key = String(props?.key || "vanish");
+  const speckCount = Number.isFinite(Number(props?.specks)) ? Math.max(0, Math.min(SPECKS, Math.round(Number(props.specks)))) : SPECKS;
   const gone = props?.goneWhen ? evalCondition(props.goneWhen, ctx) : false;
   const reduced = useReducedMotion();
   const was = KEPT.get(key);
@@ -36,10 +39,10 @@ export const Vanish = ({ props, ctx, children, style }: CompProps): React.ReactE
   const shown = useRef(startGone);
 
   // Where each speck starts (a fraction across and down the row) and how far it drifts.
-  const specks = useMemo(() => Array.from({ length: SPECKS }, (_v, i) => {
+  const specks = useMemo(() => Array.from({ length: speckCount }, (_v, i) => {
     const r = (n: number) => { const s = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); };
     return { fx: r(1), fy: 0.2 + r(2) * 0.6, dx: (r(3) - 0.5) * 30, dy: -14 - r(4) * 30, s: 2 + r(5), delay: r(6) * 0.35 };
-  }), []);
+  }), [speckCount]);
 
   useEffect(() => {
     if (shown.current === gone) { KEPT.set(key, gone); return; }

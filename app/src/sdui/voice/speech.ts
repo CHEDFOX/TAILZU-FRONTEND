@@ -19,6 +19,8 @@ import { callOn } from "./callRealtimeCore";
 export interface SpeakLine {
   text: string;
   voice?: string;
+  /** The words' own language (a BCP-47 tag, "es", "pt-BR"): said in that language's voice, not the phone's (SPEAK_LANGUAGE). */
+  language?: string;
   loud?: boolean;
   onDone?: ActionRef;
 }
@@ -51,7 +53,7 @@ export async function speakLine(a: SpeakLine, io: SpeakIO): Promise<void> {
   if (callOn()) { await io.run(a.onDone); return; }
   // Today's speak, untouched: no audio session change, nothing run after.
   if (!a.loud && !a.onDone) {
-    try { Speech.speak(text, { voice: a.voice }); } catch { /* no-op */ }
+    try { Speech.speak(text, { voice: a.voice, ...(a.language ? { language: a.language } : {}) }); } catch { /* no-op */ }
     return;
   }
   if (current) drop(current);
@@ -69,7 +71,7 @@ export async function speakLine(a: SpeakLine, io: SpeakIO): Promise<void> {
   if (!text.trim()) { finish(); return; }
   me.watchdog = setTimeout(finish, watchdogMs(text));
   try {
-    Speech.speak(text, { voice: a.voice, onDone: finish, onStopped: finish, onError: finish });
+    Speech.speak(text, { voice: a.voice, ...(a.language ? { language: a.language } : {}), onDone: finish, onStopped: finish, onError: finish });
   } catch {
     finish();
   }

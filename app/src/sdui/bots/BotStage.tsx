@@ -25,7 +25,11 @@
  * repaint or a quiet reload never restarts a walk or replays a grow. Reduce Motion: a still pose, no walk, no roam, the box
  * still over him, every change at once. A fault in the drawing takes him away and leaves the box working.
  *
- *   { type: "BotStage", props: { life, kind, color, avatar?, size, height, hit?, toys?, roam?, outWhen?, outSide?, cheerWhen?,
+ * PLAYING ON CUE (BotStagePlay): `playWhen` is a list of { when, moment }; each time one's condition turns true he plays that
+ * moment once where he stands (the first draw counts: there is news), and his roam waits for it to end. Babbl under a lesson:
+ * a hop for a right answer, the grader's own moment for a wrong one, the set's gesture at its end.
+ *
+ *   { type: "BotStage", props: { life, kind, color, avatar?, size, height, hit?, toys?, roam?, outWhen?, outSide?, cheerWhen?, playWhen?,
  *     thinkWhen?, listenWhen?, thought?, label }, on: { onPress?, onDoubleTap?, onDismiss? }, children: [the thought's content] }
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -69,6 +73,8 @@ interface Life {
   standUntil: number;
   /** The box's centre glides back over him after a thought (followStep's gliding). */
   glide: boolean;
+  /** Which playWhen cues held at the last draw (none yet: every one that holds is news). */
+  cues?: Record<string, boolean>;
 }
 
 const LIVES = new Map<string, Life>();
@@ -214,6 +220,13 @@ function Stage({ node, props, ctx, store, children, fire, bots }: CompProps & { 
   const thinking = cond(props?.thinkWhen, ctx);
   const out = cond(props?.outWhen, ctx);
   const cheering = cond(props?.cheerWhen, ctx);
+  // On cue (playWhen): which of them hold now, by their place in the list and the moment they name.
+  const cues: Array<{ key: string; moment: string; on: boolean }> = Array.isArray(props?.playWhen)
+    ? (props.playWhen as Array<{ when?: unknown; moment?: unknown }>)
+      .map((c, i) => ({ key: `${i}|${String(c?.moment ?? "")}`, moment: typeof c?.moment === "string" ? c.moment : "", on: !!c?.when && cond(c.when as never, ctx) }))
+      .filter((c) => !!c.moment)
+    : [];
+  const cueSig = cues.map((c) => `${c.key}=${c.on ? 1 : 0}`).join(",");
   const mode = stageMode({ thought: !!th, full, open, listen: listening });
   const layered = veil && (mode === "open" || mode === "full");
   const inlineBox = !!th && !layered && (mode === "listen" || mode === "open");
@@ -273,6 +286,26 @@ function Stage({ node, props, ctx, store, children, fire, bots }: CompProps & { 
     life.cheer = cheering;
     if (cheering && was !== true && !still) bot.cheer();
   }, [cheering, W, still, bot, life]);
+
+  // A moment each time a cue turns true (the first draw counts). One at a time: the last one to turn true wins.
+  useEffect(() => {
+    if (W <= 0) return;
+    const was = life.cues ?? {};
+    const now: Record<string, boolean> = {};
+    let play = "";
+    for (const c of cues) {
+      now[c.key] = c.on;
+      if (c.on && was[c.key] !== true) play = c.moment;
+    }
+    life.cues = now;
+    if (!play || still || life.out) return;
+    const recipe = L.moment(play);
+    if (!recipe) { bot.cheer(); return; }
+    if (bot.mo) bot.stopMoment();
+    bot.playMoment(recipe, "once");
+    paintAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cueSig, W, still, L]);
 
   // What he does (stageAct): thinking, listening, standing (a thought open, a breath after it closes), or his own play.
   const [standTick, setStandTick] = useState(0);

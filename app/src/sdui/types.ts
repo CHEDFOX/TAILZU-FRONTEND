@@ -581,6 +581,8 @@ export const BOT_STAGE_COMPONENT = "BotStage";
 export const BOT_CROWD_COMPONENT = "BotCrowd";
 /** Its children vaporise (blur, rise, fade, ink specks) when goneWhen turns true, and come back when it turns false (components/Vanish.tsx). */
 export const VANISH_COMPONENT = "Vanish";
+/** NOT A COMPONENT: BotStage playWhen, Vanish specks, speak.language (a lesson's bot, and its words said in their own language). */
+export const BOT_STAGE_PLAY = "BotStagePlay";
 /** A message field: "@" picks a person (a chip), "/" picks one of the person's bots, then one of its things (components/MentionField.tsx). */
 export const MENTION_FIELD_COMPONENT = "MentionField";
 /** The words of the voice session open on this screen, as they are heard: the newest light grey, settling to ink (components/LiveWords.tsx). */
@@ -679,6 +681,9 @@ export interface BotStageProps {
   outSide?: "left" | "right";
   /** Each time it turns true he gives a happy hop. */
   cheerWhen?: Condition;
+  /** BOT_STAGE_PLAY: each time one of these turns true he plays its moment once, where he stands (the first draw counts), then
+   *  roams again. A lesson's verdicts: a right answer, the grader's own reasons for a wrong one, a set's end. */
+  playWhen?: Array<{ when: Condition; moment: string }>;
   thinkWhen?: Condition;
   /** He stands still and listens (eyes open, head to his thought), his bubbles pulsing with the voice. */
   listenWhen?: Condition;
@@ -712,6 +717,8 @@ export interface VanishProps {
   goneWhen: Condition;
   /** Kept per key: drawn gone at once on a repaint, never replayed. */
   key: string;
+  /** BOT_STAGE_PLAY: how many ink specks drift up as it goes (default 12; 0: a plain fade). */
+  specks?: number;
 }
 
 /** What a MentionField writes to its draftPath on every change (empty strings: none). */
@@ -966,6 +973,8 @@ export type ActionSpec =
   | { kind: "playMedia"; url: string }
   | { kind: "stopMedia" }
   | { kind: "speak"; text: string; voice?: string;
+      /** The words' own language (a BCP-47 tag): said in that language's voice (BOT_STAGE_PLAY). Ignored by an older build. */
+      language?: string;
       /** BOT_CALL_CAPABILITY: play on the speaker even with the silent switch on (the audio session set to playback first). */
       loud?: boolean;
       /** BOT_CALL_CAPABILITY: when it has been said, stopped or failed (once). */

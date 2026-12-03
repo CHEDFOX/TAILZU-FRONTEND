@@ -150,6 +150,8 @@ export const CORE_COMPONENTS = [
    * this. Nothing of the session leaves the phone: what goes back is a host name, or a page's words. types.ts 3e.
    */
   "SiteView",
+  /** A SiteView read that can wait: a script that answers { wait: true } is asked again two seconds on (SiteView.tsx). */
+  "SiteViewWait",
   /**
    * NOT A COMPONENT — pull to refresh with a bot in it (types.ts PULL_BOT_CAPABILITY): a screen's `pullBot` turns it on
    * for the top, the bottom or both of its Screen (PullBot.tsx, pullBotCore.ts). The server sends it only to a bundle
@@ -172,6 +174,13 @@ export const CORE_COMPONENTS = [
    * Ask and the space feed only to a build that says all of them; older builds keep today's screens.
    */
   "BotStage", "BotCrowd", "Vanish", "MentionField", "LiveWords",
+  /**
+   * NOT A COMPONENT — a lesson's bot (types.ts BOT_STAGE_PLAY): BotStage's `playWhen` (a moment played once each time its
+   * condition turns true: a right answer, the grader's reason for a wrong one, a set's end), Vanish's `specks` (0: a plain
+   * fade), and the speak action's `language` (said in that language's voice). Babbl's lessons keep him under them only for a
+   * build that says this.
+   */
+  "BotStagePlay",
   /**
    * NOT A COMPONENT — what TALK'S bar needs of MentionField (components/MentionField.tsx, mentionCore.ts): `pick: "bot"`,
    * where a bot picked from "/" becomes the chip on the message and no things are fetched, and `commands`, the rows under
