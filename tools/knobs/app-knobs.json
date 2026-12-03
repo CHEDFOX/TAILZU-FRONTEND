@@ -1159,6 +1159,7 @@
     "desktop.agent.batchMax": 7,
     "desktop.agent.bringToFront": true,
     "desktop.agent.browsers": [],
+    "desktop.agent.cardOnDemand": true,
     "desktop.agent.clipWaitMs": 8000,
     "desktop.agent.confirmAll": false,
     "desktop.agent.confirmMs": 60000,
@@ -2298,6 +2299,9 @@
     "ui.SVG.strokeLinecap": "round",
     "ui.SVG.strokeLinejoin": "round",
     "ui.SVG.viewBox": "0 0 100 100",
+    "ui.Screen.answerLandAbove": 56,
+    "ui.Screen.answerLandMs": 8000,
+    "ui.Screen.answerSettleMs": 900,
     "ui.Screen.endSlop": 80,
     "ui.Screen.keyboardGap": 16,
     "ui.Screen.paddingBottom": 120,
@@ -2508,19 +2512,19 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1228"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1234"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:846"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:848"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:876"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:878"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1875"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1881"
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
