@@ -55,9 +55,12 @@ const make = (avatar: string, size = 32, id = `user-${avatar}`, salt = 0) => {
 
 test("the node's props: a size in range (32 by default), a colour that is one, live unless false, a label or none", () => {
   const d = readPersonBot({});
-  assert.deepStrictEqual(d, { seed: "", avatar: "", color: PERSON.ink, size: 32, live: true, label: "", gestures: [] });
+  assert.deepStrictEqual(d, { seed: "", avatar: "", color: PERSON.ink, size: 32, live: true, label: "", gestures: [], kind: "custom" });
   const p = readPersonBot({ seed: "u1", avatar: "pip", color: "#B5654A", size: 28.4, live: false, label: "Mom" });
-  assert.deepStrictEqual(p, { seed: "u1", avatar: "pip", color: "#B5654A", size: 28, live: false, label: "Mom", gestures: [] });
+  assert.deepStrictEqual(p, { seed: "u1", avatar: "pip", color: "#B5654A", size: 28, live: false, label: "Mom", gestures: [], kind: "custom" });
+  // A bot's own kind ("/" rows); anything that is not one is a person's "custom".
+  assert.strictEqual(readPersonBot({ kind: "plan" }).kind, "plan");
+  assert.strictEqual(readPersonBot({ kind: "robot" }).kind, "custom");
   // His own gestures: strings only, a few.
   assert.deepStrictEqual(readPersonBot({ gestures: ["dance", 7, "", "react.laugh", "a", "b", "c"] }).gestures, ["dance", "react.laugh", "a", "b"]);
   // A look of its own (PersonBotLook: a Wall bot's face, made from parts) is kept as it is, for looks.avatar to compile.

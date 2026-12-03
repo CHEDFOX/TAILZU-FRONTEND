@@ -37,7 +37,7 @@ import { PersonBotView } from "../bots/PersonBot";
 import { readPersonBot } from "../bots/personBotCore";
 import {
   EMPTY, atSubmit, backspace, canSend, draftOf, escape, filterBots, filterCommands, filterPeople, fromDraft, isEmptyDraft, pickBot, pickCommand,
-  pickPerson, pickThing, pickTool, typed,
+  pickAddPeople, pickPerson, pickThing, pickTool, typed,
   type BotRef, type Command, type MentionState, type Person, type Pick, type Thing,
 } from "./mentionCore";
 
@@ -74,6 +74,10 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
   const bots: BotRef[] = Array.isArray(props?.bots) ? props.bots.filter((b: any) => b && typeof b.slug === "string") : [];
   const tools: Array<{ id: string; label: string; action: ActionRef }> = Array.isArray(props?.tools) ? props.tools : [];
   const words = { people: "People", bots: "Share from a bot", empty: "Nothing here yet", ...(props?.words ?? {}) };
+  // Nobody in "@" (MentionAdd): a + and these tiny words in place of words.empty, running the screen's action (Xobe's card).
+  const addPeople: { label: string; action: ActionRef } | null = props?.addPeople && typeof props.addPeople.label === "string" && props.addPeople.label && props.addPeople.action
+    ? { label: props.addPeople.label, action: props.addPeople.action }
+    : null;
   const thingsPath = typeof props?.thingsPath === "string" ? props.thingsPath : "";
   // What picking a bot from "/" means here: its things to share from (every build's own behaviour), or the bot itself
   // (Talk's thread, where "/" names who the message goes to). Anything else is read as the default.
@@ -178,7 +182,16 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
             {face(p)}
             {name(p.name)}
           </>
-        ))) : <Text style={{ fontFamily: FACE, fontSize: 14, lineHeight: 20, color: META, paddingHorizontal: 12, paddingVertical: 8 }}>{words.empty}</Text>}
+        ))) : addPeople ? (
+          // Nobody to pick, none yet or none by that name: a small ink + and the tiny words; the "@wo" goes, the screen's card opens.
+          <Pressable key="add" onPress={() => { update(pickAddPeople(st)); void runAction(addPeople.action, ctx); }} accessibilityRole="button" accessibilityLabel="Add people"
+            style={({ pressed }) => ({ height: 40, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? "#f2f2f2" : "transparent" })}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: INK, alignItems: "center", justifyContent: "center", marginLeft: 2 }}>
+              <Svg width={12} height={12} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" fill="none" stroke="#fff" strokeWidth={3.2} strokeLinecap="round" /></Svg>
+            </View>
+            <Text style={{ fontFamily: FACE, fontWeight: "normal", fontSize: 12, lineHeight: 16, color: META }}>{addPeople.label}</Text>
+          </Pressable>
+        ) : <Text style={{ fontFamily: FACE, fontSize: 14, lineHeight: 20, color: META, paddingHorizontal: 12, paddingVertical: 8 }}>{words.empty}</Text>}
       </>
     );
   } else if (m?.kind === "bots") {
@@ -189,7 +202,8 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
         {label(words.bots)}
         {shown.map((b) => row(b.slug, () => update(pickBot(st, b, pick)), (
           <>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: b.color || INK, marginHorizontal: 11 }} />
+            {/* Each bot as his own tiny self, in the look his kind wears, as each person is in "@": never a dot. */}
+            <PersonBotView {...readPersonBot({ seed: `bot:${b.slug}`, color: b.color, kind: b.kind, size: botSize })} />
             {name(b.name)}
           </>
         )))}

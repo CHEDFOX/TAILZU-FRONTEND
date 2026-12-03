@@ -1,5 +1,12 @@
 # Being built right now (read before you start)
 
+## 3 Dec: XOBE'S BAR: "/" DRAWS EACH BOT, "@" WITH NOBODY ADDS SOMEBODY
+
+Talk is called Xobe now (the server's words). In MentionField's "/" list each bot is its own tiny bot of its kind (PersonBotView
+with `kind`; personBotCore reads it), never a dot. "@" with nobody to show draws the screen's `addPeople`, a small ink + and tiny
+words (capability `MentionAdd`, registry.ts; mentionCore `pickAddPeople` takes the "@query" out), which opens Xobe's add-a-person
+card. Over the air. TAILZU-BACKEND/docs/talk-door.md section 2.
+
 ## 20 Nov: TALK IS THE APP NOW — what this renderer had to learn for it
 
 The server side is TAILZU-BACKEND/docs/talk-door.md: the app opens on `bots.talk`, one thread every bot answers in,

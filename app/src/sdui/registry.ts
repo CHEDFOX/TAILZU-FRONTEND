@@ -193,6 +193,12 @@ export const CORE_COMPONENTS = [
    */
   "MentionCommands",
   /**
+   * NOT A COMPONENT — MentionField's `addPeople` (components/MentionField.tsx): an "@" list with nobody to show draws a small
+   * ink + and the screen's tiny words instead of words.empty; picking it takes the "@wo" out of the words, closes the list
+   * and runs the action. Xobe's bar opens its add-a-person card on it. Without it, the words it has always had.
+   */
+  "MentionAdd",
+  /**
    * NOT A COMPONENT — the voiceLive and voiceStop actions (voice/voiceLive.ts): live words over /v1/transcribe-stream, a turn
    * ending on a pause. Only when this binary has the stream module: client/capabilities.ts takes the name out otherwise, and
    * the server then sends no voice piece at all.
