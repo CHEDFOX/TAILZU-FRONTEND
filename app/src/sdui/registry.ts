@@ -175,6 +175,13 @@ export const CORE_COMPONENTS = [
    */
   "BotStage", "BotCrowd", "Vanish", "MentionField", "LiveWords",
   /**
+   * NOT A COMPONENT — a lesson's bot (types.ts BOT_STAGE_PLAY): BotStage's `playWhen` (a moment played once each time its
+   * condition turns true: a right answer, the grader's reason for a wrong one, a set's end), Vanish's `specks` (0: a plain
+   * fade), and the speak action's `language` (said in that language's voice). Babbl's lessons keep him under them only for a
+   * build that says this.
+   */
+  "BotStagePlay",
+  /**
    * NOT A COMPONENT — what TALK'S bar needs of MentionField (components/MentionField.tsx, mentionCore.ts): `pick: "bot"`,
    * where a bot picked from "/" becomes the chip on the message and no things are fetched, and `commands`, the rows under
    * the bots for the names the screen keeps for itself ("/new").
