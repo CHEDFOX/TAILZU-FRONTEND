@@ -43,6 +43,7 @@
     "desktop.agent.approveElsewhere": "I need your OK in X0 Bot first.",
     "desktop.agent.notHeard": "I didn't catch that. Tap {key} twice and ask again.",
     "desktop.agent.notHeardOneKey": "I didn't catch that. Hold {key} and ask again.",
+    "desktop.agent.permitHandsText": "To do this I need to see the window.",
     "desktop.agent.permitText": "To answer that I need to see it.",
     "desktop.agent.permitWindowText": "To answer that I need to see it.",
     "desktop.agent.replyHint": "Tap {key} twice to answer",
@@ -1172,6 +1173,9 @@
     "desktop.agent.finalTextMs": 400,
     "desktop.agent.frontWaitMs": 4000,
     "desktop.agent.grammar": {},
+    "desktop.agent.hands": true,
+    "desktop.agent.handsBelow": 3,
+    "desktop.agent.handsEverywhere": true,
     "desktop.agent.historyMax": 16,
     "desktop.agent.instant": true,
     "desktop.agent.jobMaxSteps": 60,
@@ -2512,19 +2516,23 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1234"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1259"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:848"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:860"
+    },
+    "desktop.agent.handsApps": {
+      "kind": "list",
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1868"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:878"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:890"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1881"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1982"
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
