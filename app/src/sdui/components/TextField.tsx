@@ -1,10 +1,11 @@
 /** TextField: a text box bound to a state path. */
-import { useContext } from "react";
-import { Platform, TextInput } from "react-native";
+import { useContext, useState } from "react";
+import { Platform, StyleSheet, TextInput, View } from "react-native";
 import * as K from "../knobs";
 import { useTheme } from "../theme/ThemeContext";
 import type { CompProps } from "./props";
 import { FooterField } from "./Screen";
+import { PasteKey, usePasteKey } from "./pasteKey";
 
 /**
  * KitExtras' `keyboard`: email (the email keyboard, no capitals or corrections, filled from the person's addresses) or
@@ -29,11 +30,16 @@ export const TextField = ({ node, props, style, store, fire }: CompProps) => {
   // In a footer that stays above the keyboard: it moves while this field has it.
   const footer = useContext(FooterField);
   const kb = keyboardOf(props.keyboard);
-  return (
+  // A PICTURE ON THE CLIPBOARD (PasteFiles): a box that can take one shows a Paste key over itself while it has the
+  // keyboard (pasteKey.tsx). Any other field is the bare TextInput it always was.
+  const takes = !!node.on?.onPasteFiles;
+  const [hasKeys, setHasKeys] = useState(false);
+  const paste = usePasteKey(takes, hasKeys);
+  const field = (
     <TextInput
       value={String(props.value ?? "")}
-      onFocus={footer ? () => footer(true) : undefined}
-      onBlur={footer ? () => footer(false) : undefined}
+      onFocus={footer || takes ? () => { if (takes) setHasKeys(true); footer?.(true); } : undefined}
+      onBlur={footer || takes ? () => { if (takes) setHasKeys(false); footer?.(false); } : undefined}
       onChangeText={(t) => {
         if (bindPath) store.set(bindPath, t);
         fire("onChange", t);
@@ -70,5 +76,14 @@ export const TextField = ({ node, props, style, store, fire }: CompProps) => {
         style,
       ]}
     />
+  );
+  if (!takes) return field;
+  // The key above the box, in the same room the box takes in its row (the style's own flex), so the row does not move.
+  const s = (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
+  return (
+    <View style={{ flexGrow: Number(s.flexGrow ?? 1), flexShrink: Number(s.flexShrink ?? 1), minWidth: 0 }}>
+      {paste.show && <PasteKey onPaste={(data) => { paste.used(); fire("onPasteFiles", data ? { data } : undefined); }} />}
+      {field}
+    </View>
   );
 };

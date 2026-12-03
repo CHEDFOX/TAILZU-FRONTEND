@@ -127,6 +127,7 @@ mid-open, two taps, the warm-up still opening, the app going behind something wh
 | A real site in a signed-in WebView (`siteView`: a site's own sign-in, or an unseen read of a watched page): https only, and the start page, the name shown and every host it may go to must be one site (a sign-in may also hand off to Google's or Apple's sign-in, compiled in); anything else draws nothing | `sdui/components/SiteView.tsx` (draws), `siteViewCore.ts` (`siteViewOf`, `sameSite`, `hostAllowed`) + `.test.ts` |
 | A dotted border with round corners; the screen behind an overlay, blurred | `sdui/components/dotted.tsx` (Stack draws it), `sdui/components/blur.tsx` (BotCard, BotStage) |
 | Actions (what a tap does) | `src/sdui/actions.ts`; media actions in `src/media/media.ts` |
+| Copy and paste in a chat: selectable words (`TextSelect`), a picture copied (`copyImage`, `CopyImage`), a picture pasted into a box (`PasteFiles`: a "Paste picture" key over a box with `on.onPasteFiles`, the system's own paste button on iOS 16+; uploadFile pick "clipboard") | `sdui/components/Text.tsx`, `sdui/components/pasteKey.tsx` (used by `TextField.tsx`, `MentionField.tsx`), `sdui/actions.ts` copyImage, `src/media/media.ts` fromClipboard, declared in `sdui/registry.ts` (TAILZU-BACKEND/docs/copy-paste.md) |
 | What the build declares to the server | `src/sdui/registry.ts` |
 | Theme, type scale, styles | `src/sdui/theme/` |
 | Knobs (server-tunable values) | `src/sdui/knobs.ts`; manifest `tools/knobs/app-knobs.json` (`node tools/knobs/extract.mjs`) |

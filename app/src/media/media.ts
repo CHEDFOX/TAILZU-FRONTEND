@@ -3,7 +3,7 @@
  * FileUpload, VoiceRecord and AudioPlay in the registry.
  *
  *   uploadFile   the picker for the kind asked (a photo or a screenshot from the library, a video, any file, the
- *                camera), then POST multipart to the server's path with the session, a progress line in state as it
+ *                camera; or, for "clipboard", the picture a box's Paste key took or the one on the clipboard), then POST multipart to the server's path with the session, a progress line in state as it
  *                goes, and the answer in state at the end. A refusal is said in the server's words where those are
  *                written for a person (mediaCore.refusalWords).
  *   recordVoice  a tap starts the microphone (asked for properly: refused for good runs onBlocked, for Settings);
@@ -19,6 +19,7 @@ import { Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
+import * as Clipboard from "expo-clipboard";
 import { AudioModule, createAudioPlayer, RecordingPresets, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import type { ActionRef, ActionSpec } from "../sdui/types";
 import { getBaseUrl } from "../storage";
@@ -36,6 +37,8 @@ import { callOn } from "../sdui/voice/callRealtimeCore";
 
 /** What a media action needs from the screen that ran it (actions.ts builds one from its Ctx). */
 export interface MediaIO {
+  /** What the action was run with ($event): a Paste key's { data }, the picture it already took (uploadFile pick "clipboard"). */
+  event?: unknown;
   /** The screen's store: what "leaving the screen" is measured by. */
   owner: unknown;
   get(path: string): unknown;
@@ -54,7 +57,37 @@ const warn = (what: string, e: unknown) => console.warn(`[Tailzu][media] ${what}
 
 interface Picked { uri: string; name: string; mime: string; size: number; kind: PickKind }
 
-async function pick(kind: PickKind): Promise<Picked | null> {
+/**
+ * A PICTURE FROM THE CLIPBOARD (pick "clipboard", PasteFiles): the one a box's Paste key already took — iOS's own Paste button
+ * hands it over without asking again (components/pasteKey.tsx) — else the one on the clipboard now, as a JPEG the server reads.
+ * Written to our cache under a name ("Pasted picture.png") and sent like a picked photo. Nothing there: null (onCancel).
+ */
+async function fromClipboard(event: unknown): Promise<Picked | null> {
+  const handed = (event as { data?: unknown } | null | undefined)?.data;
+  let data = typeof handed === "string" ? handed : "";
+  if (!data) {
+    if (!(await Clipboard.hasImageAsync())) return null;
+    const img = await Clipboard.getImageAsync({ format: "jpeg", jpegQuality: num("media.photoQuality", 0.85) });
+    data = img?.data ?? "";
+  }
+  const m = /^data:(image\/(?:png|jpe?g|gif|webp|heic));base64,/i.exec(data);
+  if (!m) return null;
+  const mime = m[1]!.toLowerCase().replace("image/jpg", "image/jpeg");
+  const b64 = data.slice(m[0].length);
+  const name = nameFor("clipboard", `${txt("media.pastedName", "Pasted picture")}.${mime === "image/jpeg" ? "jpg" : mime.split("/")[1]}`, "", mime);
+  if (!FileSystem.cacheDirectory) return null;
+  const dir = `${FileSystem.cacheDirectory}tz-paste-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}/`;
+  await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+  // A file URI: the name percent-encoded; on disk it is the name (underItsName then sends it as it is).
+  const uri = dir + encodeURIComponent(name);
+  await FileSystem.writeAsStringAsync(uri, b64, { encoding: FileSystem.EncodingType.Base64 });
+  const info = await FileSystem.getInfoAsync(uri);
+  const size = info.exists && "size" in info ? Number(info.size) || 0 : Math.floor((b64.length * 3) / 4);
+  return { uri, name, mime, size, kind: "clipboard" };
+}
+
+async function pick(kind: PickKind, event?: unknown): Promise<Picked | null> {
+  if (kind === "clipboard") return fromClipboard(event);
   if (kind === "file") {
     const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: false });
     const a = r.canceled ? null : r.assets?.[0];
@@ -111,7 +144,7 @@ export async function uploadFile(a: UploadSpec, io: MediaIO): Promise<void> {
   const failed = txt("media.sendFailed", "Couldn't send that file. Try again.");
   let picked: Picked | null;
   try {
-    picked = await pick(a.pick);
+    picked = await pick(a.pick, io.event);
   } catch (e) {
     warn("pick", e);
     await io.run(a.onError, e instanceof Refused ? e.message : txt("media.pickFailed", "Couldn't open your files. Try again."));

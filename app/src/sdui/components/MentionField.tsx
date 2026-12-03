@@ -32,6 +32,7 @@ import { runAction } from "../actions";
 import { callEndpoint } from "../client";
 import type { ActionRef } from "../types";
 import { FooterField } from "./Screen";
+import { PasteKey, usePasteKey } from "./pasteKey";
 import { ThoughtContext } from "../bots/thought";
 import { PersonBotView } from "../bots/PersonBot";
 import { readPersonBot } from "../bots/personBotCore";
@@ -66,7 +67,7 @@ function rowBot(b: unknown): Row["bot"] {
   return { seed: o.seed, avatar: typeof o.avatar === "string" ? o.avatar : "", color: o.color };
 }
 
-export const MentionField = ({ props, store, ctx, fire }: CompProps): React.ReactElement => {
+export const MentionField = ({ node, props, store, ctx, fire }: CompProps): React.ReactElement => {
   const draftPath = typeof props?.draftPath === "string" ? props.draftPath : "draft";
   const people: Row[] = Array.isArray(props?.people)
     ? props.people.filter((p: any) => p && typeof p.id === "string").map((p: any) => ({ id: p.id, name: String(p.name ?? ""), bot: rowBot(p.bot) }))
@@ -95,6 +96,10 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
   const focused = useRef(false);
   const footer = useContext(FooterField);
   const thought = useContext(ThoughtContext);
+  // A PICTURE ON THE CLIPBOARD (PasteFiles): while the field has the keyboard, a Paste key over the words (pasteKey.tsx).
+  const [hasKeys, setHasKeys] = useState(false);
+  const paste = usePasteKey(!!node?.on?.onPasteFiles, hasKeys);
+  const pasted = (data?: string) => { paste.used(); fire("onPasteFiles", data ? { data } : undefined); };
 
   const stRef = useRef(st);
   stRef.current = st;
@@ -254,6 +259,7 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
         </ScrollView>
       )}
       {list && <View style={{ height: 1, backgroundColor: LINE, marginHorizontal: 12 }} />}
+      {!list && paste.show && <PasteKey onPaste={pasted} />}
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, paddingLeft: 14, paddingRight: 8, paddingVertical: 8 }}>
         <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, minHeight: 36 }}>
           {st.person && chip("person", st.person.name, () => update({ ...st, person: null }))}
@@ -270,9 +276,10 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
               if (k === "Backspace" && !st.text) update(backspace(st));
               else if (k === "Escape") { if (st.menu) update(escape(st)); else input.current?.blur(); }
             }}
-            onFocus={() => { focused.current = true; footer?.(true); }}
+            onFocus={() => { focused.current = true; setHasKeys(true); footer?.(true); }}
             onBlur={() => {
               focused.current = false;
+              setHasKeys(false);
               footer?.(false);
               // Left empty as the keyboard goes: the thought it is in closes (a moment later, unless it is back).
               setTimeout(() => { if (!focused.current && !canSend(stRef.current) && !stRef.current.person && !stRef.current.bot && !stRef.current.menu) thought?.close(); }, 150);

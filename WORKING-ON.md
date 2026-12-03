@@ -1,5 +1,14 @@
 # Being built right now (read before you start)
 
+## 3 Dec: COPY AND PASTE IN EVERY CHAT
+
+A chat's words, answers and pictures can be copied, and a picture on the clipboard goes on the message. Three capabilities
+(registry.ts): `TextSelect` (Text.tsx `selectable`), `CopyImage` (actions.ts copyImage: download, `Clipboard.setImageAsync`,
+"Picture copied"), `PasteFiles` (a box with `on.onPasteFiles`). A phone's box cannot paste a picture through its own Paste, so
+TextField and MentionField show a "Paste picture" key while they have the keyboard and a picture is on the clipboard
+(components/pasteKey.tsx; on iOS 16+ the system's own paste button, no prompt); it runs the box's uploadFile with pick
+"clipboard" (media/media.ts fromClipboard). Over the air. TAILZU-BACKEND/docs/copy-paste.md.
+
 ## 3 Dec: XOBE'S BAR: "/" DRAWS EACH BOT, "@" WITH NOBODY ADDS SOMEBODY
 
 Talk is called Xobe now (the server's words). In MentionField's "/" list each bot is its own tiny bot of its kind (PersonBotView

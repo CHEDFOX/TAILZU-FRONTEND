@@ -448,6 +448,8 @@ function primedCard(permission: string): Promise<boolean> {
 /** What a media action needs of the screen that ran it; a follow-up runs with `event` as its $event. */
 function mediaIO(ctx: Ctx): MediaIO {
   return {
+    // What the action was run with: a Paste key hands the picture it took ({ data }) to uploadFile's pick "clipboard".
+    event: ctx.event,
     owner: ctx.store,
     get: (path) => ctx.store.get(path),
     set: (path, value) => ctx.store.set(path, value),
@@ -755,6 +757,25 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
         if (said) ctx.toast(said, "success");
       } catch { ctx.toast(txt("toast.copyFailed", "Couldn't copy"), "error"); }
       break;
+    // CopyImage: a chat's picture on the clipboard as a picture (a long press on it). Fetched to the cache, read, put on the
+    // clipboard, and the cache copy removed. https only: it is always one of our own signed links.
+    case "copyImage": {
+      let tmp = "";
+      try {
+        const url = fillText(action.url, ctx);
+        if (!isWebUrl(url) || !/^https:\/\//i.test(url)) throw new Error("not an https address");
+        tmp = `${FileSystem.cacheDirectory}tz-copy-${Date.now().toString(36)}`;
+        const res = await FileSystem.downloadAsync(url, tmp);
+        if (res.status && (res.status < 200 || res.status >= 300)) throw new Error(`copyImage ${res.status}`);
+        const b64 = await FileSystem.readAsStringAsync(res.uri, { encoding: FileSystem.EncodingType.Base64 });
+        if (!b64) throw new Error("copyImage: nothing came");
+        await Clipboard.setImageAsync(b64);
+        const said = fillText(action.message, ctx) || txt("toast.pictureCopied", "Picture copied");
+        if (said) ctx.toast(said, "success");
+      } catch { ctx.toast(txt("toast.copyFailed", "Couldn't copy"), "error"); }
+      finally { if (tmp) FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {}); }
+      break;
+    }
     case "readClipboard":
       try {
         // Nothing on it (or the paste not allowed) leaves what was typed, as the window does.

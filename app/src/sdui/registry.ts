@@ -139,6 +139,13 @@ export const CORE_COMPONENTS = [
    */
   "MediaSave",
   /**
+   * COPY AND PASTE IN A CHAT (types.ts TEXT_SELECT_CAPABILITY …), all three backed only by JS in this bundle and
+   * expo-clipboard, which every binary carries: a Text's `selectable` (the system's copy menu on a long press), the action
+   * copyImage (a picture on the clipboard), and a box's on.onPasteFiles — its Paste key while a picture is on the clipboard
+   * (components/pasteKey.tsx) — with uploadFile's pick "clipboard". The server puts Copy under every answer either way.
+   */
+  "TextSelect", "CopyImage", "PasteFiles",
+  /**
    * A running web page or artifact in a sandbox of its own (LiveView.tsx), and — NOT A COMPONENT — the outbox
    * (offline.tsx): asks kept while offline and sent once, in order; `online`, `outbox`, `outboxWaiting` in every
    * screen's state; the Offline page in place of Home while offline, and the line over the others. types.ts 3e.
@@ -280,7 +287,7 @@ export const CORE_ACTIONS = [
   // feedback
   "haptic", "toast", "snackbar", "stopMedia", "speak", "confetti",
   // system / share / clipboard
-  "share", "shareFile", "copyToClipboard", "readClipboard",
+  "share", "shareFile", "copyToClipboard", "copyImage", "readClipboard",
   "sms", "email", "phone", "download", "saveToPhotos",
   // media pickers
   "pickImage", "pickDocument", "scanQR",
