@@ -20,7 +20,7 @@
  * not run at all with none on screen or the app in the background. A bot whose frame keeps failing leaves the loop (he stays
  * drawn as he was); the others carry on.
  */
-import { BotTile, compileLooks, rng, type Avatar, type Moment } from "../../botTiles/core.ts";
+import { BotTile, compileLooks, rng, type Avatar, type BotKind, type Moment } from "../../botTiles/core.ts";
 
 /**
  * size / minSize / maxSize: the box (px). scale: his height over the box's side. world: his world's width over the box's.
@@ -57,7 +57,12 @@ export interface PersonBotSpec {
   label: string;
   /** His own gestures (moments in the catalog), instead of everyone's: a Wall bot's signature move (PersonBotLook). Empty: everyone's. */
   gestures: string[];
+  /** A bot's own kind (MentionField's "/" rows: each bot as his own tiny self, in the look his kind wears); a person is "custom". */
+  kind: BotKind;
 }
+
+/** The kinds a tiny bot can be (the engine's BotKind): anything else reads as "custom", as a person is. */
+const KINDS: readonly BotKind[] = ["code", "keybot", "plan", "travel", "notes", "make", "custom"];
 
 export function readPersonBot(p: Record<string, unknown> | null | undefined): PersonBotSpec {
   const n = Number(p?.size);
@@ -71,6 +76,7 @@ export function readPersonBot(p: Record<string, unknown> | null | undefined): Pe
     live: p?.live !== false,
     label: typeof p?.label === "string" ? p.label : "",
     gestures: Array.isArray(p?.gestures) ? p.gestures.filter((g): g is string => typeof g === "string" && g.length > 0 && g.length <= 40).slice(0, 4) : [],
+    kind: KINDS.includes(p?.kind as BotKind) ? (p!.kind as BotKind) : "custom",
   };
 }
 
@@ -121,9 +127,9 @@ export function standIn(bot: BotTile, x: number): void {
 }
 
 /** A person's tiny bot in his box: standing in the middle in his resting pose, still (PersonIdle.start lets him live). */
-export function personTile(o: { seed: number; color: string; size: number; avatar: Avatar | null }): BotTile {
+export function personTile(o: { seed: number; color: string; size: number; avatar: Avatar | null; kind?: BotKind }): BotTile {
   const st = stageOf(o.size);
-  const bot = new BotTile({ kind: "custom", color: o.color, mood: "idle", seed: o.seed, size: st.S, toys: false, avatar: o.avatar });
+  const bot = new BotTile({ kind: o.kind ?? "custom", color: o.color, mood: "idle", seed: o.seed, size: st.S, toys: false, avatar: o.avatar });
   bot.cloth = 0;
   // "stand": between his moments the engine's brain keeps him standing where he is, looking about (never a play, never a wander).
   bot.setAct("stand");

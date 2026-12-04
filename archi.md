@@ -31,6 +31,7 @@ app/                      the Expo app
 ├─ modules/               local Expo native modules (Swift + Kotlin) and config plugins
 │  ├─ tulmi-bridge/       app ↔ keyboard/widgets bridge: App Group, Keychain, Flow session, Live Activities, Android widgets, shortcuts
 │  ├─ tulmi-keyboard/     the Android keyboard (InputMethodService) and its config plugin
+│  ├─ tulmi-paste/        a chat box's own Paste takes a picture (iOS: hooks on the text boxes; Android: a content receiver)
 │  ├─ tulmi-share/        share-in: the Android share intent, and the iOS share extension's App Group hand-off
 │  ├─ tulmi-stream/       live dictation over a WebSocket (native mic capture)
 │  └─ withPrivacyManifest.js   copies assets/PrivacyInfo.xcprivacy into the iOS app
@@ -116,7 +117,7 @@ Tests sit beside their modules as `*.test.ts` (Node's test runner over the pure 
 | Rendering a node tree | `src/sdui/Renderer.tsx` |
 | A node component (Screen, Stack, Text, Image, Button, …) | `src/sdui/components/<Name>.tsx`; the type → component map is `components/index.ts` |
 | The Bots kit (tiles, cards, buddy, Home's header, pull-a-bot) | `src/sdui/bots/`; engine in `src/botTiles/` |
-| The @ and / field as TALK uses it (`pick: "bot"`: a bot picked from "/" becomes the chip and nothing is fetched; `commands`, the rows under the bots): capability `MentionCommands`. Without it the server draws Talk the plain message box, which sends through the same door | `sdui/components/MentionField.tsx` + `mentionCore.ts`, declared in `sdui/registry.ts` (TAILZU-BACKEND/docs/talk-door.md) |
+| The @ and / field as TALK uses it (`pick: "bot"`: a bot picked from "/" becomes the chip and nothing is fetched; `commands`, the rows under the bots): capability `MentionCommands`. Without it the server draws Talk the plain message box, which sends through the same door. Each bot in "/" is its own tiny bot (PersonBot with its `kind`). "@" with nobody to show: the screen's `addPeople`, a + and tiny words (capability `MentionAdd`; Xobe opens its add-a-person card) | `sdui/components/MentionField.tsx` + `mentionCore.ts` (`pickAddPeople`), `sdui/bots/personBotCore.ts` (`kind`), declared in `sdui/registry.ts` (TAILZU-BACKEND/docs/talk-door.md) |
 | Text that MEANS an "@" and is not a catalog key (`\@Mom`, an email address, Talk's "@" mark): without the escape a prop starting with "@" is looked up and a miss BLANKS it | `sdui/Renderer.tsx` (a node's props), `sdui/fill.ts` (an action's text); the server writes the backslash (`experience/bots/kit.ts atText`) |
 | Spaces' pieces (section 3i): a bot with a thought, a crowd, a vanishing row, the @ and / field, live words | `sdui/bots/BotStage.tsx` + `stageCore.ts`, `sdui/bots/BotCrowd.tsx`, `sdui/components/Vanish.tsx`, `sdui/components/MentionField.tsx` + `mentionCore.ts`, `sdui/components/LiveWords.tsx` + `liveWordsCore.ts`; walking, roaming, listening, the thought's trail and follow in `src/botTiles/core.ts` |
 | A person as their own tiny bot (section 3j: no initials anywhere in Spaces), in the "@" list too | `sdui/bots/PersonBot.tsx` (the node, PersonBotView for a list drawn from data), `sdui/bots/personBotCore.ts` (his box, his idle recipe and gestures, the one loop; tested on the real engine) |
@@ -127,6 +128,7 @@ mid-open, two taps, the warm-up still opening, the app going behind something wh
 | A real site in a signed-in WebView (`siteView`: a site's own sign-in, or an unseen read of a watched page): https only, and the start page, the name shown and every host it may go to must be one site (a sign-in may also hand off to Google's or Apple's sign-in, compiled in); anything else draws nothing | `sdui/components/SiteView.tsx` (draws), `siteViewCore.ts` (`siteViewOf`, `sameSite`, `hostAllowed`) + `.test.ts` |
 | A dotted border with round corners; the screen behind an overlay, blurred | `sdui/components/dotted.tsx` (Stack draws it), `sdui/components/blur.tsx` (BotCard, BotStage) |
 | Actions (what a tap does) | `src/sdui/actions.ts`; media actions in `src/media/media.ts` |
+| Copy and paste in a chat: selectable words (`TextSelect`), a picture copied (`copyImage`, `CopyImage`), a picture pasted into a box (`PasteFiles`: a long press in a box with `on.onPasteFiles` puts up our Paste bubble, the system's own paste button on iOS 16+, over the air; a binary with `modules/tulmi-paste` uses the box's own system Paste instead; uploadFile pick "clipboard") | `sdui/components/Text.tsx`, `sdui/components/pasteKey.tsx` + `pasteCore.ts` (used by `TextField.tsx`, `MentionField.tsx`), `modules/tulmi-paste/`, `sdui/actions.ts` copyImage, `src/media/media.ts` fromClipboard, declared in `sdui/registry.ts` (TAILZU-BACKEND/docs/copy-paste.md) |
 | What the build declares to the server | `src/sdui/registry.ts` |
 | Theme, type scale, styles | `src/sdui/theme/` |
 | Knobs (server-tunable values) | `src/sdui/knobs.ts`; manifest `tools/knobs/app-knobs.json` (`node tools/knobs/extract.mjs`) |
@@ -187,7 +189,7 @@ outbox and are sent in order once the phone is back.
 **Native.** JavaScript reaches native code through the local modules: `tulmi-bridge` (App Group / Keychain shared
 with the keyboards and widgets, the background Flow session that keeps the mic warm for the keyboards, Live
 Activities, Android widgets and shortcuts), `tulmi-stream` (live dictation, and the phone's audio for a live call:
-`callAudio`), `tulmi-share`. A store build also links `react-native-webrtc` for the live call. Optional native modules
+`callAudio`), `tulmi-share`, `tulmi-paste` (a picture pasted through a chat box's own Paste). A store build also links `react-native-webrtc` for the live call. Optional native modules
 are `require()`d inside functions on purpose, so a binary without one keeps working. The keyboards fetch their own
 SDUI config from the server and run in their own processes.
 

@@ -258,6 +258,9 @@ export type NodeEvent =
   | "onScroll" | "onScrollEnd"
   | "onSelect" | "onDismiss" | "onComplete"
   | "onResult" | "onError"
+  /** PASTE_FILES_CAPABILITY, on a TextField or a MentionField: a picture pasted into the box (its Paste key, components/pasteKey.tsx).
+   *  The action is an uploadFile with pick "clipboard"; $event is { data } when the key already holds the picture. */
+  | "onPasteFiles"
   /**
    * VOCAB 2 (pure/SPEC.md 2.6, 2.8, 2.10). The list, input and media nodes fired the nearest old name while this
    * union was closed, which made `onResult` mean three things at once. Each now has its own:
@@ -431,7 +434,19 @@ export const BOTS_MOTION_CAPABILITY = "BotsMotion";
 export const FILE_UPLOAD_CAPABILITY = "FileUpload";
 export const AUDIO_PLAY_CAPABILITY = "AudioPlay";
 export const VOICE_RECORD_CAPABILITY = "VoiceRecord";
-export type UploadPick = "photo" | "screenshot" | "video" | "file" | "camera";
+/** `clipboard` (PASTE_FILES_CAPABILITY): nothing to pick — the picture a Paste key handed over ($event.data), else the one on the
+ *  clipboard now; none there runs onCancel. */
+export type UploadPick = "photo" | "screenshot" | "video" | "file" | "camera" | "clipboard";
+
+/**
+ * COPY AND PASTE IN A CHAT (backend shared/types/sdui.ts "Copy and paste in a chat", docs/copy-paste.md):
+ *   TextSelect  a Text's `selectable: true` — the system's own copy menu on a long press (components/Text.tsx).
+ *   CopyImage   the action copyImage — the picture at an https address on the clipboard, as a picture (actions.ts).
+ *   PasteFiles  a box's on.onPasteFiles (its Paste key while a picture is on the clipboard) and uploadFile's pick "clipboard".
+ */
+export const TEXT_SELECT_CAPABILITY = "TextSelect";
+export const COPY_IMAGE_CAPABILITY = "CopyImage";
+export const PASTE_FILES_CAPABILITY = "PasteFiles";
 
 /**
  * A LIVE PAGE AND THE OUTBOX (backend shared/types/sdui.ts section 3e): LiveView (LiveView.tsx) draws a running page or
@@ -984,6 +999,8 @@ export type ActionSpec =
   | { kind: "share"; text?: string; url?: string; title?: string }
   | { kind: "shareFile"; path: string; mimeType?: string }
   | { kind: "copyToClipboard"; text: string; toastMessage?: string }
+  /** CopyImage: the picture at `url` (https) on the clipboard, as a picture; `message` said once it is. */
+  | { kind: "copyImage"; url: string; message?: string }
   | { kind: "readClipboard"; assignTo: string }
   | { kind: "sms"; number?: string; body?: string }
   | { kind: "email"; to?: string; subject?: string; body?: string }

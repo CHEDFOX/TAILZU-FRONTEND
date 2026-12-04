@@ -10,7 +10,8 @@ export interface CompProps {
   style: any;
   store: Store;
   children: React.ReactNode;
-  fire: (event: NodeEvent, value?: any) => void;
+  /** Runs the node's action for `event`; the promise settles when it is done (most callers do not wait). */
+  fire: (event: NodeEvent, value?: any) => void | Promise<void>;
   /** Full render context (store + actions + flags + labels + nav). Lets
    *  a component evaluate conditions against real flags. */
   ctx: Ctx;

@@ -146,6 +146,13 @@ export function pickTool(s: MentionState): MentionState {
   return { ...s, text, menu: null };
 }
 
+/** "+ add people", picked from an "@" list with nobody in it: its "@wo" goes and the list closes; the screen's action runs. */
+export function pickAddPeople(s: MentionState): MentionState {
+  const m = s.menu;
+  const text = m && m.kind === "people" ? cut(s.text, m.start, m.end) : s.text;
+  return { ...s, text, menu: null };
+}
+
 export function pickThing(s: MentionState, t: Thing): MentionState {
   const m = s.menu;
   if (!m || m.kind !== "things") return s;

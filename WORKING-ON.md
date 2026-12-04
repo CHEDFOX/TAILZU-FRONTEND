@@ -1,5 +1,37 @@
 # Being built right now (read before you start)
 
+## 3 Dec: COPY AND PASTE IN EVERY CHAT
+
+A chat's words, answers and pictures can be copied, and a picture on the clipboard goes on the message. Three capabilities
+(registry.ts): `TextSelect` (Text.tsx `selectable`), `CopyImage` (actions.ts copyImage: download, `Clipboard.setImageAsync`,
+"Picture copied"), `PasteFiles` (a box with `on.onPasteFiles`). A phone's box cannot paste a picture through its own Paste, so
+TextField and MentionField showed a "Paste picture" key (now a long press, below) while they have the keyboard and a picture is on the clipboard
+(components/pasteKey.tsx; on iOS 16+ the system's own paste button, no prompt); it runs the box's uploadFile with pick
+"clipboard" (media/media.ts fromClipboard). Over the air. TAILZU-BACKEND/docs/copy-paste.md.
+
+**A long press in the box → Paste, over the air (4 Dec).** Every installed build: the box reports its presses
+(TextInput onPressIn/onPressOut); a press held ~450 ms with a picture and no words on the clipboard puts up our Paste bubble
+over the spot pressed (pasteKey.tsx `usePasteHold`, `PasteBubble`; rules in pasteCore.ts). On iOS 16+ the bubble is the
+system's paste button (no "Allow Paste"). An empty box hides its own menu (contextMenuHidden), which would offer nothing
+(iOS) or a dead Paste (Android); with words it keeps it and the bubble goes to the far side. This replaced the always-on
+"Paste picture" key. Needs a device check on both platforms.
+
+**The box's own Paste (next binary).** A long press in the box → the system's Paste now takes a copied picture, as the Claude
+app does: `modules/tulmi-paste`. iOS hooks React Native's two boxes (RCTUITextField, RCTUITextView) so the armed box offers
+Paste for a picture and takes it when the clipboard has no words; Android gives the armed box a content receiver for
+pictures and videos (also the keyboard's picture, GIF and clipboard keys). Each pasted picture is written to the cache and
+sent as "onPasted" { files }; pasteKey.tsx arms the focused box (`armPaste`), shows no bubble, and runs `on.onPasteFiles`
+once per file (pasteCore.ts `sendPasted`, one after another; `fire` now returns the action's promise). media.ts
+fromClipboard takes the handed file (`event.file`). A binary without the module uses the long-press bubble. Native: CI type-checks the
+Swift (keyboard-ios.yml `paste`) and compiles the Kotlin (keyboard-android.yml); needs an EAS build and a check on a device.
+
+## 3 Dec: XOBE'S BAR: "/" DRAWS EACH BOT, "@" WITH NOBODY ADDS SOMEBODY
+
+Talk is called Xobe now (the server's words). In MentionField's "/" list each bot is its own tiny bot of its kind (PersonBotView
+with `kind`; personBotCore reads it), never a dot. "@" with nobody to show draws the screen's `addPeople`, a small ink + and tiny
+words (capability `MentionAdd`, registry.ts; mentionCore `pickAddPeople` takes the "@query" out), which opens Xobe's add-a-person
+card. Over the air. TAILZU-BACKEND/docs/talk-door.md section 2.
+
 ## 20 Nov: TALK IS THE APP NOW — what this renderer had to learn for it
 
 The server side is TAILZU-BACKEND/docs/talk-door.md: the app opens on `bots.talk`, one thread every bot answers in,

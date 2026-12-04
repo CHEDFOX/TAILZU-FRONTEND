@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert";
 import {
   EMPTY, atSubmit, backspace, canSend, draftOf, escape, filterBots, filterCommands, filterPeople, fromDraft, isEmptyDraft, pickBot, pickCommand,
-  pickPerson, pickThing, pickTool, tokenAt, typed, type BotRef, type Person,
+  pickAddPeople, pickPerson, pickThing, pickTool, tokenAt, typed, type BotRef, type Person,
 } from "./mentionCore.ts";
 
 const PEOPLE: Person[] = [{ id: "u1", name: "Mom" }, { id: "u2", name: "Rohan Sharma" }, { id: "u3", name: "Meera" }];
@@ -60,6 +60,11 @@ test("a pick takes the \"@wo\" out and adds the chip; a bot then a thing; a tool
   const tool = pickTool(typed(EMPTY, "/as"));
   assert.strictEqual(tool.text, "");
   assert.strictEqual(tool.menu, null);
+  // "+ add people" from an "@" list with nobody in it: the "@wo" goes, the words before it stay, the list closes.
+  const add = pickAddPeople(typed(EMPTY, "hi @zo"));
+  assert.strictEqual(add.text, "hi ");
+  assert.strictEqual(add.menu, null);
+  assert.strictEqual(pickAddPeople(typed(EMPTY, "/pl")).text, "/pl", "only an \"@\" list's mark is taken out");
   assert.deepStrictEqual(escape(b).menu?.kind, "bots", "Escape from a bot's things: back to the bots");
   assert.strictEqual(escape(typed(EMPTY, "@")).menu, null, "and from a list: closed");
 });

@@ -170,6 +170,20 @@ export function tulmiPerms(): TulmiPermsNative | null {
   return optionalNative<TulmiPermsNative>("TulmiPerms");
 }
 
+/**
+ * A chat box's own Paste takes a picture (modules/tulmi-paste): on focus a box that takes one is armed, and what the person
+ * pastes into it comes back as files ("onPasted"). Added after the running build: a binary without it is null here, and the box
+ * keeps its own "Paste picture" key (sdui/components/pasteKey.tsx).
+ */
+export interface TulmiPasteNative {
+  armPaste?: (on: boolean) => boolean | void;
+  addListener?: (event: "onPasted", listener: (e: { files?: unknown }) => void) => { remove(): void };
+}
+
+export function tulmiPaste(): TulmiPasteNative | null {
+  return optionalNative<TulmiPasteNative>("TulmiPaste");
+}
+
 /** What health.ts uses of each health package. Typed here by hand so no package type is imported (they may be absent). */
 export interface HealthKitNative {
   isHealthDataAvailable?: () => boolean;

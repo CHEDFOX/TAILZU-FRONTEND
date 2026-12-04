@@ -32,12 +32,13 @@ import { runAction } from "../actions";
 import { callEndpoint } from "../client";
 import type { ActionRef } from "../types";
 import { FooterField } from "./Screen";
+import { PasteBubble, sendPasted, usePasteHold } from "./pasteKey";
 import { ThoughtContext } from "../bots/thought";
 import { PersonBotView } from "../bots/PersonBot";
 import { readPersonBot } from "../bots/personBotCore";
 import {
   EMPTY, atSubmit, backspace, canSend, draftOf, escape, filterBots, filterCommands, filterPeople, fromDraft, isEmptyDraft, pickBot, pickCommand,
-  pickPerson, pickThing, pickTool, typed,
+  pickAddPeople, pickPerson, pickThing, pickTool, typed,
   type BotRef, type Command, type MentionState, type Person, type Pick, type Thing,
 } from "./mentionCore";
 
@@ -66,7 +67,7 @@ function rowBot(b: unknown): Row["bot"] {
   return { seed: o.seed, avatar: typeof o.avatar === "string" ? o.avatar : "", color: o.color };
 }
 
-export const MentionField = ({ props, store, ctx, fire }: CompProps): React.ReactElement => {
+export const MentionField = ({ node, props, store, ctx, fire }: CompProps): React.ReactElement => {
   const draftPath = typeof props?.draftPath === "string" ? props.draftPath : "draft";
   const people: Row[] = Array.isArray(props?.people)
     ? props.people.filter((p: any) => p && typeof p.id === "string").map((p: any) => ({ id: p.id, name: String(p.name ?? ""), bot: rowBot(p.bot) }))
@@ -74,6 +75,10 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
   const bots: BotRef[] = Array.isArray(props?.bots) ? props.bots.filter((b: any) => b && typeof b.slug === "string") : [];
   const tools: Array<{ id: string; label: string; action: ActionRef }> = Array.isArray(props?.tools) ? props.tools : [];
   const words = { people: "People", bots: "Share from a bot", empty: "Nothing here yet", ...(props?.words ?? {}) };
+  // Nobody in "@" (MentionAdd): a + and these tiny words in place of words.empty, running the screen's action (Xobe's card).
+  const addPeople: { label: string; action: ActionRef } | null = props?.addPeople && typeof props.addPeople.label === "string" && props.addPeople.label && props.addPeople.action
+    ? { label: props.addPeople.label, action: props.addPeople.action }
+    : null;
   const thingsPath = typeof props?.thingsPath === "string" ? props.thingsPath : "";
   // What picking a bot from "/" means here: its things to share from (every build's own behaviour), or the bot itself
   // (Talk's thread, where "/" names who the message goes to). Anything else is read as the default.
@@ -91,6 +96,10 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
   const focused = useRef(false);
   const footer = useContext(FooterField);
   const thought = useContext(ThoughtContext);
+  // A PICTURE ON THE CLIPBOARD (PasteFiles): a long press in the field, then Paste (pasteKey.tsx).
+  const [hasKeys, setHasKeys] = useState(false);
+  const paste = usePasteHold(!!node?.on?.onPasteFiles, hasKeys, st.text, (files) => { void sendPasted(fire, files); });
+  const pasted = (data?: string) => { paste.used(); fire("onPasteFiles", data ? { data } : undefined); };
 
   const stRef = useRef(st);
   stRef.current = st;
@@ -178,7 +187,16 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
             {face(p)}
             {name(p.name)}
           </>
-        ))) : <Text style={{ fontFamily: FACE, fontSize: 14, lineHeight: 20, color: META, paddingHorizontal: 12, paddingVertical: 8 }}>{words.empty}</Text>}
+        ))) : addPeople ? (
+          // Nobody to pick, none yet or none by that name: a small ink + and the tiny words; the "@wo" goes, the screen's card opens.
+          <Pressable key="add" onPress={() => { update(pickAddPeople(st)); void runAction(addPeople.action, ctx); }} accessibilityRole="button" accessibilityLabel="Add people"
+            style={({ pressed }) => ({ height: 40, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? "#f2f2f2" : "transparent" })}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: INK, alignItems: "center", justifyContent: "center", marginLeft: 2 }}>
+              <Svg width={12} height={12} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" fill="none" stroke="#fff" strokeWidth={3.2} strokeLinecap="round" /></Svg>
+            </View>
+            <Text style={{ fontFamily: FACE, fontWeight: "normal", fontSize: 12, lineHeight: 16, color: META }}>{addPeople.label}</Text>
+          </Pressable>
+        ) : <Text style={{ fontFamily: FACE, fontSize: 14, lineHeight: 20, color: META, paddingHorizontal: 12, paddingVertical: 8 }}>{words.empty}</Text>}
       </>
     );
   } else if (m?.kind === "bots") {
@@ -189,7 +207,8 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
         {label(words.bots)}
         {shown.map((b) => row(b.slug, () => update(pickBot(st, b, pick)), (
           <>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: b.color || INK, marginHorizontal: 11 }} />
+            {/* Each bot as his own tiny self, in the look his kind wears, as each person is in "@": never a dot. */}
+            <PersonBotView {...readPersonBot({ seed: `bot:${b.slug}`, color: b.color, kind: b.kind, size: botSize })} />
             {name(b.name)}
           </>
         )))}
@@ -240,6 +259,7 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
         </ScrollView>
       )}
       {list && <View style={{ height: 1, backgroundColor: LINE, marginHorizontal: 12 }} />}
+      {!list && paste.bubble !== null && <PasteBubble at={paste.bubble} empty={!st.text} onPaste={pasted} />}
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, paddingLeft: 14, paddingRight: 8, paddingVertical: 8 }}>
         <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, minHeight: 36 }}>
           {st.person && chip("person", st.person.name, () => update({ ...st, person: null }))}
@@ -251,14 +271,18 @@ export const MentionField = ({ props, store, ctx, fire }: CompProps): React.Reac
             value={st.text}
             onChangeText={(t) => update(typed(st, t, Math.min(t.length, caret.current + (t.length - st.text.length))))}
             onSelectionChange={(e) => { caret.current = e.nativeEvent.selection.end; }}
+            onPressIn={paste.onPressIn}
+            onPressOut={paste.onPressOut}
+            contextMenuHidden={paste.hideMenu}
             onKeyPress={(e) => {
               const k = e.nativeEvent.key;
               if (k === "Backspace" && !st.text) update(backspace(st));
               else if (k === "Escape") { if (st.menu) update(escape(st)); else input.current?.blur(); }
             }}
-            onFocus={() => { focused.current = true; footer?.(true); }}
+            onFocus={() => { focused.current = true; setHasKeys(true); footer?.(true); }}
             onBlur={() => {
               focused.current = false;
+              setHasKeys(false);
               footer?.(false);
               // Left empty as the keyboard goes: the thought it is in closes (a moment later, unless it is back).
               setTimeout(() => { if (!focused.current && !canSend(stRef.current) && !stRef.current.person && !stRef.current.bot && !stRef.current.menu) thought?.close(); }, 150);

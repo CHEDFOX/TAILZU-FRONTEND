@@ -123,6 +123,8 @@ export const TextC = ({ node, props, style }: CompProps) => {
       // Authored on the history rows and previously dropped, so a long
       // dictation rendered in full and blew the card out.
       numberOfLines={Number(props.numberOfLines) > 0 ? Number(props.numberOfLines) : undefined}
+      // TextSelect: a chat's words (the person's, a bot's answer) can be copied with the system's own menu on a long press.
+      selectable={props.selectable === true}
     >
       {storeWords ?? shown}
     </Text>

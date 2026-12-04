@@ -29,7 +29,7 @@ export function pctOf(done: number, total: number): number {
   return Math.min(100, Math.max(0, Math.round((done / total) * 100)));
 }
 
-export type PickKind = "photo" | "screenshot" | "video" | "file" | "camera";
+export type PickKind = "photo" | "screenshot" | "video" | "file" | "camera" | "clipboard";
 
 /** What the screen reads while a file goes (uploadFile's `progressTo`). */
 export function progressOf(name: string, kind: PickKind, sent: number, total: number): { name: string; kind: PickKind; pct: number; percent: string; size: string } {
@@ -57,7 +57,7 @@ export function nameFor(kind: PickKind, given: unknown, uri: string, mime?: stri
   const own = cleanName(given, "");
   if (own) return own;
   const ext = (/\.([A-Za-z0-9]{1,5})(?:\?|$)/.exec(uri)?.[1] ?? (mime?.split("/")[1] ?? "")).toLowerCase().replace("jpeg", "jpg").replace("quicktime", "mov");
-  const stem = kind === "video" ? "recording" : kind === "screenshot" ? "screenshot" : kind === "file" ? "file" : "photo";
+  const stem = kind === "video" ? "recording" : kind === "screenshot" ? "screenshot" : kind === "file" ? "file" : kind === "clipboard" ? "pasted" : "photo";
   return ext ? `${stem}.${ext}` : stem;
 }
 

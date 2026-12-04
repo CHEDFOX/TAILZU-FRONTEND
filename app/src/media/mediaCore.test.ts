@@ -48,6 +48,10 @@ test("a picked file keeps its name, without a folder or a trick in it", () => {
   assert.equal(nameFor("video", undefined, "file:///cache/x", "video/quicktime"), "recording.mov");
   assert.equal(nameFor("screenshot", "IMG_0042.PNG", "file:///x.png"), "IMG_0042.PNG");
   assert.equal(nameFor("file", "", "content://doc"), "file");
+  // A picture pasted into a box (pick "clipboard"): the name it was given, else "pasted" with its kind's ending.
+  assert.equal(nameFor("clipboard", "Pasted picture.jpg", "", "image/jpeg"), "Pasted picture.jpg");
+  assert.equal(nameFor("clipboard", "", "", "image/png"), "pasted.png");
+  assert.equal(progressOf("Pasted picture.jpg", "clipboard", 0, 2048).kind, "clipboard");
 });
 
 test("a refusal is said in the server's words only where they are written for a person", () => {

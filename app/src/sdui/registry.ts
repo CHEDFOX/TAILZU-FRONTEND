@@ -139,6 +139,13 @@ export const CORE_COMPONENTS = [
    */
   "MediaSave",
   /**
+   * COPY AND PASTE IN A CHAT (types.ts TEXT_SELECT_CAPABILITY …), all three backed only by JS in this bundle and
+   * expo-clipboard, which every binary carries: a Text's `selectable` (the system's copy menu on a long press), the action
+   * copyImage (a picture on the clipboard), and a box's on.onPasteFiles — its Paste key while a picture is on the clipboard
+   * (components/pasteKey.tsx) — with uploadFile's pick "clipboard". The server puts Copy under every answer either way.
+   */
+  "TextSelect", "CopyImage", "PasteFiles",
+  /**
    * A running web page or artifact in a sandbox of its own (LiveView.tsx), and — NOT A COMPONENT — the outbox
    * (offline.tsx): asks kept while offline and sent once, in order; `online`, `outbox`, `outboxWaiting` in every
    * screen's state; the Offline page in place of Home while offline, and the line over the others. types.ts 3e.
@@ -192,6 +199,12 @@ export const CORE_COMPONENTS = [
    * still does everything. The marks are a faster way to say something, never the only way.
    */
   "MentionCommands",
+  /**
+   * NOT A COMPONENT — MentionField's `addPeople` (components/MentionField.tsx): an "@" list with nobody to show draws a small
+   * ink + and the screen's tiny words instead of words.empty; picking it takes the "@wo" out of the words, closes the list
+   * and runs the action. Xobe's bar opens its add-a-person card on it. Without it, the words it has always had.
+   */
+  "MentionAdd",
   /**
    * NOT A COMPONENT — the voiceLive and voiceStop actions (voice/voiceLive.ts): live words over /v1/transcribe-stream, a turn
    * ending on a pause. Only when this binary has the stream module: client/capabilities.ts takes the name out otherwise, and
@@ -274,7 +287,7 @@ export const CORE_ACTIONS = [
   // feedback
   "haptic", "toast", "snackbar", "stopMedia", "speak", "confetti",
   // system / share / clipboard
-  "share", "shareFile", "copyToClipboard", "readClipboard",
+  "share", "shareFile", "copyToClipboard", "copyImage", "readClipboard",
   "sms", "email", "phone", "download", "saveToPhotos",
   // media pickers
   "pickImage", "pickDocument", "scanQR",

@@ -134,7 +134,7 @@ export function PersonBotView(p: ViewProps): React.ReactElement {
 
 export const PersonBot = ({ props, style }: CompProps): React.ReactElement => <PersonBotView {...readPersonBot(props)} style={style} />;
 
-function Person({ seed, avatar, color, size, live: liveProp, label, gestures: own, style }: ViewProps): React.ReactElement {
+function Person({ seed, avatar, color, size, live: liveProp, label, gestures: own, kind, style }: ViewProps): React.ReactElement {
   const reduced = useReducedMotion();
   const live = liveProp && reduced === false;
   const L = useLooks();
@@ -142,9 +142,10 @@ function Person({ seed, avatar, color, size, live: liveProp, label, gestures: ow
   const st = useMemo(() => stageOf(size), [size]);
   const n = seedOf(seed, salt);
   // Made in his resting pose, on his spot; kept for as long as he is on this screen.
-  const bot = useMemo(() => personTile({ seed: n, color, size, avatar: L.avatar("custom", avatar) }), [n, color, size]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A bot in "/" is his kind's (his look, his walk); a person is "custom", their look over Blip.
+  const bot = useMemo(() => personTile({ seed: n, color, size, avatar: L.avatar(kind, avatar), kind }), [n, color, size, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   // His look: a new catalog re-skins him where he stands.
-  bot.setAvatar(L.avatar("custom", avatar));
+  bot.setAvatar(L.avatar(kind, avatar));
   const idle = useMemo(() => new PersonIdle(bot, st.w / 2, n, idleOptions(size, {
     every: K.list<number>("ui.PersonBot.everyS", [16, 36]) as [number, number],
     first: K.list<number>("ui.PersonBot.firstS", [4, 24]) as [number, number],
