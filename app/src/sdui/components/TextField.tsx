@@ -1,11 +1,11 @@
 /** TextField: a text box bound to a state path. */
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Platform, StyleSheet, TextInput, View } from "react-native";
 import * as K from "../knobs";
 import { useTheme } from "../theme/ThemeContext";
 import type { CompProps } from "./props";
 import { FooterField } from "./Screen";
-import { PasteKey, sendPasted, usePasteKey } from "./pasteKey";
+import { PasteBubble, sendPasted, usePasteHold } from "./pasteKey";
 
 /**
  * KitExtras' `keyboard`: email (the email keyboard, no capitals or corrections, filled from the person's addresses) or
@@ -30,20 +30,28 @@ export const TextField = ({ node, props, style, store, fire }: CompProps) => {
   // In a footer that stays above the keyboard: it moves while this field has it.
   const footer = useContext(FooterField);
   const kb = keyboardOf(props.keyboard);
-  // A PICTURE ON THE CLIPBOARD (PasteFiles): a box that can take one shows a Paste key over itself while it has the
-  // keyboard (pasteKey.tsx). Any other field is the bare TextInput it always was.
+  // A PICTURE ON THE CLIPBOARD (PasteFiles): a box that can take one takes it from a long press, as the system's Paste
+  // (pasteKey.tsx). Any other field is the bare TextInput it always was.
   const takes = !!node.on?.onPasteFiles;
   const [hasKeys, setHasKeys] = useState(false);
-  const paste = usePasteKey(takes, hasKeys, (files) => { void sendPasted(fire, files); });
+  const value = String(props.value ?? "");
+  // Its words now (a field without a bind keeps its first value in props), for whether its own menu has anything to offer.
+  const [words, setWords] = useState(value);
+  useEffect(() => { setWords(value); }, [value]);
+  const paste = usePasteHold(takes, hasKeys, words, (files) => { void sendPasted(fire, files); });
   const field = (
     <TextInput
-      value={String(props.value ?? "")}
+      value={value}
       onFocus={footer || takes ? () => { if (takes) setHasKeys(true); footer?.(true); } : undefined}
       onBlur={footer || takes ? () => { if (takes) setHasKeys(false); footer?.(false); } : undefined}
       onChangeText={(t) => {
+        if (takes) setWords(t);
         if (bindPath) store.set(bindPath, t);
         fire("onChange", t);
       }}
+      onPressIn={paste.onPressIn}
+      onPressOut={paste.onPressOut}
+      contextMenuHidden={paste.hideMenu}
       placeholder={props.placeholder}
       placeholderTextColor={props.placeholderColor ?? theme.color.muted}
       // The return key runs the node's on.onSubmit (the Bots app's ask bar sends with it). A field without one
@@ -78,11 +86,13 @@ export const TextField = ({ node, props, style, store, fire }: CompProps) => {
     />
   );
   if (!takes) return field;
-  // The key above the box, in the same room the box takes in its row (the style's own flex), so the row does not move.
+  // The bubble above the box, in the same room the box takes in its row (the style's own flex), so the row does not move.
   const s = (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
   return (
     <View style={{ flexGrow: Number(s.flexGrow ?? 1), flexShrink: Number(s.flexShrink ?? 1), minWidth: 0 }}>
-      {paste.show && <PasteKey onPaste={(data) => { paste.used(); fire("onPasteFiles", data ? { data } : undefined); }} />}
+      {paste.bubble !== null && (
+        <PasteBubble at={paste.bubble} empty={!words} onPaste={(data) => { paste.used(); fire("onPasteFiles", data ? { data } : undefined); }} />
+      )}
       {field}
     </View>
   );

@@ -32,7 +32,7 @@ import { runAction } from "../actions";
 import { callEndpoint } from "../client";
 import type { ActionRef } from "../types";
 import { FooterField } from "./Screen";
-import { PasteKey, sendPasted, usePasteKey } from "./pasteKey";
+import { PasteBubble, sendPasted, usePasteHold } from "./pasteKey";
 import { ThoughtContext } from "../bots/thought";
 import { PersonBotView } from "../bots/PersonBot";
 import { readPersonBot } from "../bots/personBotCore";
@@ -96,9 +96,9 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
   const focused = useRef(false);
   const footer = useContext(FooterField);
   const thought = useContext(ThoughtContext);
-  // A PICTURE ON THE CLIPBOARD (PasteFiles): while the field has the keyboard, a Paste key over the words (pasteKey.tsx).
+  // A PICTURE ON THE CLIPBOARD (PasteFiles): a long press in the field, then Paste (pasteKey.tsx).
   const [hasKeys, setHasKeys] = useState(false);
-  const paste = usePasteKey(!!node?.on?.onPasteFiles, hasKeys, (files) => { void sendPasted(fire, files); });
+  const paste = usePasteHold(!!node?.on?.onPasteFiles, hasKeys, st.text, (files) => { void sendPasted(fire, files); });
   const pasted = (data?: string) => { paste.used(); fire("onPasteFiles", data ? { data } : undefined); };
 
   const stRef = useRef(st);
@@ -259,7 +259,7 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
         </ScrollView>
       )}
       {list && <View style={{ height: 1, backgroundColor: LINE, marginHorizontal: 12 }} />}
-      {!list && paste.show && <PasteKey onPaste={pasted} />}
+      {!list && paste.bubble !== null && <PasteBubble at={paste.bubble} empty={!st.text} onPaste={pasted} />}
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, paddingLeft: 14, paddingRight: 8, paddingVertical: 8 }}>
         <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, minHeight: 36 }}>
           {st.person && chip("person", st.person.name, () => update({ ...st, person: null }))}
@@ -271,6 +271,9 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
             value={st.text}
             onChangeText={(t) => update(typed(st, t, Math.min(t.length, caret.current + (t.length - st.text.length))))}
             onSelectionChange={(e) => { caret.current = e.nativeEvent.selection.end; }}
+            onPressIn={paste.onPressIn}
+            onPressOut={paste.onPressOut}
+            contextMenuHidden={paste.hideMenu}
             onKeyPress={(e) => {
               const k = e.nativeEvent.key;
               if (k === "Backspace" && !st.text) update(backspace(st));
