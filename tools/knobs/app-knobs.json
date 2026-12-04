@@ -43,6 +43,7 @@
     "desktop.agent.approveElsewhere": "I need your OK in X0 Bot first.",
     "desktop.agent.notHeard": "I didn't catch that. Tap {key} twice and ask again.",
     "desktop.agent.notHeardOneKey": "I didn't catch that. Hold {key} and ask again.",
+    "desktop.agent.permitHandsText": "To do this I need to see the window.",
     "desktop.agent.permitText": "To answer that I need to see it.",
     "desktop.agent.permitWindowText": "To answer that I need to see it.",
     "desktop.agent.replyHint": "Tap {key} twice to answer",
@@ -1159,6 +1160,7 @@
     "desktop.agent.batchMax": 7,
     "desktop.agent.bringToFront": true,
     "desktop.agent.browsers": [],
+    "desktop.agent.cardOnDemand": true,
     "desktop.agent.clipWaitMs": 8000,
     "desktop.agent.confirmAll": false,
     "desktop.agent.confirmMs": 60000,
@@ -1171,6 +1173,9 @@
     "desktop.agent.finalTextMs": 400,
     "desktop.agent.frontWaitMs": 4000,
     "desktop.agent.grammar": {},
+    "desktop.agent.hands": true,
+    "desktop.agent.handsBelow": 3,
+    "desktop.agent.handsEverywhere": true,
     "desktop.agent.historyMax": 16,
     "desktop.agent.instant": true,
     "desktop.agent.jobMaxSteps": 60,
@@ -1311,6 +1316,8 @@
     "desktop.gate.columnWidth": 300,
     "desktop.gate.socialSize": 52,
     "desktop.gate.wideAt": 860,
+    "desktop.guide.antennaLen": 1.35,
+    "desktop.guide.antennaReach": 46,
     "desktop.guide.blipHeight": 84,
     "desktop.guide.blipRoom": 66,
     "desktop.guide.bloomMs": 360,
@@ -1318,6 +1325,10 @@
     "desktop.guide.botsLive": "#A9573A",
     "desktop.guide.botsRing": "#0a0a0a",
     "desktop.guide.bottomOffset": 110,
+    "desktop.guide.companion": true,
+    "desktop.guide.companionMargin": 12,
+    "desktop.guide.companionMaxH": 760,
+    "desktop.guide.companionShape": true,
     "desktop.guide.contentProtection": false,
     "desktop.guide.cursorMs": 30,
     "desktop.guide.dock": true,
@@ -1326,6 +1337,7 @@
     "desktop.guide.foldMs": 620,
     "desktop.guide.glideRate": 11,
     "desktop.guide.growMs": 220,
+    "desktop.guide.hideCompanionOnWindows": false,
     "desktop.guide.hideWindowOnWindows": false,
     "desktop.guide.highlightAlpha": 0.26,
     "desktop.guide.hint": "#E8A23C",
@@ -1342,6 +1354,7 @@
     "desktop.guide.listenStyle": "ripple+spring+eye",
     "desktop.guide.peekHeight": 54,
     "desktop.guide.peekTallField": 120,
+    "desktop.guide.reducedMotion": false,
     "desktop.guide.ring": "#E8A23C",
     "desktop.guide.ringPad": 6,
     "desktop.guide.roam": true,
@@ -1349,6 +1362,7 @@
     "desktop.guide.roamMinS": 3.5,
     "desktop.guide.seedOffset": 40,
     "desktop.guide.slideGap": 44,
+    "desktop.guide.spotPointer": 6,
     "desktop.guide.talkMouth": true,
     "desktop.guide.talkStyle": "pixels",
     "desktop.guide.tether": 56,
@@ -2298,6 +2312,9 @@
     "ui.SVG.strokeLinecap": "round",
     "ui.SVG.strokeLinejoin": "round",
     "ui.SVG.viewBox": "0 0 100 100",
+    "ui.Screen.answerLandAbove": 56,
+    "ui.Screen.answerLandMs": 8000,
+    "ui.Screen.answerSettleMs": 900,
     "ui.Screen.endSlop": 80,
     "ui.Screen.keyboardGap": 16,
     "ui.Screen.paddingBottom": 120,
@@ -2508,19 +2525,27 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1228"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1264"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:846"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:865"
+    },
+    "desktop.agent.handsApps": {
+      "kind": "list",
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1873"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:876"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:895"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1875"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1987"
+    },
+    "desktop.guide.spotKeep": {
+      "kind": "num",
+      "at": "../TAILZU-DESKTOP/src/agent/ask.js:341"
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
