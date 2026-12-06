@@ -11,9 +11,9 @@
  * on the native driver that a busy JavaScript thread during start-up cannot stutter, for as long as the app needs.
  *
  * It opens once the light has made its first pass and the app has lifted it (liftLaunch(ground), from the splash
- * gate when there is something to see), whichever comes later. The app's first screen's colour comes on in the glass,
- * in a view of the glass's own shape, and that view grows until it is the whole screen; then the curtain fades and the
- * app is under it, the same colour. With nothing to open onto (a first screen as dark as the launch, or no colour
+ * gate when there is something to see), whichever comes later. A soft light in the app's first screen's colour comes
+ * on inside the glass and grows out of it while the glasses melt away toward you; when it is the whole screen the
+ * curtain fades and the app is under it, the same colour. Every curve is eased at both ends and nothing has an edge. With nothing to open onto (a first screen as dark as the launch, or no colour
  * said), or with Reduce Motion on, it only fades; with Reduce Motion nothing sways either.
  *
  * It comes up again, at once, for a later wait (LaunchWait: the boot view after signing in) and opens the same way.
@@ -25,13 +25,13 @@ import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, Platform, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { num } from "../sdui/knobs";
 import {
-  FADE_MS, GROUND, SWAY_MIN_MS, beatTimes, coverScale, firstMs, hideNativeSplash, isUp, isUpAgain, launchOnto, liftLaunch,
+  BREATH, FADE_MS, GROUND, SWAY_MIN_MS, beatTimes, coverScale, firstMs, hideNativeSplash, isUp, isUpAgain, launchOnto, liftLaunch,
   openKeys, raiseLaunch, releaseLaunch, swayKeys, watchLaunch,
 } from "./launchCore";
 import { RIG } from "./launchRig";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const ART = { glass: require("../../assets/launch/glass.png"), light: require("../../assets/launch/streaks.png"), frame: require("../../assets/launch/frame.png") };
+const ART = { glass: require("../../assets/launch/glass.png"), light: require("../../assets/launch/streaks.png"), frame: require("../../assets/launch/frame.png"), bloom: require("../../assets/launch/bloom.png") };
 /* eslint-enable @typescript-eslint/no-require-imports */
 /** Every image the curtain draws: the native splash is lifted once they are all in. */
 const PARTS = Object.keys(ART).length;
@@ -66,22 +66,6 @@ function Glasses({ view, light, onPart }: { view: Size; light: Animated.Animated
 }
 
 /**
- * The glass's shape in one colour, to grow: a rounded rectangle (the rig's `glass`), made of two halves, each a plain
- * view with ONE radius cut off square at the middle. A view whose corners differ is drawn by iOS as a picture, which
- * blurs when it is made ten times bigger; a view with one radius is drawn as a shape, sharp at any size.
- */
-function Pane({ color }: { color: string }) {
-  const h = RIG.glass.h * K, half = Math.round(h / 2), lap = 2;
-  const whole = { position: "absolute" as const, left: 0, right: 0, height: h, backgroundColor: color };
-  return (
-    <>
-      <View style={[styles.half, { top: 0, height: half + lap }]}><View style={[whole, { top: 0, borderRadius: RIG.glass.rTop * K }]} /></View>
-      <View style={[styles.half, { top: half, bottom: 0 }]}><View style={[whole, { top: -half, borderRadius: RIG.glass.rBottom * K }]} /></View>
-    </>
-  );
-}
-
-/**
  * The boot view: the app waiting with nothing to show. It is the launch's own picture, standing still (the glasses on
  * black), and it brings the curtain back up over itself, so the wait looks as the launch did and ends as it did: when
  * this goes, the curtain opens onto `onto.current`, the ground of what the app shows next (launchCore groundOf). At a
@@ -108,7 +92,7 @@ function Curtain() {
   const [going, setGoing] = useState<string | null>(null);
   // The beats, from the server's knobs where it set them, held inside their bounds (launchCore beatTimes). The
   // fallbacks are BEATS's (launchCore.test.ts holds them together); written out, so the knob manifest lists them.
-  const beats = useMemo(() => beatTimes({ holdMs: num("app.splash.holdMs", 150), moveMs: num("app.splash.moveMs", 1100), openMs: num("app.splash.openMs", 480) }), []);
+  const beats = useMemo(() => beatTimes({ holdMs: num("app.splash.holdMs", 200), moveMs: num("app.splash.moveMs", 1400), openMs: num("app.splash.openMs", 850) }), []);
   // When the app opens whatever the launch is doing.
   const capMs = num("app.splash.maxHoldMs", 7000);
   const sway = useRef(new Animated.Value(0)).current;   // one whole sway of the light, 0 to 1, over and over
@@ -139,7 +123,7 @@ function Curtain() {
     requestAnimationFrame(() => {
       hideNativeSplash();
       if (id !== life.id) return;
-      Animated.timing(enter, { toValue: 1, duration: again ? 0 : 220, useNativeDriver: true }).start();
+      Animated.timing(enter, { toValue: 1, duration: again ? 0 : 420, useNativeDriver: true }).start();
       if (!stillNow.current && beats.moveMs >= SWAY_MIN_MS) {
         later(() => {
           loop.current = Animated.loop(Animated.timing(sway, { toValue: 1, duration: 2 * beats.moveMs, easing: Easing.linear, useNativeDriver: true }));
@@ -189,16 +173,19 @@ function Curtain() {
     later(gone, beats.openMs + FADE_MS + 600);   // should the animation never say it ended
   }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The keys, once the view's size says how far the glass must grow to cover it.
+  // The keys, once the view's size says how far the bloom must grow to cover it.
+  const bloomSize = RIG.glass.w * K;
   const play = useMemo(() => {
     if (!view) return null;
-    const s = swayKeys(), o = openKeys(coverScale(view.w, view.h, { w: RIG.glass.w * K, h: RIG.glass.h * K, rBottom: RIG.glass.rBottom * K }));
+    const s = swayKeys(), o = openKeys(coverScale(view.w, view.h, bloomSize, RIG.bloom.core));
+    const on = (v: Animated.Value, k: { inputRange: number[]; outputRange: number[] }) => v.interpolate<number>({ ...k, extrapolate: "clamp" });
     return {
-      light: sway.interpolate<number>({ inputRange: s.inputRange, outputRange: s.outputRange.map((v) => (RIG.sway.from + RIG.sway.by * v) * K), extrapolate: "clamp" }),
-      on: open.interpolate<number>({ ...o.on, extrapolate: "clamp" }),
-      grow: open.interpolate<number>({ ...o.grow, extrapolate: "clamp" }),
+      light: on(sway, { inputRange: s.inputRange, outputRange: s.outputRange.map((v) => (RIG.sway.from + RIG.sway.by * v) * K) }),
+      breath: on(sway, { inputRange: s.inputRange, outputRange: s.outputRange.map((v) => 1 + (BREATH - 1) * v) }),
+      bloom: on(open, o.bloom), grow: on(open, o.grow), round: on(open, o.round), glassOut: on(open, o.glassOut), glassGrow: on(open, o.glassGrow), fill: on(open, o.fill),
     };
-  }, [view, sway, open]);
+  }, [view, sway, open, bloomSize]);
+  const onto = going && going !== "fade" ? going : GROUND;
 
   if (!shown) return null;
   return (
@@ -206,12 +193,16 @@ function Curtain() {
       {view && play ? (
         <>
           <Animated.View style={[styles.fill, { opacity: enter }]}>
-            <Glasses view={view} light={still ? REST : play.light} onPart={part} />
+            {/* The glasses: breathing a little with the light's sway; melting away, toward you, as it opens. */}
+            <Animated.View style={[styles.fill, { opacity: play.glassOut, transform: still ? [] : [{ scale: play.breath }, { scale: play.glassGrow }] }]}>
+              <Glasses view={view} light={still ? REST : play.light} onPart={part} />
+            </Animated.View>
           </Animated.View>
-          {/* The opening: the app's colour in the glass's own shape, coming on and growing until it is the whole screen. */}
-          <Animated.View needsOffscreenAlphaCompositing style={[place(view, RIG.glass), { opacity: play.on, transform: [{ scale: play.grow }] }]}>
-            <Pane color={going && going !== "fade" ? going : GROUND} />
-          </Animated.View>
+          {/* The opening: a soft light in the app's colour, on inside the glass and growing until it is the whole
+              screen; then that colour over everything, so the last frame is the app's ground exactly. */}
+          <Animated.Image source={ART.bloom} fadeDuration={0} onLoad={part} tintColor={onto}
+            style={{ position: "absolute", left: (view.w - bloomSize) / 2, top: (view.h - bloomSize) / 2, width: bloomSize, height: bloomSize, opacity: play.bloom, transform: [{ scale: play.grow }, { scaleY: play.round }] }} />
+          <Animated.View style={[styles.fill, { backgroundColor: onto, opacity: play.fill }]} />
         </>
       ) : null}
     </Animated.View>
@@ -249,5 +240,4 @@ const styles = StyleSheet.create({
   fill,
   ground: { ...fill, backgroundColor: GROUND },
   clip: { overflow: "hidden" },
-  half: { position: "absolute", left: 0, right: 0, overflow: "hidden" },
 });

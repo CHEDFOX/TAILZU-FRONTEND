@@ -23,7 +23,7 @@
 //                     two, it is what gives the glass its shape
 //   blank.svg         64, nothing: Android's native splash, which can only be a small icon in a circle, is the black alone
 // and, with --app, the PNGs the app ships: <app>/assets/{icon,adaptive-icon,adaptive-icon-background,
-// adaptive-icon-monochrome}.png and <app>/assets/launch/{splash,glass,streaks,frame,blank}.png (../blip-icon/kit/png.mjs;
+// adaptive-icon-monochrome}.png and <app>/assets/launch/{splash,glass,streaks,frame,bloom,blank}.png (../blip-icon/kit/png.mjs;
 // icon.png then flattened to RGB, as the App Store wants no alpha), and <app>/src/launch/launchRig.ts.
 import fs from "node:fs";
 import path from "node:path";
@@ -131,15 +131,15 @@ const visorD = (() => {
 })();
 // Two light streaks across the glass, slanting the same way (22 degrees off upright), the left one broad and soft,
 // the right one narrow; centred where the design has them on the row y = 1100.
-const SLANT = -22, STREAKS = [{ x: 700, w: 230, a: 0.26 }, { x: 1088, w: 86, a: 0.24 }];
+const SLANT = -22, STREAKS = [{ x: 700, w: 230, a: 0.32 }, { x: 1088, w: 86, a: 0.3 }];
 
 /** The glass's paints, every id prefixed `p`, so several faces can sit in one page. */
 const paints = (p) => `<defs>` +
   `<clipPath id="${p}glass"><path d="${visorD}"/></clipPath>` +
   `<linearGradient id="${p}red" x1="0" x2="0" y1="${V.top}" y2="${V.bottom}" gradientUnits="userSpaceOnUse">` +
-  `<stop offset="0" stop-color="#5A161C"/><stop offset=".12" stop-color="#53141A"/><stop offset=".5" stop-color="#430E13"/><stop offset="1" stop-color="#4C1215"/></linearGradient>` +
+  `<stop offset="0" stop-color="#7A212B"/><stop offset=".12" stop-color="#701D27"/><stop offset=".5" stop-color="#5C151D"/><stop offset="1" stop-color="#6A1A22"/></linearGradient>` +
   `<radialGradient id="${p}glow" cx="${V.cx}" cy="${V.bottom}" r="560" gradientTransform="translate(0 ${V.bottom}) scale(1 .55) translate(0 -${V.bottom})" gradientUnits="userSpaceOnUse">` +
-  `<stop offset="0" stop-color="#7A2226" stop-opacity=".55"/><stop offset="1" stop-color="#7A2226" stop-opacity="0"/></radialGradient>` +
+  `<stop offset="0" stop-color="#B8323C" stop-opacity=".62"/><stop offset="1" stop-color="#B8323C" stop-opacity="0"/></radialGradient>` +
   `<linearGradient id="${p}sides" x1="${V.cx - V.hw}" x2="${V.cx + V.hw}" y1="0" y2="0" gradientUnits="userSpaceOnUse">` +
   `<stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>` +
   `<linearGradient id="${p}lip" x1="0" x2="0" y1="${V.top}" y2="${V.side}" gradientUnits="userSpaceOnUse">` +
@@ -211,7 +211,7 @@ export const FILL = { mono: 0.5 };
 // THE ICON: the face bigger than the icon: its sides and ears off both edges and its chin off the bottom; the right
 // antenna, which reaches further out than the face is wide, off the right edge before its tip; the left antenna whole.
 // `scale` is the 2000 frame to the 1024 icon; the antennas' highest point is `top` from the top.
-export const ICON = { scale: 0.74, top: 56 };
+export const ICON = { scale: 0.74, top: 96 };
 /** The face in a w-wide picture at `s` (of the 2000 frame), centred across, the antennas' highest point at `top`. */
 const fillAt = (w, s, top) => `translate(${f1(w / 2)} ${f1(top - antTop * s)}) scale(${s.toFixed(5)}) translate(${f1(-CX)} 0)`;
 // How far a point is inside the icon's rounded square (the OS's corner: 22.37% of the side), px; negative is cut.
@@ -264,7 +264,9 @@ const box = (() => { const x0 = Math.floor(splashX(V.cx - V.hw)) - 1, y0 = Math.
 const lightBox = (() => { const k = Math.tan(SLANT * Math.PI / 180), xs = STREAKS.flatMap((t) => STREAK_Y.flatMap((y) => [t.x - t.w / 2, t.x + t.w / 2].map((x) => x + k * (y - 1100))));
   const x0 = Math.floor(splashX(Math.min(...xs))), x1 = Math.ceil(splashX(Math.max(...xs))), y0 = Math.floor(splashY(STREAK_Y[0])), y1 = Math.ceil(splashY(STREAK_Y[1]));
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; })();
+export const BLOOM = { size: 512, core: 0.45 };
 const RIG = {
+  bloom: { core: BLOOM.core },   // bloom.png is whole out to this share of its radius
   size: SPLASH.size,       // the picture: a square, this many px
   points: SPLASH.points,   // and this many points wide on screen (iOS's native splash: app.config.ts imageWidth)
   box,                     // glass.png and frame.png, and where the light is cut off
@@ -300,6 +302,10 @@ const out = {
   "glass.svg": boxSvg(box, paints("vg") + glass("vg", { light: false, cut: false })),
   "streaks.svg": boxSvg(lightBox, paints("vl") + streaks("vl")),
   "frame.svg": boxSvg(box, frame),
+  // The bloom: a round soft light, white (the launch tints it), whole out to BLOOM.core of its radius and melting to
+  // nothing at its edge. The launch grows it out of the glass, and a soft thing can be grown without ever looking sharp-cut.
+  "bloom.svg": svg(BLOOM.size, BLOOM.size, `<defs><radialGradient id="vb">` + [[0, 1], [BLOOM.core, 1], [0.6, 0.82], [0.72, 0.5], [0.84, 0.2], [0.93, 0.05], [1, 0]]
+    .map(([o, a]) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${a}"/>`).join("") + `</radialGradient></defs><rect width="${BLOOM.size}" height="${BLOOM.size}" fill="url(#vb)"/>`),
   "blank.svg": svg(64, 64, ""),
 };
 for (const [name, text] of Object.entries(out)) fs.writeFileSync(path.join(here, name), text);
@@ -311,7 +317,7 @@ if (APP) {
   const jobs = [["icon.svg", "icon.png", 1024], ["adaptive-fg.svg", "adaptive-icon.png", 1024], ["adaptive-bg.svg", "adaptive-icon-background.png", 1024],
     ["mono.svg", "adaptive-icon-monochrome.png", 1024], ["splash.svg", "launch/splash.png", SPLASH.size], ["blank.svg", "launch/blank.png", 64],
     ["glass.svg", "launch/glass.png", `${box.w}x${box.h}`], ["streaks.svg", "launch/streaks.png", `${lightBox.w}x${lightBox.h}`],
-    ["frame.svg", "launch/frame.png", `${box.w}x${box.h}`]];
+    ["frame.svg", "launch/frame.png", `${box.w}x${box.h}`], ["bloom.svg", "launch/bloom.png", BLOOM.size]];
   for (const [src, dst, n] of jobs) execFileSync("node", [png, path.join(here, src), path.join(A, dst), String(n)], { stdio: "inherit" });
   fs.writeFileSync(path.join(APP, "src/launch/launchRig.ts"),
     "// GENERATED by tools/media/brand/visor-icon/gen.mjs --app: do not edit. The splash's glasses in the splash picture's\n" +
