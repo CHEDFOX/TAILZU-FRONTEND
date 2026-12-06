@@ -814,8 +814,9 @@ const config: ExpoConfig = {
     //
     // The icon is the bot's head in deep black with its red visor, on a lighter
     // black (tools/media/brand/visor-icon: gen.mjs draws every layer and writes
-    // these files). adaptive-icon.png is the head alone on transparent, inside
-    // the 66 dp safe circle, so every mask keeps both feelers;
+    // these files). The head sits on the icon's bottom edge. adaptive-icon.png
+    // is the head alone on transparent, seated on the bottom of the middle 72 dp
+    // the launcher shows;
     // adaptive-icon-background.png is the lighter black, so the launcher's
     // parallax and press animations never show a seam. icon.png is the whole
     // icon, opaque (RGB: the App Store refuses an alpha channel), for iOS and

@@ -5,8 +5,8 @@
 //   node gen.mjs [--app <app dir>]
 // Writes here (all from outline.d, the head's outline traced from the design, in a 2000 frame):
 //   face.svg          the head and visor alone, on transparent, in the 2000 frame (the master)
-//   icon.svg          1024, the head on the lighter black, full bleed (iOS and the stores; the OS rounds the corners)
-//   adaptive-fg.svg   1024, the head alone on transparent, inside Android's 66 dp safe circle
+//   icon.svg          1024, the head on the lighter black, seated on the bottom edge (iOS and the stores; the OS rounds the corners)
+//   adaptive-fg.svg   1024, the head alone on transparent, seated on the bottom of the middle 72 dp Android shows
 //   adaptive-bg.svg   1024, the lighter black
 //   mono.svg          1024, Android's themed icon: the head in white, the visor cut out of it, smaller
 //   splash.svg        544 (4x the splash's 136 pt), the head alone on transparent, inside the circle Android 12+ cuts
@@ -108,17 +108,27 @@ function face(p) {
     `</g>`;
 }
 
+/** The head's bounds in the 2000 frame (feelers and ears included). */
+const BOX = (() => { const pts = outlinePoints(OUTLINE), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; })();
+/** The head SEATED in an n-square: `width` of it wide, its middle on the square's, the bottom of the head on the line
+ *  y = bottom (the icon's own bottom edge, so the head sits on it; a pixel past, so no hairline of ground shows). */
+const seat = (n, width, bottom) => { const s = width * n / (BOX.x1 - BOX.x0); return `translate(${f1(n / 2)} ${f1(bottom)}) scale(${s.toFixed(5)}) translate(${f1(-V.cx)} ${f1(-BOX.y1)})`; };
 /** The head placed in an n-square so its circle is `fill` of the half-width, centred. */
 const place = (n, fill) => { const s = (fill * n / 2) / RING.r; return `translate(${f1(n / 2)} ${f1(n / 2)}) scale(${s.toFixed(5)}) translate(${f1(-RING.c[0])} ${f1(-RING.c[1])})`; };
 const svg = (n, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}">${body}</svg>\n`;
 
 // How much of each canvas the head's circle takes (of the half-width): the icon as full as the old one sat; the
 // adaptive layers inside the 66 dp of 108 every launcher shows; the themed icon smaller; the splash inside its circle.
-export const FILL = { icon: 0.86, adaptive: 0.6, mono: 0.5, splash: 0.92 };
+export const FILL = { adaptive: 0.6, mono: 0.5, splash: 0.92 };
+// The icon's head is seated on the bottom edge, SEAT.width of the icon wide. Android shows only the middle 72 of its
+// 108, so there the head sits on the bottom of that middle, as wide of it as on iOS.
+export const SEAT = { width: 0.88 };
+const SHOWN = 72 / 108, EDGE = (1 - SHOWN) / 2;
 const out = {
   "face.svg": svg(2000, face("vf")),
-  "icon.svg": svg(1024, `<rect width="1024" height="1024" fill="${GROUND}"/><g transform="${place(1024, FILL.icon)}">${face("vi")}</g>`),
-  "adaptive-fg.svg": svg(1024, `<g transform="${place(1024, FILL.adaptive)}">${face("va")}</g>`),
+  "icon.svg": svg(1024, `<rect width="1024" height="1024" fill="${GROUND}"/><g transform="${seat(1024, SEAT.width, 1025)}">${face("vi")}</g>`),
+  "adaptive-fg.svg": svg(1024, `<g transform="${seat(1024, SEAT.width * SHOWN, 1024 * (1 - EDGE) + 1)}">${face("va")}</g>`),
   "adaptive-bg.svg": svg(1024, `<rect width="1024" height="1024" fill="${GROUND}"/>`),
   "mono.svg": svg(1024, `<defs><mask id="vm"><rect width="2000" height="2000" fill="#fff"/><path d="${visorD}" fill="#000"/></mask></defs>` +
     `<g transform="${place(1024, FILL.mono)}"><path d="${OUTLINE}" fill="#fff" mask="url(#vm)"/></g>`),

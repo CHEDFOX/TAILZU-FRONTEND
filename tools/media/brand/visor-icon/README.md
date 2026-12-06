@@ -14,12 +14,12 @@ The effect only works if the head is one flat `FACE` black. There is no shading 
 | `outline.d` | The head's outline (feelers and ears included), traced from the design, in a 2000 frame |
 | `gen.mjs` | Draws everything from `outline.d`. The visor is drawn in vector, measured from the design and made symmetric: a red gradient, a glow low in the middle, darker sides, two slanted streaks and a lit lip along the top |
 | `face.svg` | The master: the head and visor on transparent, 2000 frame |
-| `icon.svg` | 1024. The head on `GROUND`, full bleed (the OS rounds the corners) |
-| `adaptive-fg.svg`, `adaptive-bg.svg` | Android's adaptive layers. The head stays inside the 66 dp safe circle; the background is the plain ground |
+| `icon.svg` | 1024. The head on `GROUND`, 88% of the icon wide, seated on its bottom edge (`SEAT`; the OS rounds the corners) |
+| `adaptive-fg.svg`, `adaptive-bg.svg` | Android's adaptive layers. The head is seated the same way on the bottom of the middle 72 dp the launcher shows; the background is the plain ground |
 | `mono.svg` | Android 13+ themed icon: the head in white with the visor cut out, drawn smaller |
 | `splash.svg` | 544, which is 4x the splash's 136 pt. It stays inside the circle Android 12+ cuts the splash to |
 
-Every layer is centred on the head's own middle (x = 1000.5). It is sized by the smallest circle around the head with its centre on that line, so the feelers never decide where the head sits.
+Every layer is centred on the head's own middle (x = 1000.5), so the feelers never decide where the head sits. The icon layers are seated on the bottom edge. The themed icon and the splash are sized by the smallest circle around the head with its centre on that line, so they stay inside the circles they are cut to.
 
 ## Regenerating
 
