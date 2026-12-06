@@ -9,10 +9,14 @@ the edges, the right antenna off the right edge before its tip, the left one who
 The splash is that same face, as big and near the bottom, over a whole phone screen of white (assets/launch/splash.png,
 1290 x 2796): iOS's native splash fills the screen with it (full-screen image, scaled to cover); Android's system splash
 can only be a small icon, so it is the white alone (assets/launch/blank.png) and the face comes in with the curtain.
-LaunchCurtain draws the art the same way, then the white goes to the head's black, leaving the visor; the beats are
-knobs (app.splash.*), held to 0..1500. LaunchStill (the boot view) is that last frame. Everything is drawn by
-tools/media/brand/visor-icon/gen.mjs (README there); launchCore.test.ts reads the shipped splash and fails on any pixel
-that is neither the head's black nor the visor's red.
+LaunchCurtain draws the art in its parts, placed the same way (assets/launch/base.png, streaks.png, antenna-{L,R}{0,1,2}.png;
+src/launch/launchRig.ts, generated): the head takes one push, each antenna (three links on torsion springs) swings by
+physics and the light slides on the glass (launchCore.ts PHYSICS, swing: Lagrange, RK4, worked out once at start, played
+as keys on the native driver), then the white cuts to the head's black at once, leaving the visor. The beats are knobs
+(app.splash.holdMs, moveMs, visorMs), held to 0..1500; Reduce Motion holds everything still. LaunchStill (the boot view)
+is the last frame. Everything is drawn by tools/media/brand/visor-icon/gen.mjs (README there); launchCore.test.ts reads
+the shipped splash (any pixel neither the head's black nor the visor's red fails), composites the parts at rest and
+checks they are the splash, and checks the swing starts still, stays a sway and settles.
 The old server-driven motion (launchMotion.ts, launchStarter.ts, feelerArt.ts, the motion in launchCore.ts and its eight
 art layers) is gone from the app; the server still sends "app.launch" for older builds (TAILZU-BACKEND docs/launch.md).
 **Needs a new native build** (icon and splash are native assets).

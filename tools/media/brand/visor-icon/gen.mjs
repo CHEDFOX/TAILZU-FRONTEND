@@ -126,31 +126,38 @@ const visorD = (() => {
 // the right one narrow; centred where the design has them on the row y = 1100.
 const SLANT = -22, STREAKS = [{ x: 700, w: 230, a: 0.26 }, { x: 1088, w: 86, a: 0.24 }];
 
-/** The head and visor in the 2000 frame; `p` prefixes every id, so several can sit in one page. */
-function face(p) {
-  const s = STREAKS.map((t, i) => `<rect x="${t.x - t.w / 2}" y="860" width="${t.w}" height="480" fill="url(#${p}st${i})"/>`).join("");
-  const stops = STREAKS.map((t, i) => `<linearGradient id="${p}st${i}" x1="0" x2="1" y1="0" y2="0">` +
+/** The glass's paints, every id prefixed `p`, so several faces can sit in one page. */
+const paints = (p) => `<defs>` +
+  `<clipPath id="${p}glass"><path d="${visorD}"/></clipPath>` +
+  `<linearGradient id="${p}red" x1="0" x2="0" y1="${V.top}" y2="${V.bottom}" gradientUnits="userSpaceOnUse">` +
+  `<stop offset="0" stop-color="#5A161C"/><stop offset=".12" stop-color="#53141A"/><stop offset=".5" stop-color="#430E13"/><stop offset="1" stop-color="#4C1215"/></linearGradient>` +
+  `<radialGradient id="${p}glow" cx="${V.cx}" cy="${V.bottom}" r="560" gradientTransform="translate(0 ${V.bottom}) scale(1 .55) translate(0 -${V.bottom})" gradientUnits="userSpaceOnUse">` +
+  `<stop offset="0" stop-color="#7A2226" stop-opacity=".55"/><stop offset="1" stop-color="#7A2226" stop-opacity="0"/></radialGradient>` +
+  `<linearGradient id="${p}sides" x1="${V.cx - V.hw}" x2="${V.cx + V.hw}" y1="0" y2="0" gradientUnits="userSpaceOnUse">` +
+  `<stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>` +
+  `<linearGradient id="${p}lip" x1="0" x2="0" y1="${V.top}" y2="${V.side}" gradientUnits="userSpaceOnUse">` +
+  `<stop offset="0" stop-color="#C46A70" stop-opacity=".75"/><stop offset=".12" stop-color="#C46A70" stop-opacity=".2"/><stop offset=".5" stop-color="#C46A70" stop-opacity="0"/></linearGradient>` +
+  STREAKS.map((t, i) => `<linearGradient id="${p}st${i}" x1="0" x2="1" y1="0" y2="0">` +
     `<stop offset="0" stop-color="#FFC8CC" stop-opacity="0"/><stop offset=".48" stop-color="#FFC8CC" stop-opacity="${t.a}"/>` +
-    `<stop offset=".56" stop-color="#FFC8CC" stop-opacity="${t.a * 0.85}"/><stop offset="1" stop-color="#FFC8CC" stop-opacity="0"/></linearGradient>`).join("");
-  return `<defs>` +
-    `<clipPath id="${p}glass"><path d="${visorD}"/></clipPath>` +
-    `<linearGradient id="${p}red" x1="0" x2="0" y1="${V.top}" y2="${V.bottom}" gradientUnits="userSpaceOnUse">` +
-    `<stop offset="0" stop-color="#5A161C"/><stop offset=".12" stop-color="#53141A"/><stop offset=".5" stop-color="#430E13"/><stop offset="1" stop-color="#4C1215"/></linearGradient>` +
-    `<radialGradient id="${p}glow" cx="${V.cx}" cy="${V.bottom}" r="560" gradientTransform="translate(0 ${V.bottom}) scale(1 .55) translate(0 -${V.bottom})" gradientUnits="userSpaceOnUse">` +
-    `<stop offset="0" stop-color="#7A2226" stop-opacity=".55"/><stop offset="1" stop-color="#7A2226" stop-opacity="0"/></radialGradient>` +
-    `<linearGradient id="${p}sides" x1="${V.cx - V.hw}" x2="${V.cx + V.hw}" y1="0" y2="0" gradientUnits="userSpaceOnUse">` +
-    `<stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>` +
-    `<linearGradient id="${p}lip" x1="0" x2="0" y1="${V.top}" y2="${V.side}" gradientUnits="userSpaceOnUse">` +
-    `<stop offset="0" stop-color="#C46A70" stop-opacity=".75"/><stop offset=".12" stop-color="#C46A70" stop-opacity=".2"/><stop offset=".5" stop-color="#C46A70" stop-opacity="0"/></linearGradient>` +
-    stops + `</defs>` +
-    head(FACE) +
+    `<stop offset=".56" stop-color="#FFC8CC" stop-opacity="${t.a * 0.85}"/><stop offset="1" stop-color="#FFC8CC" stop-opacity="0"/></linearGradient>`).join("") +
+  `</defs>`;
+/** The light across the glass alone, not clipped to it: two streaks slanting the same way. */
+const STREAK_Y = [860, 1340];
+const streaks = (p) => `<g transform="translate(0 1100) skewX(${SLANT}) translate(0 -1100)">` +
+  STREAKS.map((t, i) => `<rect x="${t.x - t.w / 2}" y="${STREAK_Y[0]}" width="${t.w}" height="${STREAK_Y[1] - STREAK_Y[0]}" fill="url(#${p}st${i})"/>`).join("") + `</g>`;
+
+/** The head and visor in the 2000 frame; `p` prefixes every id. Without `antennas` the head has none, and without
+ *  `streaks` the glass has no light across it: the launch moves those on their own. */
+function face(p, { antennas = true, streaks: lit = true } = {}) {
+  return paints(p) +
+    (antennas ? head(FACE) : `<path d="${bodyD}" fill="${FACE}"/>`) +
     `<g clip-path="url(#${p}glass)">` +
     `<path d="${visorD}" fill="url(#${p}red)"/>` +
     `<rect x="0" y="${V.top}" width="2000" height="${V.bottom - V.top}" fill="url(#${p}glow)"/>` +
     `<rect x="0" y="${V.top}" width="2000" height="${V.bottom - V.top}" fill="url(#${p}sides)"/>` +
-    `<g transform="translate(0 1100) skewX(${SLANT}) translate(0 -1100)">${s}</g>` +
     // the glass's own lit lip along its top, fading down the sides (not a rim: inside the glass, and red)
     `<path d="${visorD}" fill="none" stroke="url(#${p}lip)" stroke-width="16"/>` +
+    (lit ? streaks(p) : "") +
     `</g>`;
 }
 
@@ -196,21 +203,91 @@ const ANDROID = (() => { const r = 1024 * 72 / 108 / 2, c = 512, glass = [[V.cx 
 // it, near the bottom as the icon has it: its sides and ears off both edges, and under its cheeks the head goes straight
 // on down past the bottom, so the screen cuts through the head as the icon does. On transparent: the white under it is
 // the splash's ground, the very one the launch turns to black. iOS's native splash and the curtain both fill the screen
-// with it the same way (scaled to cover, centred), so a shorter screen loses a little of the top and bottom: the visor's
-// bottom is `visorBottom` px over the picture's bottom. On every phone from the iPhone X on (and Android's, taller
-// still) that is all of it; the shortest iPhone (16:9, the SE) loses a sliver of the visor's bottom edge, no more than
-// SE_CUT px, checked here.
-export const SPLASH = { w: 1290, h: 2796, visorBottom: 220 };
+// with it the same way (scaled to cover, centred), so a shorter screen loses a little of the top and bottom. `scale` is
+// the face's size (on its 2000 frame), `domeAt` how far down the picture the top of the dome sits. On every phone from
+// the iPhone X on (and Android's, taller still) the picture's whole width shows; the shortest iPhone (16:9, the SE)
+// loses a sliver of the visor's bottom edge, no more than SE_CUT px, checked here.
+export const SPLASH = { w: 1290, h: 2796, scale: 0.932, domeAt: 0.634 };
 const SE_CUT = 40;
-const sSplash = ICON.scale * SPLASH.w / 1024, vBottom = SPLASH.h - SPLASH.visorBottom;
+const sSplash = SPLASH.scale, vBottom = SPLASH.h * SPLASH.domeAt + (V.bottom - DOME_TOP) * sSplash;
 const splashAt = `translate(${f1(SPLASH.w / 2)} ${f1(vBottom)}) scale(${sSplash.toFixed(5)}) translate(${f1(-CX)} ${f1(-V.bottom)})`;
 const splashX = (x) => SPLASH.w / 2 + (x - CX) * sSplash, splashY = (y) => vBottom + (y - V.bottom) * sSplash;
 const band = [SPLASH.h / 2 - SPLASH.w * 8 / 9, SPLASH.h / 2 + SPLASH.w * 8 / 9];   // what a 16:9 screen shows of it
-if (splashY(antTop) < band[0] + 48 || splashY(V.bottom) > band[1] + SE_CUT) throw new Error("a 16:9 screen would cut the splash's antennas, or too much of its visor (SPLASH.visorBottom)");
+if (splashY(antTop) < band[0] + 48 || splashY(V.bottom) > band[1] + SE_CUT) throw new Error("a 16:9 screen would cut the splash's antennas, or too much of its visor (SPLASH.domeAt)");
 const [earL, earR] = [SEG[EAR.L].end[0], SEG[EAR.R].end[0]];
 if (splashX(earL) > 0 || splashX(earR) < SPLASH.w) throw new Error("the splash's face must run off both sides");
 // Under the cheeks, the head straight on down past the bottom: from the ears' line, as wide as the head.
 const below = `<rect x="${f1(earL)}" y="1150" width="${f1(earR - earL)}" height="${f1(SPLASH.h / sSplash)}" fill="${FACE}"/>`;
+
+// ---------------------------------------------------------------- THE LAUNCH'S PARTS
+// The launch moves the antennas (pure physics: launchCore.ts swing) and slides the light across the glass, so the
+// splash is drawn in parts too, in the same picture's pixels: base.png, the face with neither; streaks.png, the light
+// alone, not clipped (the curtain clips it to the glass); and each antenna in three links, antenna-<L|R><0..2>.png,
+// each the size of the antenna's own box, each link turning about its joint. A link's lower end is a disc as wide as
+// the stalk there, so a bend never opens a gap. launchRig.ts says where it all goes and where the joints are.
+// Each knob is the stretch of outline between two points where it meets the stalk.
+const KNOB = { R: [nearest([1661, 274.7]), nearest([1705.1, 247])], L: [nearest([583.8, 300.3]), nearest([525, 311])] };
+const JOINTS = [0.38, 0.7];   // the joints between the links, as parts of the stalk's length from the foot
+const lengths = (pts) => pts.reduce((acc, p, i) => (acc.push(i ? acc[i - 1] + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), acc), []);
+/** The point at arc length `at` along a polyline. */
+const along = (pts, at) => { const L = lengths(pts); let i = 1; while (i < pts.length - 1 && L[i] < at) i++;
+  const t = Math.max(0, Math.min(1, (at - L[i - 1]) / ((L[i] - L[i - 1]) || 1))); return [0, 1].map((j) => pts[i - 1][j] + (pts[i][j] - pts[i - 1][j]) * t); };
+const resample = (pts, n) => { const L = lengths(pts), total = L[L.length - 1]; return Array.from({ length: n }, (_, k) => along(pts, total * k / (n - 1))); };
+/** The polyline between arc lengths s0 and s1. */
+const stretch = (pts, s0, s1) => { const L = lengths(pts); return [along(pts, s0), ...pts.filter((_, i) => L[i] > s0 && L[i] < s1), along(pts, s1)]; };
+const lineD = (pts) => "M" + pts.map((p) => p.map(f1).join(" ")).join("L");
+const PARTS = Object.fromEntries(Object.entries(ANT).map(([w, [a, b]]) => {
+  const up = ([x, y]) => [x + LIFT[w][0], y + LIFT[w][1]], [ks, ke] = KNOB[w];
+  // the stalk's middle: halfway across between its two sides, foot to knob
+  const one = resample([SEG[a].end, ...sampled(SEG.slice(a + 1, ks + 1), SEG[a].end)].map(up), 120);
+  const two = resample([SEG[ke].end, ...sampled(SEG.slice(ke + 1, b + 1), SEG[ke].end)].reverse().map(up), 120);
+  const mid = one.map((p, i) => [(p[0] + two[i][0]) / 2, (p[1] + two[i][1]) / 2]), len = lengths(mid)[mid.length - 1];
+  const knobPts = sampled(SEG.slice(ks + 1, ke + 1), SEG[ks].end).map(up);
+  const knob = [0, 1].map((j) => knobPts.reduce((t, p) => t + p[j], 0) / knobPts.length);
+  const outline = sampled(SEG.slice(a + 1, b + 1), SEG[a].end).map(up);
+  const joints = [mid[0], ...JOINTS.map((f) => along(mid, f * len))];
+  const half = (p) => Math.min(...outline.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])));
+  const radii = joints.map(half);
+  // the lowest link reaches on down past the foot, so all of the foot is in it
+  const t0 = [mid[4][0] - mid[0][0], mid[4][1] - mid[0][1]], n0 = Math.hypot(...t0), below = [mid[0][0] - t0[0] / n0 * 90, mid[0][1] - t0[1] / n0 * 90];
+  const D = 2.4 * Math.max(...radii.slice(1));
+  const cut = (to) => lineD([below, ...stretch(mid, 0, to)]);
+  const band = (from, to) => lineD(stretch(mid, from, to));
+  const sJ = JOINTS.map((f) => f * len);
+  const masks = [
+    `<rect x="-9000" y="-9000" width="20000" height="20000" fill="#000"/><path d="${cut(sJ[0])}" fill="none" stroke="#fff" stroke-width="${f1(2 * D)}"/>`,
+    `<rect x="-9000" y="-9000" width="20000" height="20000" fill="#000"/><path d="${band(sJ[0], sJ[1])}" fill="none" stroke="#fff" stroke-width="${f1(2 * D)}"/>`,
+    `<rect x="-9000" y="-9000" width="20000" height="20000" fill="#fff"/><path d="${cut(sJ[1])}" fill="none" stroke="#000" stroke-width="${f1(2 * D)}"/>`,
+  ];
+  const links = masks.map((m, i) => `<defs><mask id="m${w}${i}">${m}</mask></defs><path d="${antennaD(w)}" fill="${FACE}" mask="url(#m${w}${i})"/>` +
+    (i ? `<circle cx="${f1(joints[i][0])}" cy="${f1(joints[i][1])}" r="${f1(radii[i])}" fill="${FACE}"/>` : ""));
+  const px = outline.map(([x, y]) => [splashX(x), splashY(y)]);
+  const box = { x: Math.floor(Math.min(...px.map((p) => p[0]))) - 4, y: Math.floor(Math.min(...px.map((p) => p[1]))) - 4 };
+  box.w = Math.ceil(Math.max(...px.map((p) => p[0]))) + 4 - box.x; box.h = Math.ceil(Math.max(...px.map((p) => p[1]))) + 4 - box.y;
+  const knobR = knobPts.reduce((t, p) => t + Math.hypot(p[0] - knob[0], p[1] - knob[1]), 0) / knobPts.length;
+  return [w, { box, links, joints: joints.map(([x, y]) => [splashX(x), splashY(y)]), tip: [splashX(knob[0]), splashY(knob[1])],
+    halfWidth: radii[1] * sSplash, knob: knobR * sSplash }];
+}));
+// The light's own box: the two streaks once slanted.
+const lightBox = (() => { const k = Math.tan(SLANT * Math.PI / 180), xs = STREAKS.flatMap((t) => STREAK_Y.flatMap((y) => [t.x - t.w / 2, t.x + t.w / 2].map((x) => x + k * (y - 1100))));
+  const x0 = Math.floor(splashX(Math.min(...xs))), x1 = Math.ceil(splashX(Math.max(...xs))), y0 = Math.floor(splashY(STREAK_Y[0])), y1 = Math.ceil(splashY(STREAK_Y[1]));
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; })();
+const r1 = (v) => Math.round(v * 10) / 10;
+const RIG = {
+  size: { w: SPLASH.w, h: SPLASH.h },
+  scale: SPLASH.scale,   // picture px for each unit of the head's own 2000 frame (the physics works in those units)
+  glass: { x: r1(splashX(V.cx - V.hw)), y: r1(splashY(V.top)), w: r1(2 * V.hw * sSplash), h: r1((V.bottom - V.top) * sSplash),
+    rTop: r1(V.rTop * sSplash), rBottom: r1(Math.max(V.rx, V.ry) * sSplash) },   // the bottom corners round a little more than the glass's: inside it
+  streaks: lightBox,
+  antennas: Object.fromEntries(Object.entries(PARTS).map(([w, P]) => [w, { box: P.box, joints: P.joints.map((p) => p.map(r1)), tip: P.tip.map(r1), halfWidth: r1(P.halfWidth), knob: r1(P.knob) }])),
+};
+/** A value as TypeScript: anything with no object inside on one line, the rest one key a line. */
+const tsOf = (v, pad = "") => {
+  const flat = (x) => typeof x !== "object" ? String(x) : Array.isArray(x) ? `[${x.map(flat).join(", ")}]` : `{ ${Object.entries(x).map(([k, y]) => `${k}: ${flat(y)}`).join(", ")} }`;
+  if (typeof v !== "object" || Array.isArray(v) || Object.values(v).every((y) => typeof y !== "object" || Array.isArray(y) && y.every((z) => typeof z !== "object" || Array.isArray(z)))) return flat(v);
+  return `{\n${Object.entries(v).map(([k, y]) => `${pad}  ${k}: ${tsOf(y, pad + "  ")},`).join("\n")}\n${pad}}`;
+};
+const boxSvg = (b, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><g transform="${splashAt}">${body}</g></svg>\n`;
 
 const out = {
   "face.svg": svg(2000, 2000, face("vf")),
@@ -221,6 +298,9 @@ const out = {
     `<g transform="${place(1024, FILL.mono)}"><g mask="url(#vm)">${head("#fff")}</g></g>`),
   "splash.svg": svg(SPLASH.w, SPLASH.h, `<g transform="${splashAt}">${below}${face("vs")}</g>`),
   "blank.svg": svg(64, 64, ""),
+  "base.svg": svg(SPLASH.w, SPLASH.h, `<g transform="${splashAt}">${below}${face("vb", { antennas: false, streaks: false })}</g>`),
+  "streaks.svg": boxSvg(lightBox, paints("vl") + streaks("vl")),
+  ...Object.fromEntries(Object.entries(PARTS).flatMap(([w, P]) => P.links.map((l, i) => [`antenna-${w}${i}.svg`, boxSvg(P.box, l)]))),
 };
 for (const [name, text] of Object.entries(out)) fs.writeFileSync(path.join(here, name), text);
 console.log("icon: left antenna", leftRoom.toFixed(1), "px inside; android: face at", ANDROID.s.toFixed(4), "tips at", f1(ANDROID.top),
@@ -229,8 +309,15 @@ console.log("icon: left antenna", leftRoom.toFixed(1), "px inside; android: face
 if (APP) {
   const png = path.join(here, "../blip-icon/kit/png.mjs"), A = path.join(APP, "assets");
   const jobs = [["icon.svg", "icon.png", 1024], ["adaptive-fg.svg", "adaptive-icon.png", 1024], ["adaptive-bg.svg", "adaptive-icon-background.png", 1024],
-    ["mono.svg", "adaptive-icon-monochrome.png", 1024], ["splash.svg", "launch/splash.png", `${SPLASH.w}x${SPLASH.h}`], ["blank.svg", "launch/blank.png", 64]];
+    ["mono.svg", "adaptive-icon-monochrome.png", 1024], ["splash.svg", "launch/splash.png", `${SPLASH.w}x${SPLASH.h}`], ["blank.svg", "launch/blank.png", 64],
+    ["base.svg", "launch/base.png", `${SPLASH.w}x${SPLASH.h}`], ["streaks.svg", "launch/streaks.png", `${lightBox.w}x${lightBox.h}`],
+    ...Object.entries(PARTS).flatMap(([w, P]) => P.links.map((_, i) => [`antenna-${w}${i}.svg`, `launch/antenna-${w}${i}.png`, `${P.box.w}x${P.box.h}`]))];
   for (const [src, dst, n] of jobs) execFileSync("node", [png, path.join(here, src), path.join(A, dst), String(n)], { stdio: "inherit" });
+  fs.writeFileSync(path.join(APP, "src/launch/launchRig.ts"),
+    "// GENERATED by tools/media/brand/visor-icon/gen.mjs --app: do not edit. The launch's parts in the splash picture's pixels\n" +
+    "// (size): the visor's glass (the light's clip), the light's image, and each antenna's box (its three link images) with\n" +
+    "// its joints, foot first, and its knob's middle (tip), for the physics (launchCore.ts swing).\n" +
+    `export const RIG = ${tsOf(RIG)} as const;\n`);
   // The App Store refuses an icon with an alpha channel: icon.png and the ground go out as RGB.
   for (const f of ["icon.png", "adaptive-icon-background.png"]) {
     execFileSync("python3", ["-c", "import sys;from PIL import Image;p=sys.argv[1];Image.open(p).convert('RGB').save(p,optimize=True)", path.join(A, f)], { stdio: "inherit" });
