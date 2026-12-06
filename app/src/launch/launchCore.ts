@@ -10,9 +10,10 @@
  * the light sways inside the glass, across and back, for as long as the app needs.
  *
  * THE OPENING is how black becomes the app without a cut. The app says what its first screen's ground is when it lifts
- * the launch (liftLaunch(ground); groundOf reads it from the screen). A soft light of that colour comes on inside the
- * glass and grows out of it, the glasses melting away and drifting toward you, until the light is the whole screen;
- * then the curtain fades, and under it is a screen of that very colour. A white screen is reached through white, a cream one through cream. Where the first
+ * the launch (liftLaunch(ground); groundOf reads it from the screen). The glass itself turns that colour, as glass does when
+ * light floods it: the light on it widens across it and its red pales, through rose, to the app's colour, while the
+ * glasses grow, smoothly, until the glass is the whole screen; then the curtain fades, and under it is a screen of that
+ * very colour. A white screen is reached through white, a cream one through cream. Where the first
  * screen is as dark as the launch (the sign-in), or says no colour, there is nothing to open onto and the curtain
  * simply fades (opensOnto).
  *
@@ -38,7 +39,7 @@ export const FADE_MS = 320;
  * The beats, ms: the glasses still, as the splash had them (hold); the light's pass across the glass, and each pass
  * back and across again while the app is not ready (move); the glass opening onto the app (open).
  */
-export const BEATS = { holdMs: 200, moveMs: 1400, openMs: 850 } as const;
+export const BEATS = { holdMs: 200, moveMs: 1400, openMs: 1100 } as const;
 export type Beats = { holdMs: number; moveMs: number; openMs: number };
 
 /** The longest any one beat may be, ms: a server value past it is cut to it. */
@@ -85,45 +86,46 @@ export const ease = (x: number): number => { const u = Math.max(0, Math.min(1, x
 /** How much bigger the glasses are at the far side of each sway: the picture breathes toward you, barely. */
 export const BREATH = 1.022;
 
-/** The bloom starts this size (of its drawn size): inside the glass. */
-export const BLOOM_FROM = 1.6;
+/** How many times wider the light on the glass gets as the glass floods: its streaks spread until they are all of it. */
+export const SPREAD = 5;
 
-/** And this flat (its height, of its width): a wide soft light, the glass's own shape, that rounds out as it grows. */
-export const BLOOM_FLAT = 0.42;
+/** The glass is all the app's colour this far through the opening; the rest is the glass still growing. */
+export const WASHED = 0.62;
 
 /**
- * THE OPENING, on u from 0 to 1. Nothing in it has an edge and nothing starts or stops at speed:
- *   `bloom`     a soft round light in the app's colour, coming on inside the glass (its opacity)...
- *   `grow`      ...and growing, by a ratio, eased at both ends, from BLOOM_FROM to `cover`, where its whole middle is
- *               over the screen (coverScale);
- *   `round`     its height, of its width: it starts flat and wide, the glass's own shape lit up, and rounds out;
- *   `glassOut`  the glasses melting away under it, and
- *   `glassGrow` drifting toward you as they go, as if the camera went through the glass;
- *   `fill`      the app's colour over everything at the end, so the last frame is that colour exactly.
+ * THE OPENING, on u from 0 to 1. One thing happens: the glass floods with light and grows. Nothing is laid over the
+ * glasses and nothing starts or stops at speed:
+ *   `spread`  the light on the glass widening, from its own width to SPREAD times it;
+ *   `wash`    the app's colour coming up inside the glass, under that light (its opacity): red, rose, the colour;
+ *   `grow`    the glasses growing, by a ratio, eased at both ends, from their own size to `cover`, where the glass is
+ *             over the whole screen (coverScale);
+ *   `fill`    the app's colour over everything at the very end, so the last frame is that colour exactly.
  */
-export function openKeys(cover: number, steps = 40): Record<"bloom" | "grow" | "round" | "glassOut" | "glassGrow" | "fill", Keys> {
-  const to = Number.isFinite(cover) && cover > BLOOM_FROM ? cover : BLOOM_FROM, n = Math.max(4, Math.round(steps));
+export function openKeys(cover: number, steps = 40): Record<"spread" | "wash" | "grow" | "fill", Keys> {
+  const to = Number.isFinite(cover) && cover > 1 ? cover : 1, n = Math.max(4, Math.round(steps));
   const make = (f: (u: number) => number): Keys => {
     const k: Keys = { inputRange: [], outputRange: [] };
     for (let i = 0; i <= n; i++) { k.inputRange.push(i / n); k.outputRange.push(f(i / n)); }
     return k;
   };
   return {
-    bloom: make((u) => ease(u / 0.42)),
-    grow: make((u) => (u === 1 ? to : BLOOM_FROM * Math.pow(to / BLOOM_FROM, ease(u)))),
-    round: make((u) => BLOOM_FLAT + (1 - BLOOM_FLAT) * ease(u / 0.7)),
-    glassOut: make((u) => 1 - ease((u - 0.08) / 0.5)),
-    glassGrow: make((u) => Math.pow(1.6, ease(u))),
-    fill: make((u) => ease((u - 0.55) / 0.45)),
+    spread: make((u) => 1 + (SPREAD - 1) * ease(u / WASHED)),
+    wash: make((u) => ease(u / WASHED)),
+    grow: make((u) => (u === 1 ? to : Math.pow(to, ease((u - 0.1) / 0.9)))),
+    fill: make((u) => ease((u - 0.8) / 0.2)),
   };
 }
 
+/** The glass, in points: its width, its height, and how round its bottom corners are. */
+export type Shape = { w: number; h: number; rBottom: number };
+
 /**
- * How many times its drawn size the bloom must be, in the middle of a w x h screen, for its whole middle (out to
- * `core` of its radius; `size` is its drawn width) to reach the screen's corners, and a little over.
+ * How many times their drawn size the glasses must be, in the middle of a w x h screen, for the glass to be over all
+ * of it, and a little over: its height past the screen's, and the part of its width between its round bottom corners
+ * past the screen's width.
  */
-export function coverScale(w: number, h: number, size: number, core: number): number {
-  return 1.06 * Math.max(1, Math.hypot(w, h) / Math.max(1, size * core));
+export function coverScale(w: number, h: number, glass: Shape): number {
+  return 1.06 * Math.max(1, w / Math.max(1, glass.w - 2 * glass.rBottom), h / Math.max(1, glass.h));
 }
 
 // --- what it opens onto -------------------------------------------------------------------------------------------

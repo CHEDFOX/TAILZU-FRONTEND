@@ -4,10 +4,9 @@
 // shape); the light's image where the design has it (light) and its sway (it starts `from` px off there and moves
 // `by` px and back); and the glass as a rounded rectangle (glass: the shape the launch opens through).
 export const RIG = {
-  bloom: { core: 0.45 },
   size: 1200,
   points: 300,
-  box: { x: 39, y: 385, w: 1122, h: 430 },
+  box: { x: 32, y: 378, w: 1136, h: 444 },
   light: { x: 48, y: 339, w: 797, h: 518 },
   sway: { from: -44, by: 120 },
   glass: { x: 40, y: 387, w: 1120, h: 426.1, rTop: 36.6, rBottom: 206.6 },

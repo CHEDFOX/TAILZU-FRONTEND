@@ -37,7 +37,6 @@ Nothing lightens the black itself. A haze over the whole head (a "volume" light)
 | `glass.svg` | The glass's paint without its light, filling the box (not cut to the glass's shape) |
 | `streaks.svg` | The light alone, in its own box |
 | `frame.svg` | The ground's black all over the box, with the glass's shape cut out of it |
-| `bloom.svg` | A round soft light, white, whole out to `BLOOM.core` of its radius and melting to nothing at its edge. The launch tints it to the app's colour and grows it out of the glass |
 | `blank.svg` | 64, nothing: Android's native splash |
 
 Every layer is centred on the head's own middle (x = 1000.5), so the antennas never decide where the head sits.
@@ -74,6 +73,6 @@ The frame is what gives the glass its shape. React Native can only clip to circu
 - `adaptive-icon-background.png`
 - `adaptive-icon-monochrome.png`
 - `launch/splash.png`, `launch/blank.png`
-- `launch/glass.png`, `launch/streaks.png`, `launch/frame.png`, `launch/bloom.png`
+- `launch/glass.png`, `launch/streaks.png`, `launch/frame.png`
 
 The icon and the splash are native assets: a change to either needs a new native build.

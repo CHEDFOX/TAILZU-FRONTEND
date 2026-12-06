@@ -21,11 +21,14 @@ across the glass and back: one linear run looped on the native driver, read thro
 
 THE OPENING is how black becomes the app with no cut. The splash gate lifts the launch with the first screen's own
 ground (liftLaunch(groundOf(screen, boot?.theme)): the Screen node's background, through the theme's names, else the
-theme's bg). A soft light in that colour (assets/launch/bloom.png, tinted) comes on inside the glass, wide and flat like
-the glass, and grows and rounds out until its whole middle covers the screen, while the glasses melt away and drift
-toward you; then that colour is over everything, the curtain fades, and the screen under it is that same colour.
-Nothing in it has an edge and every curve is a smootherstep (launchCore ease, openKeys, coverScale): an earlier try
-grew a hard-edged shape of the glass and looked cheap. While waiting, the glasses also breathe a little with the sway
+theme's bg). The glass itself turns that colour, as glass flooded with light does: the light on it widens across it
+(SPREAD) and that colour comes up inside it under the light (a plain layer between the paint and the light, inside the
+frame's cut-out), red through rose to the colour, while the glasses grow until the glass is the whole screen; then that
+colour is over everything, the curtain fades, and the screen under it is that same colour. Nothing is laid over the
+glasses and every curve is a smootherstep (launchCore ease, openKeys, coverScale): earlier tries grew a hard-edged
+white shape (looked cheap) and then a soft round light over the glass (not the glass changing). The frame has 8 px of
+black round the glass (gen.mjs BOX_PAD) and the paint stops half-way into it, so no line shows at its edge however big
+it grows. While waiting, the glasses also breathe a little with the sway
 (BREATH). A ground as dark as the launch (the sign-in, the app's black theme) or none said: a plain fade (opensOnto).
 Reduce Motion: nothing sways, nothing opens, it fades.
 
@@ -34,7 +37,7 @@ back up over itself (raiseLaunch) and, when the screen is here, the curtain open
 (releaseLaunch): so the wait after sign-in no longer cuts from black to a white screen. At a cold start those two
 calls do nothing; that lift is the splash gate's.
 
-The beats are knobs (app.splash.holdMs 200, moveMs 1400, openMs 850; visorMs is gone), held to 0..2000; maxHoldMs still opens the
+The beats are knobs (app.splash.holdMs 200, moveMs 1400, openMs 1100; visorMs is gone), held to 0..2000; maxHoldMs still opens the
 app whatever happens. Everything is drawn by tools/media/brand/visor-icon/gen.mjs (README there). launchCore.test.ts
 reads the shipped art, composites the three layers on black and checks they are the splash, checks the sway loops with
 no step, the opening starts as the glass and covers every screen shape, and what each ground opens onto.
