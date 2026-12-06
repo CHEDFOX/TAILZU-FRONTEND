@@ -812,22 +812,24 @@ const config: ExpoConfig = {
     // Android masks the icon into whatever shape the launcher wants (circle,
     // squircle, teardrop) and shows only the middle 72/108 of the canvas.
     //
-    // The icon is Blip in shades, white dots on black (tools/media/brand/blip-icon/cool:
-    // mono.svg, drawn by gen.mjs). adaptive-icon.png is the figure alone on
-    // transparent at 64% about the centre, so the circle and squircle masks both
-    // keep his feelers; adaptive-icon-background.png is the black ground, so the
-    // launcher's parallax and press animations never show a seam. icon.png is the
-    // whole icon, opaque, for iOS and the stores.
+    // The icon is the bot's head in deep black with its red visor, on a lighter
+    // black (tools/media/brand/visor-icon: gen.mjs draws every layer and writes
+    // these files). adaptive-icon.png is the head alone on transparent, inside
+    // the 66 dp safe circle, so every mask keeps both feelers;
+    // adaptive-icon-background.png is the lighter black, so the launcher's
+    // parallax and press animations never show a seam. icon.png is the whole
+    // icon, opaque (RGB: the App Store refuses an alpha channel), for iOS and
+    // the stores. backgroundColor is gen.mjs GROUND (launchCore.test.ts).
     // monochromeImage is Android 13+'s themed icon: the launcher throws our colours away and tints ONE shape to
-    // the wallpaper, so the layer is the bot's silhouette in flat white on nothing. It is drawn smaller than the
-    // other two on purpose — an adaptive layer only ever shows its middle 72 of 108, and art at this one's full
-    // width came out with the dots over the edge and the feelers cut off. Without it Android 13+ draws our black
-    // icon untinted beside a screen of tinted ones, which is the one place the app looks unfinished.
+    // the wallpaper, so the layer is the head in flat white on nothing, the visor cut out of it. It is drawn
+    // smaller than the other two on purpose — an adaptive layer only ever shows its middle 72 of 108, and themed
+    // icons sit smaller than the rest. Without it Android 13+ draws our icon untinted beside a screen of tinted
+    // ones, which is the one place the app looks unfinished.
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundImage: "./assets/adaptive-icon-background.png",
       monochromeImage: "./assets/adaptive-icon-monochrome.png",
-      backgroundColor: "#0A0A0A",
+      backgroundColor: "#1F1F1F",
     },
     intentFilters: [
       {
@@ -907,10 +909,8 @@ const config: ExpoConfig = {
     //    module (perms2/SPEC.md 8.5). No npm package: @expo/app-integrity has no
     //    DeviceCheck, no config plugin, and pins an older Play Integrity.
     "expo-video",
-    // Splash / launch screen: the app icon's Blip, small, in ink, hanging upside
-    // down from a piece of bar by his robot hands, shades on, his feelers
-    // hanging from the top of his head; dead centre on white: the Bots app's own
-    // paper, so the launch ends on the app's ground. ONE asset, both platforms.
+    // Splash / launch screen: the app icon's head, deep black with its red
+    // visor, dead centre on white. ONE asset, both platforms.
     //
     // From API 31 Android's splash is the SYSTEM one: a colour and a centred
     // icon, masked to a circle 192 dp across. There is no full-bleed option, so
@@ -919,12 +919,10 @@ const config: ExpoConfig = {
     // same picture at the same size.
     //
     // THE LAUNCH ANIMATION STARTS FROM THIS FRAME. src/launch/LaunchCurtain draws
-    // the same art (assets/launch: drawn by tools/media/brand/blip-icon/launch/
-    // gen.mjs, this splash being its layers stacked at rest) at the same size on
-    // the same ground, lifts this splash from under it, and Blip pulls himself
-    // up over his bar, feelers swinging, and is gone, hands and all; then his hands come back and
-    // grab the bar's middle, one from above and one from below, and the bar is
-    // pulled in to them as they twist.
+    // the same art (assets/launch/splash.png: tools/media/brand/visor-icon/
+    // gen.mjs) at the same size on the same ground, lifts this splash from under
+    // it, and the white turns to the head's own black: the head goes into it and
+    // only the visor is left; then the app.
     // imageWidth and backgroundColor here are SPLASH_PT and GROUND in
     // src/launch/launchCore.ts (launchCore.test.ts holds them together): change
     // one, change both — and a change here needs a new native build.

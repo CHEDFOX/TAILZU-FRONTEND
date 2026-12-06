@@ -457,11 +457,11 @@ export default function SduiApp() {
   // through that gap so it blends straight into the intro. A screenError still
   // falls through below to the retry card.
   if (phase === "loading" || !theme || (!shown && !screenError)) {
-    // THE BOOT VIEW IS THE SPLASH, STANDING STILL: the bot on its bar, on the
-    // cream, exactly where the native splash and the launch curtain put it
-    // (src/launch). At a cold start the curtain is over this and fades onto
-    // it or onto the screen; after signing in it is the whole wait. No
-    // spinner, and no theme colour: the boot theme is the old app's black.
+    // THE BOOT VIEW IS THE LAUNCH'S LAST FRAME, STANDING STILL: the visor on
+    // the head's black, exactly where the native splash and the launch curtain
+    // put it (src/launch). At a cold start the curtain is over this and fades
+    // onto it or onto the screen; after signing in it is the whole wait. No
+    // spinner, and no theme colour.
     return <LaunchStill />;
   }
 

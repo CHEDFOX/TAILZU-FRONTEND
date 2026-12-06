@@ -1,5 +1,7 @@
 # Blip app icon
 
+> The app ships the visor icon now (`../visor-icon/`). These are the earlier icon families. `launch/gen.mjs --app` writes files the app no longer has, so don't point it at the app.
+
 Two finished icon families. Each folder holds the master and three companions:
 
 - `icon.svg`: the master icon.
