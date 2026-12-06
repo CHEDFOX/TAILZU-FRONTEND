@@ -3,7 +3,8 @@
 ## 6 Dec: THE VISOR ICON, AND A LAUNCH THAT LEAVES ONLY THE VISOR
 
 The app icon is the bot's head in deep black (#000, flat, no rim round the visor) with its red visor, on a lighter black
-(#1F1F1F; adaptiveIcon.backgroundColor follows). The splash is the same head on white. The launch is now: the head on
+(#1F1F1F; adaptiveIcon.backgroundColor follows). The face is bigger than the icon (sides, ears and chin off the edges);
+the antennas, which reach wider than the face, are moved in closer together, each exactly as drawn (gen.mjs ICON). The splash is the same head on white. The launch is now: the head on
 white (holdMs 350), the white turning to the head's black (turnMs 650, a FACE layer under the art fading in on the native
 driver), the visor alone (visorMs 450), then the fade into the app; the three are knobs (app.splash.*), held to 0..1500.
 LaunchStill (the boot view) is that last frame. Everything is drawn by tools/media/brand/visor-icon/gen.mjs (README there);
