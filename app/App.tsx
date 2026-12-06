@@ -212,10 +212,10 @@ export default function App() {
             rebuilt when a screen or the sign-in gate is. It draws nothing at
             all outside onboarding, and takes no touches. */}
         {BlipHost ? <BlipHost /> : null}
-        {/* The launch: the splash's own picture over everything, the white
-            turning to the head's black until only the visor is left, then it
-            fades onto the app once the turn is over and the app has a screen
-            (src/launch). Gone for the rest of the app's life after that. */}
+        {/* The launch: the splash's own picture over everything (the glasses on
+            black, the light on the glass swaying), until the app has a screen;
+            then the glass opens onto that screen's own colour and the curtain
+            is gone (src/launch). It comes back only for a later boot wait. */}
         <LaunchCurtain />
       </SafeAreaProvider>
     );

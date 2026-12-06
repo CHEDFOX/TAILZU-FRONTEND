@@ -26,7 +26,8 @@ import { useEdgeSwipeBack, resolveEdgeSwipe } from "./shell/gestures";
 import { refreshQuickAccess } from "../widgets/quickAccess";
 import { registerNotificationCategories } from "../notifications/categories";
 import { useShareIn } from "../share/useShareIn";
-import { LaunchStill } from "../launch/LaunchCurtain";
+import { LaunchWait } from "../launch/LaunchCurtain";
+import { groundOf } from "../launch/launchCore";
 import type { NavItem, Toast } from "./shell/types";
 import { cmpVersion } from "./shell/cmpVersion";
 import { styles } from "./shell/styles";
@@ -385,6 +386,10 @@ export default function SduiApp() {
 
   // When the splash lifts, and the onboarded mark it reads (hooks/useSplashGate).
   useSplashGate({ phase, boot, screen, screenError, shown });
+  // What the launch opens onto when a later boot wait ends (LaunchWait, below): the ground of the screen about to
+  // be drawn. A ref written while rendering, so the boot view reads this render's answer as it goes.
+  const launchOnto = useRef<string | undefined>(undefined);
+  launchOnto.current = groundOf(shown ?? screen, boot?.theme);
 
   // The bare actions a tulmi://action link may run (hooks/useDeepLinkActions).
   useDeepLinkActions({ runLinkActionRef, boot, nav, showToast });
@@ -457,12 +462,14 @@ export default function SduiApp() {
   // through that gap so it blends straight into the intro. A screenError still
   // falls through below to the retry card.
   if (phase === "loading" || !theme || (!shown && !screenError)) {
-    // THE BOOT VIEW IS THE LAUNCH'S LAST FRAME, STANDING STILL: the visor on
-    // the head's black, exactly where the native splash and the launch curtain
-    // put it (src/launch). At a cold start the curtain is over this and fades
-    // onto it or onto the screen; after signing in it is the whole wait. No
+    // THE BOOT VIEW IS THE LAUNCH, STANDING STILL: the glasses on black, exactly
+    // where the native splash and the launch curtain put them (src/launch). At
+    // a cold start the curtain is over this, and opens onto the screen when the
+    // splash gate lifts it. After signing in this is the whole wait: it brings
+    // the curtain back up over itself, and when the screen is here the curtain
+    // opens onto that screen's own ground, so black never cuts to white. No
     // spinner, and no theme colour.
-    return <LaunchStill />;
+    return <LaunchWait onto={launchOnto} />;
   }
 
 

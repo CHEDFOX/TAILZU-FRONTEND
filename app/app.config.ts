@@ -814,7 +814,9 @@ const config: ExpoConfig = {
     //
     // The icon is the bot's head in deep black with its red visor, on a lighter
     // black (tools/media/brand/visor-icon: gen.mjs draws every layer and writes
-    // these files). The face is bigger than the icon, its sides, ears and chin
+    // these files). The head is lit from the upper left (white highlights over
+    // the black; the black itself is never lightened), so it reads as round and
+    // glossy. The face is bigger than the icon, its sides, ears and chin
     // off the edges, and the right antenna off the right edge before its tip;
     // the left antenna whole. adaptive-icon.png is that face alone on
     // transparent, as big as Android's circle lets the left antenna be whole;
@@ -911,33 +913,32 @@ const config: ExpoConfig = {
     //    module (perms2/SPEC.md 8.5). No npm package: @expo/app-integrity has no
     //    DeviceCheck, no config plugin, and pins an older Play Integrity.
     "expo-video",
-    // Splash / launch screen: the app icon's face, as big as the icon has it,
-    // on white: deep black with its red visor, its sides off both edges of the
-    // screen and the head going on down past the bottom. The art is a whole
-    // phone screen (assets/launch/splash.png: tools/media/brand/visor-icon/
-    // gen.mjs), transparent where the white shows.
+    // Splash / launch screen: the glasses. The bot's red visor alone, in the
+    // middle of a black screen (assets/launch/splash.png: tools/media/brand/
+    // visor-icon/gen.mjs; a square, transparent where the black shows).
     //
-    // iOS fills the screen with it (the full-screen image, scaled to cover,
-    // centred). Android's splash, from API 31, is the SYSTEM one: a colour and a
-    // small centred icon in a circle, with no full-screen picture at all, so
-    // there it is the white alone (assets/launch/blank.png, a transparent icon)
-    // and the face comes in with the launch curtain.
+    // iOS draws it imageWidth points wide in the middle of the screen (NOT the
+    // full-screen image: that one is scaled to cover, so the glasses would be
+    // a different size on every phone). Android's splash, from API 31, is the
+    // SYSTEM one: a colour and a small icon cut to a circle, too small for the
+    // glasses, so there it is the black alone (assets/launch/blank.png, a
+    // transparent icon) and the glasses fade in with the launch curtain.
     //
-    // THE LAUNCH ANIMATION STARTS FROM THIS FRAME. src/launch/LaunchCurtain draws
-    // the same art the same way (scaled to cover, centred) on the same white,
-    // lifts this splash from under it, and the white turns to the head's own
-    // black: the head goes into it and only the visor is left; then the app.
-    // backgroundColor here is GROUND in src/launch/launchCore.ts
-    // (launchCore.test.ts holds them together): change one, change both, and a
-    // change here needs a new native build.
+    // THE LAUNCH STARTS FROM THIS FRAME. src/launch/LaunchCurtain draws the same
+    // glasses the same size in the same place on the same black, lifts this
+    // splash from under it, sways the light on the glass, and then opens
+    // through the glass onto the app's first screen. backgroundColor here is
+    // GROUND in src/launch/launchCore.ts and imageWidth is RIG.points in
+    // src/launch/launchRig.ts (launchCore.test.ts holds them together): change
+    // one, change both, and a change here needs a new native build.
     //
-    // Dark mode gets the same: the white is the app's ground, not a theme.
+    // Light mode gets the same: the black is the launch's ground, not a theme.
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#FFFFFF",
-        dark: { backgroundColor: "#FFFFFF" },
-        ios: { image: "./assets/launch/splash.png", enableFullScreenImage_legacy: true, resizeMode: "cover" },
+        backgroundColor: "#000000",
+        dark: { backgroundColor: "#000000" },
+        ios: { image: "./assets/launch/splash.png", imageWidth: 300 },
         android: { image: "./assets/launch/blank.png", imageWidth: 64 },
       },
     ],

@@ -1,25 +1,44 @@
 # Being built right now (read before you start)
 
-## 6 Dec: THE VISOR ICON, AND A LAUNCH THAT LEAVES ONLY THE VISOR
+## 6 Dec: THE VISOR ICON, AND A LAUNCH THAT IS ONLY THE GLASSES
 
-The app icon is the bot's head in deep black (#000, flat, no rim round the visor) with its red visor, on a lighter black
-(#1F1F1F; adaptiveIcon.backgroundColor follows). The top of the head is round (gen.mjs DOME_TOP; the traced one was
-nearly flat), the antennas exactly as drawn, lifted onto it. The face is bigger than the icon: sides, ears and chin off
-the edges, the right antenna off the right edge before its tip, the left one whole (gen.mjs ICON).
-The splash is that same face, as big and near the bottom, over a whole phone screen of white (assets/launch/splash.png,
-1290 x 2796): iOS's native splash fills the screen with it (full-screen image, scaled to cover); Android's system splash
-can only be a small icon, so it is the white alone (assets/launch/blank.png) and the face comes in with the curtain.
-LaunchCurtain draws the art in its parts, placed the same way (assets/launch/base.png, streaks.png, antenna-{L,R}{0,1,2}.png;
-src/launch/launchRig.ts, generated): the head takes one push, each antenna (three links on torsion springs) swings by
-physics and the light slides on the glass (launchCore.ts PHYSICS, swing: Lagrange, RK4, worked out once at start, played
-as keys on the native driver), then the white cuts to the head's black at once, leaving the visor. The beats are knobs
-(app.splash.holdMs, moveMs, visorMs), held to 0..1500; Reduce Motion holds everything still. LaunchStill (the boot view)
-is the last frame. Everything is drawn by tools/media/brand/visor-icon/gen.mjs (README there); launchCore.test.ts reads
-the shipped splash (any pixel neither the head's black nor the visor's red fails), composites the parts at rest and
-checks they are the splash, and checks the swing starts still, stays a sway and settles.
-The old server-driven motion (launchMotion.ts, launchStarter.ts, feelerArt.ts, the motion in launchCore.ts and its eight
-art layers) is gone from the app; the server still sends "app.launch" for older builds (TAILZU-BACKEND docs/launch.md).
-**Needs a new native build** (icon and splash are native assets).
+The app icon is the bot's head in deep black with its red visor, on a lighter black (#1F1F1F;
+adaptiveIcon.backgroundColor follows). The head is lit from the upper left: white highlights over the black (a soft rim
+along the dome, one broad highlight and one thin one, an edge of light on each antenna, a glint on each knob; gen.mjs
+LIT). The black itself is never lightened: launchCore.test.ts fails if less than 85% of the head is black itself. The
+top of the head is round (gen.mjs DOME_TOP), the antennas exactly as drawn, lifted onto it. The face is bigger than the
+icon: sides, ears and chin off the edges, the right antenna off the right edge before its tip, the left one whole.
+
+The splash is the glasses alone: the red visor in the middle of a black screen, no head. assets/launch/splash.png is a
+1200 px square that iOS's native splash draws 300 pt wide in the middle (imageWidth; NOT the full-screen image, which
+is scaled to cover and so a different size on every phone); Android's system splash can only be a small icon in a
+circle, so it is the black alone (blank.png) and the glasses fade in with the curtain.
+
+LaunchCurtain draws the same glasses in three layers in one box (assets/launch/glass.png the glass's paint, streaks.png
+the light, frame.png the ground's black with the glass's shape cut out, which is what gives the glass its shape;
+src/launch/launchRig.ts, generated), the same size in the same place, lifts the native splash, and sways the light
+across the glass and back: one linear run looped on the native driver, read through cosine keys (launchCore swayKeys).
+
+THE OPENING is how black becomes the app with no cut. The splash gate lifts the launch with the first screen's own
+ground (liftLaunch(groundOf(screen, boot?.theme)): the Screen node's background, through the theme's names, else the
+theme's bg). That colour comes on in the glass, in a view of the glass's shape, and the view grows until it covers the
+screen (openKeys, coverScale); then the curtain fades and the screen under it is that same colour. A white first screen
+is reached through white. A ground as dark as the launch (the sign-in, the app's black theme) or none said: a plain
+fade (opensOnto). Reduce Motion: nothing sways, nothing opens, it fades.
+
+The boot view (SduiApp, LaunchWait) is the glasses on black standing still. After signing in it brings the curtain
+back up over itself (raiseLaunch) and, when the screen is here, the curtain opens onto that screen's ground
+(releaseLaunch): so the wait after sign-in no longer cuts from black to a white screen. At a cold start those two
+calls do nothing; that lift is the splash gate's.
+
+The beats are knobs (app.splash.holdMs, moveMs, openMs; visorMs is gone), held to 0..1500; maxHoldMs still opens the
+app whatever happens. Everything is drawn by tools/media/brand/visor-icon/gen.mjs (README there). launchCore.test.ts
+reads the shipped art, composites the three layers on black and checks they are the splash, checks the sway loops with
+no step, the opening starts as the glass and covers every screen shape, and what each ground opens onto.
+
+The launch before this (the head on white, antennas swinging by physics, a cut to black) and its parts are gone. The
+server still sends "app.launch" for much older builds (TAILZU-BACKEND docs/launch.md).
+**Needs a new native build** (icon and splash are native assets, and the splash's config changed).
 
 ## 3 Dec: COPY AND PASTE IN EVERY CHAT
 

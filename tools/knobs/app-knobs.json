@@ -823,7 +823,7 @@
     "app.splash.maxHoldMs": 7000,
     "app.splash.mediaWaitMs": 1500,
     "app.splash.moveMs": 1100,
-    "app.splash.visorMs": 450,
+    "app.splash.openMs": 480,
     "app.tabs.dockPaddingTop": 10,
     "app.tabs.iconSize": 26,
     "app.tabs.lift": 6,
@@ -2532,7 +2532,7 @@
     },
     "boot.firstRun": {
       "kind": "bool",
-      "at": "app/src/sdui/shell/hooks/useSplashGate.ts:215"
+      "at": "app/src/sdui/shell/hooks/useSplashGate.ts:219"
     },
     "desktop.agent.doWords": {
       "kind": "list",
@@ -2720,7 +2720,7 @@
     },
     "postLanguageScreenId": {
       "kind": "str",
-      "at": "app/src/sdui/shell/hooks/useSplashGate.ts:237"
+      "at": "app/src/sdui/shell/hooks/useSplashGate.ts:241"
     },
     "ui.PasteHold.holdMs": {
       "kind": "num",

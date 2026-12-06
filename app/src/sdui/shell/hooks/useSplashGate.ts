@@ -3,7 +3,7 @@ import { fetchScreen } from "../../client";
 import type { BootstrapResponse, ScreenResponse } from "../../types";
 import { num, bool, str } from "../../knobs";
 import { getOnboarded, setOnboarded } from "../../../storage";
-import { liftLaunch } from "../../../launch/launchCore";
+import { groundOf, liftLaunch } from "../../../launch/launchCore";
 import type { Phase } from "../types";
 
 /**
@@ -194,7 +194,11 @@ export function useSplashGate({
       if (done) return;
       done = true;
       if (timer) clearTimeout(timer);
-      liftLaunch();
+      // The launch opens onto the first screen's own ground: its colour comes
+      // on in the launch's glass and grows to the whole screen, so the black
+      // launch reaches a white screen through white (src/launch/launchCore).
+      // The sign-in, the offline card and an error say none: there it fades.
+      liftLaunch(groundOf(screen, boot?.theme));
     };
     // The media wait belongs to the SCREEN path only. On every other path
     // there is no opening picture to wait for, and waiting for one that will

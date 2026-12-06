@@ -1,23 +1,30 @@
-// THE VISOR ICON: the bot's head in deep black with its red visor, the face bigger than the picture: on a lighter black
-// for the app icon, on white for the splash. The launch turns the splash's white to the head's black, so the head goes
-// and only the visor is left (app/src/launch/LaunchCurtain.tsx). So the head is ONE flat black (#000000, no shading, no
-// rim round the visor): any other shade in it would show once the ground is black.
+// THE VISOR ICON AND THE SPLASH'S GLASSES.
+// The icon is the bot's head in deep black with its red visor, the face bigger than the picture, on a lighter black. The
+// head is lit from the upper left, so it reads as a round, glossy thing and not a cut-out: the body stays FACE (#000000)
+// everywhere and the light is white layers over it (a soft rim along the top, one broad highlight and one thin one, an
+// edge of light on each antenna and a glint on each knob). Nothing lightens the black itself.
+// The splash is the glasses alone: the red visor, on black, with nothing of the head. The launch plays the light on the
+// glass swaying a little, then opens through the glass into the app (app/src/launch/LaunchCurtain.tsx).
 //   node gen.mjs [--app <app dir>]
 // Writes here (all from outline.d, the head's outline traced from the design, in a 2000 frame; its top made round):
-//   face.svg          the head and visor alone, on transparent, in the 2000 frame (the master)
+//   face.svg          the lit head and visor alone, on transparent, in the 2000 frame (the master)
 //   icon.svg          1024, the face bigger than the icon on the lighter black: its sides, ears and chin off the edges
 //                     and the right antenna off the right before its tip, the left antenna whole (iOS and the stores;
 //                     the OS rounds the corners)
 //   adaptive-fg.svg   1024, the same face alone on transparent, as big as Android's circle lets the left antenna be whole
 //   adaptive-bg.svg   1024, the lighter black
 //   mono.svg          1024, Android's themed icon: the whole head in white, the visor cut out of it, smaller
-//   splash.svg        1290 x 2796, a phone's screen: the face as big across it as the icon has it and near the bottom, on
-//                     transparent (the splash's white is the ground under it), its sides off both edges and the head
-//                     going on down past the bottom
-//   blank.svg         64, nothing: Android's native splash, which can only be a small centred icon, is its white alone
+//   splash.svg        a square (SPLASH.size), the glasses across it, the light on the glass where its sway starts, on
+//                     transparent but for the black round the glass's corners (the three parts below, one over the
+//                     other): iOS's native splash draws it SPLASH.points wide in the middle of the screen, on black
+//   glass.svg         the glass's paint without its light, filling its box (not cut to the glass's shape)
+//   streaks.svg       the light alone, in its own box: the launch sways it over the glass
+//   frame.svg         the ground's black all over the glass's box with the glass's shape cut out of it: over the other
+//                     two, it is what gives the glass its shape
+//   blank.svg         64, nothing: Android's native splash, which can only be a small icon in a circle, is the black alone
 // and, with --app, the PNGs the app ships: <app>/assets/{icon,adaptive-icon,adaptive-icon-background,
-// adaptive-icon-monochrome}.png and <app>/assets/launch/{splash,blank}.png (../blip-icon/kit/png.mjs; icon.png then
-// flattened to RGB, as the App Store wants no alpha).
+// adaptive-icon-monochrome}.png and <app>/assets/launch/{splash,glass,streaks,frame,blank}.png (../blip-icon/kit/png.mjs;
+// icon.png then flattened to RGB, as the App Store wants no alpha), and <app>/src/launch/launchRig.ts.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -25,7 +32,7 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2);
 const APP = args.includes("--app") ? path.resolve(args[args.indexOf("--app") + 1]) : null;
 
-export const FACE = "#000000";   // the head: the colour the splash's ground turns to (launchCore.ts FACE)
+export const FACE = "#000000";   // the head, and the splash's ground (launchCore.ts GROUND)
 export const GROUND = "#1F1F1F"; // the icon's lighter black (app.config.ts adaptiveIcon.backgroundColor)
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 
@@ -146,20 +153,53 @@ const STREAK_Y = [860, 1340];
 const streaks = (p) => `<g transform="translate(0 1100) skewX(${SLANT}) translate(0 -1100)">` +
   STREAKS.map((t, i) => `<rect x="${t.x - t.w / 2}" y="${STREAK_Y[0]}" width="${t.w}" height="${STREAK_Y[1] - STREAK_Y[0]}" fill="url(#${p}st${i})"/>`).join("") + `</g>`;
 
-/** The head and visor in the 2000 frame; `p` prefixes every id. Without `antennas` the head has none, and without
- *  `streaks` the glass has no light across it: the launch moves those on their own. */
-function face(p, { antennas = true, streaks: lit = true } = {}) {
-  return paints(p) +
-    (antennas ? head(FACE) : `<path d="${bodyD}" fill="${FACE}"/>`) +
-    `<g clip-path="url(#${p}glass)">` +
-    `<path d="${visorD}" fill="url(#${p}red)"/>` +
-    `<rect x="0" y="${V.top}" width="2000" height="${V.bottom - V.top}" fill="url(#${p}glow)"/>` +
-    `<rect x="0" y="${V.top}" width="2000" height="${V.bottom - V.top}" fill="url(#${p}sides)"/>` +
-    // the glass's own lit lip along its top, fading down the sides (not a rim: inside the glass, and red)
-    `<path d="${visorD}" fill="none" stroke="url(#${p}lip)" stroke-width="16"/>` +
-    (lit ? streaks(p) : "") +
-    `</g>`;
-}
+/** The glass alone, in the 2000 frame: its red, its glow low in the middle, its darker sides and its lit lip, and (with
+ *  `light`) the two streaks across it, moved `shift` across. With `cut` false it is not cut to the glass's shape: its
+ *  paint fills the rectangle round it and a little over (the launch cuts it with frame.png). `p` prefixes every id
+ *  (paints(p) must be in the page). */
+const glass = (p, { light = true, shift = 0, cut = true } = {}) => `<g${cut ? ` clip-path="url(#${p}glass)"` : ""}>` +
+  (cut ? `<path d="${visorD}" fill="url(#${p}red)"/>` : `<rect x="${V.cx - V.hw - 8}" y="${V.top - 8}" width="${2 * V.hw + 16}" height="${V.bottom - V.top + 16}" fill="url(#${p}red)"/>`) +
+  `<rect x="0" y="${V.top}" width="2000" height="${V.bottom - V.top}" fill="url(#${p}glow)"/>` +
+  `<rect x="0" y="${V.top}" width="2000" height="${V.bottom - V.top}" fill="url(#${p}sides)"/>` +
+  // the glass's own lit lip along its top, fading down the sides (not a rim: inside the glass, and red)
+  `<path d="${visorD}" fill="none" stroke="url(#${p}lip)" stroke-width="16"/>` +
+  (light ? (shift ? `<g transform="translate(${f1(shift)} 0)">${streaks(p)}</g>` : streaks(p)) : "") +
+  `</g>`;
+
+// THE LIGHT ON THE HEAD: from the upper left, all of it white over the black and clipped to it, so the head's own colour
+// is FACE wherever no light falls. `rim` is the soft edge along the top of the dome (the outline stroked, blurred, and
+// faded out down to the ears); `band` the broad highlight on the dome's left shoulder, `bloom` its soft spread, `band2`
+// the thin one on the right; `antenna` an edge of light along the upper left of each stalk and knob; `knob` the glint.
+const LIT = { rim: 0.12, rimWidth: 50, rimBlur: 16, bloom: 0.04, band: 0.42, bandWidth: 50, band2: 0.22, antenna: 0.32, knob: 0.5 };
+const BAND = "M469.5 803.4A601 504 0 0 1 775 572.7", BAND2 = "M1302.7 563.2A644 540 0 0 1 1463.8 664.7";
+// Each knob is the stretch of outline between two points where it meets the stalk: its middle and its radius.
+const KNOB = { R: [nearest([1661, 274.7]), nearest([1705.1, 247])], L: [nearest([583.8, 300.3]), nearest([525, 311])] };
+const KNOBS = Object.fromEntries(Object.entries(KNOB).map(([w, [ks, ke]]) => {
+  const pts = sampled(SEG.slice(ks + 1, ke + 1), SEG[ks].end).map(([x, y]) => [x + LIFT[w][0], y + LIFT[w][1]]);
+  const c = [0, 1].map((j) => pts.reduce((t, q) => t + q[j], 0) / pts.length);
+  return [w, { c, r: pts.reduce((t, q) => t + Math.hypot(q[0] - c[0], q[1] - c[1]), 0) / pts.length }];
+}));
+const light = (p) => {
+  const u = (id) => `url(#${p}${id})`, whole = `maskUnits="userSpaceOnUse" x="0" y="0" width="2000" height="2000"`;
+  const blur = (id, sd, pad = 60) => `<filter id="${p}${id}" x="-${pad}%" y="-${pad}%" width="${100 + 2 * pad}%" height="${100 + 2 * pad}%"><feGaussianBlur stdDeviation="${sd}"/></filter>`;
+  const arc = (d, w, a, f) => `<path d="${d}" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="${w}" opacity="${a}" filter="${u(f)}"/>`;
+  return `<defs><clipPath id="${p}body"><path d="${bodyD}"/></clipPath>` +
+    ["R", "L"].map((w) => `<clipPath id="${p}ant${w}"><path d="${antennaD(w)}"/></clipPath>` +
+      // the antenna less itself moved down and to the right: what is left is its upper left edge
+      `<mask id="${p}edge${w}" ${whole}><rect width="2000" height="2000" fill="#fff"/><path d="${antennaD(w)}" transform="translate(6 5)" fill="#000"/></mask>`).join("") +
+    blur("bRim", LIT.rimBlur, 20) + blur("b46", 46) + blur("b10", 10) + blur("b7", 7) + blur("b3", 2.5, 20) + blur("b5", 5) +
+    `<linearGradient id="${p}topg" x1="0" x2="0" y1="${DOME_TOP}" y2="1150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+    `<mask id="${p}top" ${whole}><rect width="2000" height="2000" fill="${u("topg")}"/></mask></defs>` +
+    `<g clip-path="${u("body")}">` +
+    `<path d="${bodyD}" fill="none" stroke="#fff" stroke-width="${LIT.rimWidth}" filter="${u("bRim")}" opacity="${LIT.rim}" mask="${u("top")}"/>` +
+    arc(BAND, 150, LIT.bloom, "b46") + arc(BAND, LIT.bandWidth, LIT.band, "b10") + arc(BAND2, 18, LIT.band2, "b7") + `</g>` +
+    ["R", "L"].map((w) => { const k = KNOBS[w], x = f1(k.c[0] - k.r * 0.34), y = f1(k.c[1] - k.r * 0.36);
+      return `<g clip-path="${u("ant" + w)}"><g mask="${u("edge" + w)}"><path d="${antennaD(w)}" fill="#fff" opacity="${LIT.antenna}" filter="${u("b3")}"/></g>` +
+        `<ellipse cx="${x}" cy="${y}" rx="${f1(k.r * 0.3)}" ry="${f1(k.r * 0.2)}" transform="rotate(-38 ${x} ${y})" fill="#fff" opacity="${LIT.knob}" filter="${u("b5")}"/></g>`; }).join("");
+};
+
+/** The lit head and its visor in the 2000 frame; `p` prefixes every id. */
+const face = (p) => paints(p) + head(FACE) + light(p) + glass(p);
 
 /** The head placed in an n-square so its circle is `fill` of the half-width, centred. */
 const place = (n, fill) => { const s = (fill * n / 2) / RING.r; return `translate(${f1(n / 2)} ${f1(n / 2)}) scale(${s.toFixed(5)}) translate(${f1(-RING.c[0])} ${f1(-RING.c[1])})`; };
@@ -199,87 +239,41 @@ const ANDROID = (() => { const r = 1024 * 72 / 108 / 2, c = 512, glass = [[V.cx 
   }
   throw new Error("no size fits Android's circle"); })();
 
-// THE SPLASH: a phone's whole screen (1290 x 2796, a 6.7-inch iPhone's) with the face across it as big as the icon has
-// it, near the bottom as the icon has it: its sides and ears off both edges, and under its cheeks the head goes straight
-// on down past the bottom, so the screen cuts through the head as the icon does. On transparent: the white under it is
-// the splash's ground, the very one the launch turns to black. iOS's native splash and the curtain both fill the screen
-// with it the same way (scaled to cover, centred), so a shorter screen loses a little of the top and bottom. `scale` is
-// the face's size (on its 2000 frame), `domeAt` how far down the picture the top of the dome sits. On every phone from
-// the iPhone X on (and Android's, taller still) the picture's whole width shows; the shortest iPhone (16:9, the SE)
-// loses a sliver of the visor's bottom edge, no more than SE_CUT px, checked here.
-export const SPLASH = { w: 1290, h: 2796, scale: 0.932, domeAt: 0.634 };
-const SE_CUT = 40;
-const sSplash = SPLASH.scale, vBottom = SPLASH.h * SPLASH.domeAt + (V.bottom - DOME_TOP) * sSplash;
-const splashAt = `translate(${f1(SPLASH.w / 2)} ${f1(vBottom)}) scale(${sSplash.toFixed(5)}) translate(${f1(-CX)} ${f1(-V.bottom)})`;
-const splashX = (x) => SPLASH.w / 2 + (x - CX) * sSplash, splashY = (y) => vBottom + (y - V.bottom) * sSplash;
-const band = [SPLASH.h / 2 - SPLASH.w * 8 / 9, SPLASH.h / 2 + SPLASH.w * 8 / 9];   // what a 16:9 screen shows of it
-if (splashY(antTop) < band[0] + 48 || splashY(V.bottom) > band[1] + SE_CUT) throw new Error("a 16:9 screen would cut the splash's antennas, or too much of its visor (SPLASH.domeAt)");
-const [earL, earR] = [SEG[EAR.L].end[0], SEG[EAR.R].end[0]];
-if (splashX(earL) > 0 || splashX(earR) < SPLASH.w) throw new Error("the splash's face must run off both sides");
-// Under the cheeks, the head straight on down past the bottom: from the ears' line, as wide as the head.
-const below = `<rect x="${f1(earL)}" y="1150" width="${f1(earR - earL)}" height="${f1(SPLASH.h / sSplash)}" fill="${FACE}"/>`;
+// THE SPLASH: the glasses alone. A square picture (iOS's native splash draws its image in a square in the middle of the
+// screen, `points` pt wide: app.config.ts imageWidth) with the glass across it, `glass` pt wide, in the middle. The
+// black is the splash's ground: the picture is transparent but for the glass's box. The light on the glass is drawn where its sway starts (`from` picture
+// px off its drawn place; the launch moves it `by` px and back: launchCore.ts). Android's native splash can only be a
+// small icon in a circle, so there it is the black alone and the glasses come in with the launch.
+export const SPLASH = { size: 1200, points: 300, glass: 280, from: -44, by: 120 };
+const sG = (SPLASH.glass / SPLASH.points) * SPLASH.size / (2 * V.hw), V_MID = (V.top + V.bottom) / 2;   // picture px for each unit of the 2000 frame
+const splashAt = `translate(${SPLASH.size / 2} ${SPLASH.size / 2}) scale(${sG.toFixed(5)}) translate(${f1(-CX)} ${f1(-V_MID)})`;
+const splashX = (x) => SPLASH.size / 2 + (x - CX) * sG, splashY = (y) => SPLASH.size / 2 + (y - V_MID) * sG;
+const unX = (px) => CX + (px - SPLASH.size / 2) / sG, unY = (px) => V_MID + (px - SPLASH.size / 2) / sG;   // and back
+if (SPLASH.glass > SPLASH.points || (V.bottom - V.top) * sG > SPLASH.size) throw new Error("the glass does not fit the splash's square (SPLASH)");
 
 // ---------------------------------------------------------------- THE LAUNCH'S PARTS
-// The launch moves the antennas (pure physics: launchCore.ts swing) and slides the light across the glass, so the
-// splash is drawn in parts too, in the same picture's pixels: base.png, the face with neither; streaks.png, the light
-// alone, not clipped (the curtain clips it to the glass); and each antenna in three links, antenna-<L|R><0..2>.png,
-// each the size of the antenna's own box, each link turning about its joint. A link's lower end is a disc as wide as
-// the stalk there, so a bend never opens a gap. launchRig.ts says where it all goes and where the joints are.
-// Each knob is the stretch of outline between two points where it meets the stalk.
-const KNOB = { R: [nearest([1661, 274.7]), nearest([1705.1, 247])], L: [nearest([583.8, 300.3]), nearest([525, 311])] };
-const JOINTS = [0.38, 0.7];   // the joints between the links, as parts of the stalk's length from the foot
-const lengths = (pts) => pts.reduce((acc, p, i) => (acc.push(i ? acc[i - 1] + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), acc), []);
-/** The point at arc length `at` along a polyline. */
-const along = (pts, at) => { const L = lengths(pts); let i = 1; while (i < pts.length - 1 && L[i] < at) i++;
-  const t = Math.max(0, Math.min(1, (at - L[i - 1]) / ((L[i] - L[i - 1]) || 1))); return [0, 1].map((j) => pts[i - 1][j] + (pts[i][j] - pts[i - 1][j]) * t); };
-const resample = (pts, n) => { const L = lengths(pts), total = L[L.length - 1]; return Array.from({ length: n }, (_, k) => along(pts, total * k / (n - 1))); };
-/** The polyline between arc lengths s0 and s1. */
-const stretch = (pts, s0, s1) => { const L = lengths(pts); return [along(pts, s0), ...pts.filter((_, i) => L[i] > s0 && L[i] < s1), along(pts, s1)]; };
-const lineD = (pts) => "M" + pts.map((p) => p.map(f1).join(" ")).join("L");
-const PARTS = Object.fromEntries(Object.entries(ANT).map(([w, [a, b]]) => {
-  const up = ([x, y]) => [x + LIFT[w][0], y + LIFT[w][1]], [ks, ke] = KNOB[w];
-  // the stalk's middle: halfway across between its two sides, foot to knob
-  const one = resample([SEG[a].end, ...sampled(SEG.slice(a + 1, ks + 1), SEG[a].end)].map(up), 120);
-  const two = resample([SEG[ke].end, ...sampled(SEG.slice(ke + 1, b + 1), SEG[ke].end)].reverse().map(up), 120);
-  const mid = one.map((p, i) => [(p[0] + two[i][0]) / 2, (p[1] + two[i][1]) / 2]), len = lengths(mid)[mid.length - 1];
-  const knobPts = sampled(SEG.slice(ks + 1, ke + 1), SEG[ks].end).map(up);
-  const knob = [0, 1].map((j) => knobPts.reduce((t, p) => t + p[j], 0) / knobPts.length);
-  const outline = sampled(SEG.slice(a + 1, b + 1), SEG[a].end).map(up);
-  const joints = [mid[0], ...JOINTS.map((f) => along(mid, f * len))];
-  const half = (p) => Math.min(...outline.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])));
-  const radii = joints.map(half);
-  // the lowest link reaches on down past the foot, so all of the foot is in it
-  const t0 = [mid[4][0] - mid[0][0], mid[4][1] - mid[0][1]], n0 = Math.hypot(...t0), below = [mid[0][0] - t0[0] / n0 * 90, mid[0][1] - t0[1] / n0 * 90];
-  const D = 2.4 * Math.max(...radii.slice(1));
-  const cut = (to) => lineD([below, ...stretch(mid, 0, to)]);
-  const band = (from, to) => lineD(stretch(mid, from, to));
-  const sJ = JOINTS.map((f) => f * len);
-  const masks = [
-    `<rect x="-9000" y="-9000" width="20000" height="20000" fill="#000"/><path d="${cut(sJ[0])}" fill="none" stroke="#fff" stroke-width="${f1(2 * D)}"/>`,
-    `<rect x="-9000" y="-9000" width="20000" height="20000" fill="#000"/><path d="${band(sJ[0], sJ[1])}" fill="none" stroke="#fff" stroke-width="${f1(2 * D)}"/>`,
-    `<rect x="-9000" y="-9000" width="20000" height="20000" fill="#fff"/><path d="${cut(sJ[1])}" fill="none" stroke="#000" stroke-width="${f1(2 * D)}"/>`,
-  ];
-  const links = masks.map((m, i) => `<defs><mask id="m${w}${i}">${m}</mask></defs><path d="${antennaD(w)}" fill="${FACE}" mask="url(#m${w}${i})"/>` +
-    (i ? `<circle cx="${f1(joints[i][0])}" cy="${f1(joints[i][1])}" r="${f1(radii[i])}" fill="${FACE}"/>` : ""));
-  const px = outline.map(([x, y]) => [splashX(x), splashY(y)]);
-  const box = { x: Math.floor(Math.min(...px.map((p) => p[0]))) - 4, y: Math.floor(Math.min(...px.map((p) => p[1]))) - 4 };
-  box.w = Math.ceil(Math.max(...px.map((p) => p[0]))) + 4 - box.x; box.h = Math.ceil(Math.max(...px.map((p) => p[1]))) + 4 - box.y;
-  const knobR = knobPts.reduce((t, p) => t + Math.hypot(p[0] - knob[0], p[1] - knob[1]), 0) / knobPts.length;
-  return [w, { box, links, joints: joints.map(([x, y]) => [splashX(x), splashY(y)]), tip: [splashX(knob[0]), splashY(knob[1])],
-    halfWidth: radii[1] * sSplash, knob: knobR * sSplash }];
-}));
+// The launch sways the light on the glass, so it draws the splash in three parts, one over the other in one box of the
+// same picture's pixels: glass.png, the glass's paint without its light, filling the box; streaks.png, the light alone
+// (it moves; the box cuts it off square); and frame.png, the ground's black all over the box with the glass's shape cut
+// out of it. So the glass's shape is the frame's, exact and smooth at every corner, and the three on the black ground
+// are splash.png (the launch test composites them and compares). launchRig.ts says where each goes.
+const r1 = (v) => Math.round(v * 10) / 10;
+const box = (() => { const x0 = Math.floor(splashX(V.cx - V.hw)) - 1, y0 = Math.floor(splashY(V.top)) - 1;
+  return { x: x0, y: y0, w: Math.ceil(splashX(V.cx + V.hw)) + 1 - x0, h: Math.ceil(splashY(V.bottom)) + 1 - y0 }; })();
 // The light's own box: the two streaks once slanted.
 const lightBox = (() => { const k = Math.tan(SLANT * Math.PI / 180), xs = STREAKS.flatMap((t) => STREAK_Y.flatMap((y) => [t.x - t.w / 2, t.x + t.w / 2].map((x) => x + k * (y - 1100))));
   const x0 = Math.floor(splashX(Math.min(...xs))), x1 = Math.ceil(splashX(Math.max(...xs))), y0 = Math.floor(splashY(STREAK_Y[0])), y1 = Math.ceil(splashY(STREAK_Y[1]));
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; })();
-const r1 = (v) => Math.round(v * 10) / 10;
 const RIG = {
-  size: { w: SPLASH.w, h: SPLASH.h },
-  scale: SPLASH.scale,   // picture px for each unit of the head's own 2000 frame (the physics works in those units)
-  glass: { x: r1(splashX(V.cx - V.hw)), y: r1(splashY(V.top)), w: r1(2 * V.hw * sSplash), h: r1((V.bottom - V.top) * sSplash),
-    rTop: r1(V.rTop * sSplash), rBottom: r1(Math.max(V.rx, V.ry) * sSplash) },   // the bottom corners round a little more than the glass's: inside it
-  streaks: lightBox,
-  antennas: Object.fromEntries(Object.entries(PARTS).map(([w, P]) => [w, { box: P.box, joints: P.joints.map((p) => p.map(r1)), tip: P.tip.map(r1), halfWidth: r1(P.halfWidth), knob: r1(P.knob) }])),
+  size: SPLASH.size,       // the picture: a square, this many px
+  points: SPLASH.points,   // and this many points wide on screen (iOS's native splash: app.config.ts imageWidth)
+  box,                     // glass.png and frame.png, and where the light is cut off
+  light: lightBox,         // streaks.png, where the design has the light
+  sway: { from: SPLASH.from, by: SPLASH.by },   // the light starts `from` px off there and sways `by` px
+  // The glass as a rounded rectangle (its bottom corners circles, a hair rounder than its own): the shape the launch
+  // opens through. It only ever grows, so the hair never shows.
+  glass: { x: r1(splashX(V.cx - V.hw)), y: r1(splashY(V.top)), w: r1(2 * V.hw * sG), h: r1((V.bottom - V.top) * sG),
+    rTop: r1(V.rTop * sG), rBottom: r1(Math.max(V.rx, V.ry) * sG) },
 };
 /** A value as TypeScript: anything with no object inside on one line, the rest one key a line. */
 const tsOf = (v, pad = "") => {
@@ -287,6 +281,9 @@ const tsOf = (v, pad = "") => {
   if (typeof v !== "object" || Array.isArray(v) || Object.values(v).every((y) => typeof y !== "object" || Array.isArray(y) && y.every((z) => typeof z !== "object" || Array.isArray(z)))) return flat(v);
   return `{\n${Object.entries(v).map(([k, y]) => `${pad}  ${k}: ${tsOf(y, pad + "  ")},`).join("\n")}\n${pad}}`;
 };
+// The frame: one path, the box (and a little over: the picture's edge cuts it) with the glass in it, filled by the
+// even-odd rule: the box less the glass, in the ground's black.
+const frame = `<path fill="${FACE}" fill-rule="evenodd" d="M${f1(unX(box.x) - 4)} ${f1(unY(box.y) - 4)}H${f1(unX(box.x + box.w) + 4)}V${f1(unY(box.y + box.h) + 4)}H${f1(unX(box.x) - 4)}Z${visorD}"/>`;
 const boxSvg = (b, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><g transform="${splashAt}">${body}</g></svg>\n`;
 
 const out = {
@@ -296,27 +293,32 @@ const out = {
   "adaptive-bg.svg": svg(1024, 1024, `<rect width="1024" height="1024" fill="${GROUND}"/>`),
   "mono.svg": svg(1024, 1024, `<defs><mask id="vm"><rect width="2000" height="2000" fill="#fff"/><path d="${visorD}" fill="#000"/></mask></defs>` +
     `<g transform="${place(1024, FILL.mono)}"><g mask="url(#vm)">${head("#fff")}</g></g>`),
-  "splash.svg": svg(SPLASH.w, SPLASH.h, `<g transform="${splashAt}">${below}${face("vs")}</g>`),
-  "blank.svg": svg(64, 64, ""),
-  "base.svg": svg(SPLASH.w, SPLASH.h, `<g transform="${splashAt}">${below}${face("vb", { antennas: false, streaks: false })}</g>`),
+  // The splash is the three parts themselves, one over the other, cut off at the box: so the launch's own drawing of
+  // them is this picture exactly, not a second rendering of the same curve. The frame's black is the ground's.
+  "splash.svg": svg(SPLASH.size, SPLASH.size, `<defs><clipPath id="vsbox"><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}"/></clipPath></defs>` +
+    `<g clip-path="url(#vsbox)"><g transform="${splashAt}">${paints("vs")}${glass("vs", { shift: SPLASH.from / sG, cut: false })}${frame}</g></g>`),
+  "glass.svg": boxSvg(box, paints("vg") + glass("vg", { light: false, cut: false })),
   "streaks.svg": boxSvg(lightBox, paints("vl") + streaks("vl")),
-  ...Object.fromEntries(Object.entries(PARTS).flatMap(([w, P]) => P.links.map((l, i) => [`antenna-${w}${i}.svg`, boxSvg(P.box, l)]))),
+  "frame.svg": boxSvg(box, frame),
+  "blank.svg": svg(64, 64, ""),
 };
 for (const [name, text] of Object.entries(out)) fs.writeFileSync(path.join(here, name), text);
 console.log("icon: left antenna", leftRoom.toFixed(1), "px inside; android: face at", ANDROID.s.toFixed(4), "tips at", f1(ANDROID.top),
-  "; splash: antennas at", f1(splashY(antTop)), "visor", f1(splashY(V.top)), "-", f1(splashY(V.bottom)), "; wrote", Object.keys(out).join(" "));
+  "; splash: glass", f1(splashX(V.cx - V.hw)), "-", f1(splashX(V.cx + V.hw)), "across,", f1(splashY(V.top)), "-", f1(splashY(V.bottom)), "down; wrote", Object.keys(out).join(" "));
 
 if (APP) {
   const png = path.join(here, "../blip-icon/kit/png.mjs"), A = path.join(APP, "assets");
   const jobs = [["icon.svg", "icon.png", 1024], ["adaptive-fg.svg", "adaptive-icon.png", 1024], ["adaptive-bg.svg", "adaptive-icon-background.png", 1024],
-    ["mono.svg", "adaptive-icon-monochrome.png", 1024], ["splash.svg", "launch/splash.png", `${SPLASH.w}x${SPLASH.h}`], ["blank.svg", "launch/blank.png", 64],
-    ["base.svg", "launch/base.png", `${SPLASH.w}x${SPLASH.h}`], ["streaks.svg", "launch/streaks.png", `${lightBox.w}x${lightBox.h}`],
-    ...Object.entries(PARTS).flatMap(([w, P]) => P.links.map((_, i) => [`antenna-${w}${i}.svg`, `launch/antenna-${w}${i}.png`, `${P.box.w}x${P.box.h}`]))];
+    ["mono.svg", "adaptive-icon-monochrome.png", 1024], ["splash.svg", "launch/splash.png", SPLASH.size], ["blank.svg", "launch/blank.png", 64],
+    ["glass.svg", "launch/glass.png", `${box.w}x${box.h}`], ["streaks.svg", "launch/streaks.png", `${lightBox.w}x${lightBox.h}`],
+    ["frame.svg", "launch/frame.png", `${box.w}x${box.h}`]];
   for (const [src, dst, n] of jobs) execFileSync("node", [png, path.join(here, src), path.join(A, dst), String(n)], { stdio: "inherit" });
   fs.writeFileSync(path.join(APP, "src/launch/launchRig.ts"),
-    "// GENERATED by tools/media/brand/visor-icon/gen.mjs --app: do not edit. The launch's parts in the splash picture's pixels\n" +
-    "// (size): the visor's glass (the light's clip), the light's image, and each antenna's box (its three link images) with\n" +
-    "// its joints, foot first, and its knob's middle (tip), for the physics (launchCore.ts swing).\n" +
+    "// GENERATED by tools/media/brand/visor-icon/gen.mjs --app: do not edit. The splash's glasses in the splash picture's\n" +
+    "// pixels (a square, `size` px, drawn `points` pt wide in the middle of the screen): the box the glass's three parts\n" +
+    "// are drawn in, one over the other (box: the glass's paint, the light, and the black frame that cuts the glass's\n" +
+    "// shape); the light's image where the design has it (light) and its sway (it starts `from` px off there and moves\n" +
+    "// `by` px and back); and the glass as a rounded rectangle (glass: the shape the launch opens through).\n" +
     `export const RIG = ${tsOf(RIG)} as const;\n`);
   // The App Store refuses an icon with an alpha channel: icon.png and the ground go out as RGB.
   for (const f of ["icon.png", "adaptive-icon-background.png"]) {

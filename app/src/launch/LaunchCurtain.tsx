@@ -1,181 +1,219 @@
 /**
- * THE LAUNCH, DRAWN: the splash's picture (the face in deep black with its red visor, as big as the app icon has it, on
- * white: its sides off the screen's edges, the head going on down past the bottom); the head's push, its antennas
- * swinging by physics and the light sliding on its glass; then black, at once, and only the visor is left; then the app
- * (launchCore.ts has the numbers and the physics).
+ * THE LAUNCH, DRAWN: the glasses (the bot's red visor alone) on black, the light on the glass swaying a little, and
+ * then the glass opening onto the app (launchCore.ts has the numbers and the reasons).
  *
- * LaunchCurtain sits over the whole app from its first render. It draws the picture in its parts (launchRig.ts: the
- * face, the light, each antenna's three links) placed the way iOS's native splash places the whole (scaled to cover,
- * centred) on the same white, and once every part is in it lifts the native splash from under it, so on iOS the join
- * is one picture replacing itself (Android's native splash is the white alone: there the face comes in with this). Then
- * it plays. Each antenna is three nested views, each link turning about its joint with the links under it; the light
- * moves inside a view clipped to the glass; a layer of FACE between the white and the face comes on at the cut. It is
- * all keys on one value on the native driver, so a busy JavaScript thread during start-up cannot stutter it. The
- * curtain lets go once the launch is over and the app has lifted it (liftLaunch, from SduiApp when there is a screen),
- * whichever comes later, and fades into the app. With Reduce Motion on, nothing moves: the face holds, then the black.
+ * LaunchCurtain sits over the whole app from its first render. It draws the splash's glasses in three parts, one over
+ * the other (launchRig.ts: the glass's paint, its light, and a black frame with the glass's shape cut out of it, which
+ * is what gives the glass its shape, exact at every corner), the size and in the place iOS's native splash has the
+ * whole picture (RIG.points wide, in the middle of the screen) on the same black, and once every part is in it lifts
+ * the native splash from under it, so on iOS the join is one picture replacing itself. Android's
+ * native splash is the black alone: there the glasses fade in with this. Then the light sways, across and back, a loop
+ * on the native driver that a busy JavaScript thread during start-up cannot stutter, for as long as the app needs.
+ *
+ * It opens once the light has made its first pass and the app has lifted it (liftLaunch(ground), from the splash
+ * gate when there is something to see), whichever comes later. The app's first screen's colour comes on in the glass,
+ * in a view of the glass's own shape, and that view grows until it is the whole screen; then the curtain fades and the
+ * app is under it, the same colour. With nothing to open onto (a first screen as dark as the launch, or no colour
+ * said), or with Reduce Motion on, it only fades; with Reduce Motion nothing sways either.
+ *
+ * It comes up again, at once, for a later wait (LaunchWait: the boot view after signing in) and opens the same way.
  *
  * The curtain draws behind a boundary of its own (the default export, at the end), because it sits outside the app's:
  * whatever goes wrong in it costs the launch and nothing else.
- *
- * LaunchStill is the launch's last frame standing still, the visor on black: the boot view between the launch and a
- * first screen, so the curtain fading onto it changes nothing.
  */
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { Component, useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, Animated, Easing, Image, Platform, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { num } from "../sdui/knobs";
-import { FACE, FADE_MS, GROUND, beatMs, beatTimes, hideNativeSplash, isLifted, launchKeys, liftLaunch, onLift, swing, type Keys } from "./launchCore";
+import {
+  FADE_MS, GROUND, SWAY_MIN_MS, beatTimes, coverScale, firstMs, hideNativeSplash, isUp, isUpAgain, launchOnto, liftLaunch,
+  openKeys, raiseLaunch, releaseLaunch, swayKeys, watchLaunch,
+} from "./launchCore";
 import { RIG } from "./launchRig";
 
-type Name = keyof typeof RIG.antennas;
 /* eslint-disable @typescript-eslint/no-require-imports */
-const ART = {
-  face: require("../../assets/launch/base.png"),
-  light: require("../../assets/launch/streaks.png"),
-  antennas: {
-    L: [require("../../assets/launch/antenna-L0.png"), require("../../assets/launch/antenna-L1.png"), require("../../assets/launch/antenna-L2.png")],
-    R: [require("../../assets/launch/antenna-R0.png"), require("../../assets/launch/antenna-R1.png"), require("../../assets/launch/antenna-R2.png")],
-  } as Record<Name, number[]>,
-};
+const ART = { glass: require("../../assets/launch/glass.png"), light: require("../../assets/launch/streaks.png"), frame: require("../../assets/launch/frame.png") };
 /* eslint-enable @typescript-eslint/no-require-imports */
 /** Every image the curtain draws: the native splash is lifted once they are all in. */
-const PARTS = 2 + Object.values(ART.antennas).flat().length;
+const PARTS = Object.keys(ART).length;
 
-/** Where the picture lands in a w x h view: scaled to cover it, centred, as iOS's native splash puts it. */
-type Place = { k: number; x: number; y: number };
-const cover = (w: number, h: number): Place => {
-  const k = Math.max(w / RIG.size.w, h / RIG.size.h);
-  return { k, x: (w - RIG.size.w * k) / 2, y: (h - RIG.size.h * k) / 2 };
-};
+/** Points on screen for each px of the splash's picture. */
+const K = RIG.points / RIG.size;
+type Size = { w: number; h: number };
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-const rect = (at: Place, b: Box) => ({ position: "absolute" as const, left: at.x + b.x * at.k, top: at.y + b.y * at.k, width: b.w * at.k, height: b.h * at.k });
-
-type Turn = Animated.AnimatedInterpolation<string> | "0deg";
-
-/** One antenna: three links, each a view the size of the antenna's box turning about its joint, the next inside it. */
-function Antenna({ at, name, turns, onPart }: { at: Place; name: Name; turns: readonly Turn[]; onPart?: () => void }) {
-  const a = RIG.antennas[name];
-  const link = (i: number): ReactNode => {
-    // about the joint: there from the view's middle, turn, and back
-    const dx = (a.joints[i]![0] - a.box.x - a.box.w / 2) * at.k, dy = (a.joints[i]![1] - a.box.y - a.box.h / 2) * at.k;
-    return (
-      <Animated.View style={[styles.fill, { transform: [{ translateX: dx }, { translateY: dy }, { rotate: turns[i]! }, { translateX: -dx }, { translateY: -dy }] }]}>
-        <Image source={ART.antennas[name][i]!} style={styles.fill} onLoad={onPart} />
-        {i < 2 ? link(i + 1) : null}
-      </Animated.View>
-    );
-  };
-  return <View style={rect(at, a.box)}>{link(0)}</View>;
-}
+/** Where a box of the picture lands in a view: the picture RIG.points wide in the view's middle, as iOS's native splash puts it. */
+const place = (v: Size, b: Box) => ({
+  position: "absolute" as const,
+  left: (v.w - RIG.points) / 2 + b.x * K, top: (v.h - RIG.points) / 2 + b.y * K, width: b.w * K, height: b.h * K,
+});
+/** The light where the splash has it: at the start of its sway. */
+const REST = RIG.sway.from * K;
+const sizeOf = (e: LayoutChangeEvent): Size => ({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
 
 /**
- * The picture in its parts: the face, the light inside the glass (moved by `light`, picture px on screen), and, unless
- * `antennas` is false (on black they cannot be seen), the antennas with their links' turns.
+ * The glasses, in their box: the glass's paint, the light over it moved `light` points across (the box cuts it off),
+ * and over both the black frame with the glass's shape cut out of it.
  */
-function Scene({ at, light, antennas, onPart }: {
-  at: Place;
-  light?: Animated.AnimatedInterpolation<number>;
-  antennas: false | Record<Name, readonly Turn[]>;
-  onPart?: () => void;
-}) {
-  const g = RIG.glass, l = RIG.streaks;
+function Glasses({ view, light, onPart }: { view: Size; light: Animated.AnimatedInterpolation<number> | number; onPart?: () => void }) {
+  const b = RIG.box, l = RIG.light;
   return (
-    <>
-      <Image source={ART.face} style={rect(at, { x: 0, y: 0, ...RIG.size })} onLoad={onPart} />
-      <View style={[rect(at, g), {
-        overflow: "hidden",
-        borderTopLeftRadius: g.rTop * at.k, borderTopRightRadius: g.rTop * at.k,
-        borderBottomLeftRadius: g.rBottom * at.k, borderBottomRightRadius: g.rBottom * at.k,
-      }]}>
-        <Animated.Image source={ART.light} onLoad={onPart}
-          style={[rect({ k: at.k, x: 0, y: 0 }, { x: l.x - g.x, y: l.y - g.y, w: l.w, h: l.h }), light ? { transform: [{ translateX: light }] } : null]} />
-      </View>
-      {antennas ? (Object.keys(RIG.antennas) as Name[]).map((n) => <Antenna key={n} at={at} name={n} turns={antennas[n]} onPart={onPart} />) : null}
-    </>
-  );
-}
-
-/** The launch's last frame, still: the visor on the head's black. */
-export function LaunchStill() {
-  const [at, setAt] = useState<Place | null>(null);
-  const laid = (e: LayoutChangeEvent) => setAt(cover(e.nativeEvent.layout.width, e.nativeEvent.layout.height));
-  return (
-    <View style={[styles.ground, { backgroundColor: FACE }]} pointerEvents="none" onLayout={laid}>
-      {at ? <Scene at={at} antennas={false} /> : null}
+    <View style={[place(view, b), styles.clip]}>
+      <Image source={ART.glass} style={styles.fill} fadeDuration={0} onLoad={onPart} />
+      <Animated.Image source={ART.light} fadeDuration={0} onLoad={onPart}
+        style={{ position: "absolute", left: (l.x - b.x) * K, top: (l.y - b.y) * K, width: l.w * K, height: l.h * K, transform: [{ translateX: light }] }} />
+      <Image source={ART.frame} style={styles.fill} fadeDuration={0} onLoad={onPart} />
     </View>
   );
 }
 
-const STILL: Record<Name, readonly Turn[]> = { L: ["0deg", "0deg", "0deg"], R: ["0deg", "0deg", "0deg"] };
+/**
+ * The glass's shape in one colour, to grow: a rounded rectangle (the rig's `glass`), made of two halves, each a plain
+ * view with ONE radius cut off square at the middle. A view whose corners differ is drawn by iOS as a picture, which
+ * blurs when it is made ten times bigger; a view with one radius is drawn as a shape, sharp at any size.
+ */
+function Pane({ color }: { color: string }) {
+  const h = RIG.glass.h * K, half = Math.round(h / 2), lap = 2;
+  const whole = { position: "absolute" as const, left: 0, right: 0, height: h, backgroundColor: color };
+  return (
+    <>
+      <View style={[styles.half, { top: 0, height: half + lap }]}><View style={[whole, { top: 0, borderRadius: RIG.glass.rTop * K }]} /></View>
+      <View style={[styles.half, { top: half, bottom: 0 }]}><View style={[whole, { top: -half, borderRadius: RIG.glass.rBottom * K }]} /></View>
+    </>
+  );
+}
+
+/**
+ * The boot view: the app waiting with nothing to show. It is the launch's own picture, standing still (the glasses on
+ * black), and it brings the curtain back up over itself, so the wait looks as the launch did and ends as it did: when
+ * this goes, the curtain opens onto `onto.current`, the ground of what the app shows next (launchCore groundOf). At a
+ * cold start the curtain is still up from the launch and neither call does anything: that lift is the splash gate's.
+ */
+export function LaunchWait({ onto }: { onto?: { readonly current: string | undefined } }) {
+  const [view, setView] = useState<Size | null>(null);
+  useEffect(() => {
+    raiseLaunch();
+    return () => releaseLaunch(onto?.current);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <View style={styles.ground} pointerEvents="none" onLayout={(e) => setView(sizeOf(e))}>
+      {view ? <Glasses view={view} light={REST} /> : null}
+    </View>
+  );
+}
 
 function Curtain() {
-  const [gone, setGone] = useState(isLifted);
-  const [at, setAt] = useState<Place | null>(null);
+  const [shown, setShown] = useState(isUp);
+  const [view, setView] = useState<Size | null>(null);
   const [still, setStill] = useState(false);
+  // What it is opening onto, from the moment it starts to go: a colour, or "fade" with none.
+  const [going, setGoing] = useState<string | null>(null);
   // The beats, from the server's knobs where it set them, held inside their bounds (launchCore beatTimes). The
-  // fallbacks are BEATS's (launchCore.test.ts holds them together); written out, so the knob manifest lists them. The
-  // swing is worked out once, here, for the move and the visor beat (the light settles while the visor is alone).
-  const { beats, keys } = useMemo(() => {
-    const b = beatTimes({ holdMs: num("app.splash.holdMs", 150), moveMs: num("app.splash.moveMs", 1100), visorMs: num("app.splash.visorMs", 450) });
-    return { beats: b, keys: launchKeys(b, swing(RIG.antennas, RIG.scale, b.moveMs + b.visorMs)) };
-  }, []);
+  // fallbacks are BEATS's (launchCore.test.ts holds them together); written out, so the knob manifest lists them.
+  const beats = useMemo(() => beatTimes({ holdMs: num("app.splash.holdMs", 150), moveMs: num("app.splash.moveMs", 1100), openMs: num("app.splash.openMs", 480) }), []);
   // When the app opens whatever the launch is doing.
   const capMs = num("app.splash.maxHoldMs", 7000);
-  const t = useRef(new Animated.Value(0)).current;
-  const fade = useRef(new Animated.Value(1)).current;
-  const started = useRef(false);
-  const parts = useRef(0);
-  // It lets go when both are true: the launch is over (or will not play) and the app has lifted it.
-  const over = useRef(false);
-  const up = useRef(false);
-  const letGo = useRef(() => {
-    if (!over.current || !up.current) return;
-    Animated.timing(fade, { toValue: 0, duration: FADE_MS, useNativeDriver: true }).start(() => setGone(true));
+  const sway = useRef(new Animated.Value(0)).current;   // one whole sway of the light, 0 to 1, over and over
+  const open = useRef(new Animated.Value(0)).current;   // the opening, 0 to 1
+  const fade = useRef(new Animated.Value(1)).current;   // the curtain itself
+  // The glasses: there at once where the native splash had them (iOS); fading in where it had none.
+  const enter = useRef(new Animated.Value(Platform.OS === "ios" ? 1 : 0)).current;
+  // One life of the curtain, from coming up to gone. A later one makes every timer and callback of this one stale.
+  const life = useRef({ id: 0, parts: 0, begun: false, ready: false, down: false, going: false, timers: [] as ReturnType<typeof setTimeout>[] }).current;
+  const loop = useRef<Animated.CompositeAnimation | null>(null);
+  const stillNow = useRef(false);
+
+  const later = (f: () => void, ms: number) => { const id = life.id; life.timers.push(setTimeout(() => { if (id === life.id) f(); }, ms)); };
+  const clear = () => { for (const t of life.timers) clearTimeout(t); life.timers = []; loop.current?.stop(); loop.current = null; };
+
+  // It goes once the launch has shown enough of itself and the app has lifted it.
+  const go = useRef(() => {
+    if (!life.ready || !life.down || life.going) return;
+    life.going = true;
+    setGoing((stillNow.current ? null : launchOnto()) ?? "fade");
   }).current;
 
   // Every part is on screen: the native splash can go, and the launch can play.
-  const start = useRef(() => {
-    if (started.current) return;
-    started.current = true;
+  const begin = useRef(() => {
+    if (life.begun) return;
+    life.begun = true;
+    const id = life.id, again = isUpAgain();
     requestAnimationFrame(() => {
       hideNativeSplash();
-      if (isLifted()) { over.current = true; letGo(); return; }
-      const ms = Math.min(beatMs(beats), capMs);
-      Animated.timing(t, { toValue: ms, duration: ms, easing: Easing.linear, useNativeDriver: true })
-        .start(() => { over.current = true; letGo(); });
+      if (id !== life.id) return;
+      Animated.timing(enter, { toValue: 1, duration: again ? 0 : 220, useNativeDriver: true }).start();
+      if (!stillNow.current && beats.moveMs >= SWAY_MIN_MS) {
+        later(() => {
+          loop.current = Animated.loop(Animated.timing(sway, { toValue: 1, duration: 2 * beats.moveMs, easing: Easing.linear, useNativeDriver: true }));
+          loop.current.start();
+        }, again ? 0 : beats.holdMs);
+      }
+      // A cold start shows the hold and the light's first pass before it opens; a later wait opens as soon as it may.
+      later(() => { life.ready = true; go(); }, again ? 0 : Math.min(firstMs(beats), capMs));
     });
   }).current;
-  const part = useRef(() => { parts.current += 1; if (parts.current >= PARTS) start(); }).current;
+  const part = useRef(() => { life.parts += 1; if (life.parts >= PARTS) begin(); }).current;
+
+  // Up: at the app's first render, and again for a later wait.
+  const rise = useRef(() => {
+    clear();
+    Object.assign(life, { id: life.id + 1, begun: false, ready: false, down: !isUp(), going: false });
+    fade.stopAnimation(); open.stopAnimation(); sway.stopAnimation();
+    fade.setValue(1); open.setValue(0); sway.setValue(0);
+    setGoing(null);
+    setShown(true);
+    // Parts that never say they loaded (or were in already, from the life before) still let the native splash go.
+    if (life.parts >= PARTS) begin(); else later(begin, 700);
+    // Nothing holds the launch forever: the app's own floor (the splash gate) lifts it, and so does this, should the
+    // app never get that far.
+    later(() => { life.ready = true; liftLaunch(); go(); }, capMs);
+  }).current;
 
   useEffect(() => {
-    if (gone) return;
-    AccessibilityInfo.isReduceMotionEnabled().then((on) => { if (on) setStill(true); }, () => {});
-    const late = setTimeout(start, 700);   // parts that never say they loaded still let the native splash go
-    // Nothing holds the launch forever: the app's own floor (SduiApp) lifts it, and so does this, should the app
-    // never get that far.
-    const cap = setTimeout(() => { over.current = true; liftLaunch(); }, capMs);
-    const off = onLift(() => { up.current = true; letGo(); });
-    return () => { clearTimeout(late); clearTimeout(cap); off(); };
+    AccessibilityInfo.isReduceMotionEnabled().then((on) => { if (on) { stillNow.current = true; setStill(true); } }, () => {});
+    if (isUp()) rise();
+    const off = watchLaunch(() => {
+      if (isUp()) { if (life.down || life.id === 0) rise(); return; }
+      life.down = true;
+      go();
+    });
+    return () => { off(); clear(); life.id += 1; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The keys on t, once the view's size says how big a picture px is.
-  const play = useMemo(() => {
-    if (!at) return null;
-    const on = (k: Keys) => t.interpolate<number>({ ...k, extrapolate: "clamp" });
-    const deg = (k: Keys) => t.interpolate<string>({ inputRange: k.inputRange, outputRange: k.outputRange.map((v) => `${v}deg`), extrapolate: "clamp" });
-    return {
-      cut: on(keys.cut),
-      light: on({ inputRange: keys.light.inputRange, outputRange: keys.light.outputRange.map((v) => v * at.k) }),
-      turns: { L: keys.turns.L!.map(deg), R: keys.turns.R!.map(deg) } satisfies Record<Name, readonly Turn[]>,
-    };
-  }, [at, keys, t]);
+  // Going: the opening, where there is a colour to open onto, and the fade; then nothing is drawn at all.
+  useEffect(() => {
+    if (!going) return;
+    const id = life.id, steps: Animated.CompositeAnimation[] = [];
+    if (going !== "fade" && beats.openMs > 0) steps.push(Animated.timing(open, { toValue: 1, duration: beats.openMs, easing: Easing.linear, useNativeDriver: true }));
+    steps.push(Animated.timing(fade, { toValue: 0, duration: FADE_MS, useNativeDriver: true }));
+    const gone = () => { if (id !== life.id) return; clear(); life.parts = 0; setShown(false); setGoing(null); };
+    Animated.sequence(steps).start(({ finished }) => { if (finished) gone(); });
+    later(gone, beats.openMs + FADE_MS + 600);   // should the animation never say it ended
+  }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (gone) return null;
+  // The keys, once the view's size says how far the glass must grow to cover it.
+  const play = useMemo(() => {
+    if (!view) return null;
+    const s = swayKeys(), o = openKeys(coverScale(view.w, view.h, { w: RIG.glass.w * K, h: RIG.glass.h * K, rBottom: RIG.glass.rBottom * K }));
+    return {
+      light: sway.interpolate<number>({ inputRange: s.inputRange, outputRange: s.outputRange.map((v) => (RIG.sway.from + RIG.sway.by * v) * K), extrapolate: "clamp" }),
+      on: open.interpolate<number>({ ...o.on, extrapolate: "clamp" }),
+      grow: open.interpolate<number>({ ...o.grow, extrapolate: "clamp" }),
+    };
+  }, [view, sway, open]);
+
+  if (!shown) return null;
   return (
-    <Animated.View style={[styles.ground, { opacity: fade }]} pointerEvents="none"
-      onLayout={(e) => setAt(cover(e.nativeEvent.layout.width, e.nativeEvent.layout.height))}>
-      {/* The head's black, under the head: when it comes on, the head is gone into it and the visor is left. */}
-      {play ? <Animated.View style={[styles.fill, { backgroundColor: FACE, opacity: play.cut }]} /> : null}
-      {at && play ? <Scene at={at} light={still ? undefined : play.light} antennas={still ? STILL : play.turns} onPart={part} /> : null}
+    <Animated.View style={[styles.ground, { opacity: fade }]} pointerEvents="none" onLayout={(e) => setView(sizeOf(e))}>
+      {view && play ? (
+        <>
+          <Animated.View style={[styles.fill, { opacity: enter }]}>
+            <Glasses view={view} light={still ? REST : play.light} onPart={part} />
+          </Animated.View>
+          {/* The opening: the app's colour in the glass's own shape, coming on and growing until it is the whole screen. */}
+          <Animated.View needsOffscreenAlphaCompositing style={[place(view, RIG.glass), { opacity: play.on, transform: [{ scale: play.grow }] }]}>
+            <Pane color={going && going !== "fade" ? going : GROUND} />
+          </Animated.View>
+        </>
+      ) : null}
     </Animated.View>
   );
 }
@@ -210,4 +248,6 @@ const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as c
 const styles = StyleSheet.create({
   fill,
   ground: { ...fill, backgroundColor: GROUND },
+  clip: { overflow: "hidden" },
+  half: { position: "absolute", left: 0, right: 0, overflow: "hidden" },
 });
