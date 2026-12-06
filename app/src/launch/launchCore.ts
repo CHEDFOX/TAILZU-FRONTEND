@@ -1,13 +1,16 @@
 /**
- * THE LAUNCH: the native splash, the bot's head in deep black with its red visor centred on white; then the white
- * turns to the head's own black, so the head is gone into it and only the visor is left; then the app is there.
+ * THE LAUNCH: the bot's face in deep black with its red visor, as big as the app icon has it, on white: its sides off
+ * both edges of the screen and the head going on down past the bottom; then the white turns to the head's own black, so
+ * the head is gone into it and only the visor is left; then the app is there.
  *
- * The native splash (app.config.ts, expo-splash-screen) is assets/launch/splash.png, made by
- * tools/media/brand/visor-icon/gen.mjs. LaunchCurtain draws that same picture in the same place, lifts the native
- * splash from under it, and turns the ground: a layer of FACE between the white and the art fades in, on the native
- * driver. The head is one flat FACE (the generator draws it so: no shading, no rim round the visor), so once the layer
- * is whole nothing of the head shows and the visor is all there is. The curtain lets go once the turn is over and the
- * app has a screen (SduiApp calls liftLaunch()), whichever is later, and fades into the app.
+ * The art is assets/launch/splash.png, a whole phone screen, made by tools/media/brand/visor-icon/gen.mjs. iOS's native
+ * splash (app.config.ts, expo-splash-screen) fills the screen with it; Android's can only be a small centred icon, so
+ * there the native splash is the white alone (assets/launch/blank.png) and the face comes in with the curtain.
+ * LaunchCurtain draws the art the way iOS does (scaled to cover, centred), on the same white, lifts the native splash
+ * from under it, and turns the ground: a layer of FACE between the white and the art fades in, on the native driver.
+ * The head is one flat FACE (the generator draws it so: no shading, no rim round the visor), so once the layer is whole
+ * nothing of the head shows and the visor is all there is. The curtain lets go once the turn is over and the app has a
+ * screen (SduiApp calls liftLaunch()), whichever is later, and fades into the app.
  *
  * How long each beat lasts is the server's to tune (app.splash.holdMs, turnMs, visorMs; turnTimes), inside bounds, so
  * no value can hold the app; app.splash.maxHoldMs still opens it whatever happens.
@@ -24,13 +27,10 @@ export const GROUND = "#FFFFFF";
 /** The head's black, which the ground turns to (visor-icon/gen.mjs FACE: every opaque pixel of the head is this). */
 export const FACE = "#000000";
 
-/** The splash art's size in points: app.config.ts imageWidth. The art is centred in the window on both. */
-export const SPLASH_PT = 136;
-
 /** How long the curtain takes to fade into the app, ms. */
 export const FADE_MS = 240;
 
-/** The turn, ms: the head on white as the splash had it (hold), the white turning black (turn), the visor alone (visor). */
+/** The turn, ms: the face on white as the splash had it (hold), the white turning black (turn), the visor alone (visor). */
 export const TURN = { holdMs: 350, turnMs: 650, visorMs: 450 } as const;
 export type TurnTimes = { holdMs: number; turnMs: number; visorMs: number };
 

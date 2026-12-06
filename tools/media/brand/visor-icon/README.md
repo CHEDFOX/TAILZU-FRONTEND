@@ -1,11 +1,15 @@
 # Visor icon
 
-The app icon and splash: the bot's head in deep black with its red visor.
+The app icon and splash: the bot's head in deep black with its red visor, the face bigger than the picture.
 
-- **Icon:** the head on a lighter black.
-- **Splash:** the head on white. The launch turns the white to the head's own black, so the head disappears into it and only the visor is left (`app/src/launch/LaunchCurtain.tsx`).
+- **Icon:** the face on a lighter black.
+- **Splash:** the same face, as big and as near the bottom, over a whole phone screen of white. The launch turns the white to the head's own black, so the head disappears into it and only the visor is left (`app/src/launch/LaunchCurtain.tsx`).
 
 The effect only works if the head is one flat `FACE` black. There is no shading on it, and no black rim around the visor. Any other shade would still show once the ground has turned black. `app/src/launch/launchCore.test.ts` reads the shipped splash and fails if any pixel is neither the head's black nor the visor's red.
+
+## The head
+
+`outline.d` is the head as traced. `gen.mjs` makes its top round: from the top of one ear over to the other, two quarter ellipses meeting at `DOME_TOP` (440 in the 2000 frame; the traced top was nearly flat at 533). The antennas are exactly as drawn, not turned, stretched or moved across. Each is lifted with the top of the head so its foot is sunk into it again. Every picture uses this one head.
 
 ## Files
 
@@ -14,16 +18,19 @@ The effect only works if the head is one flat `FACE` black. There is no shading 
 | `outline.d` | The head's outline (feelers and ears included), traced from the design, in a 2000 frame |
 | `gen.mjs` | Draws everything from `outline.d`. The visor is drawn in vector, measured from the design and made symmetric: a red gradient, a glow low in the middle, darker sides, two slanted streaks and a lit lip along the top |
 | `face.svg` | The master: the head and visor on transparent, 2000 frame |
-| `icon.svg` | 1024. The face bigger than the icon on `GROUND`: its sides, ears and chin run off the edges, and both antennas stay whole (`ICON`; the OS rounds the corners) |
-| `adaptive-fg.svg`, `adaptive-bg.svg` | Android's adaptive layers. The same face, as big as it can be with both antennas inside the circle most launchers cut the middle 72 dp to; the background is the plain ground |
-| `mono.svg` | Android 13+ themed icon: the head in white with the visor cut out, drawn smaller |
-| `splash.svg` | 544, which is 4x the splash's 136 pt. It stays inside the circle Android 12+ cuts the splash to |
+| `icon.svg` | 1024. The face bigger than the icon on `GROUND` (`ICON`). Its sides, ears and chin run off the edges. The right antenna reaches further out than the face is wide, so it runs off the right edge before its tip; the left antenna stays whole (`gen.mjs` stops with an error if it comes within 24 px of the icon's rounded edge). The OS rounds the corners |
+| `adaptive-fg.svg`, `adaptive-bg.svg` | Android's adaptive layers. The same face, as big as it can be with the left antenna inside the circle most launchers cut the middle 72 dp to; the right antenna runs off the circle. The background is the plain ground |
+| `mono.svg` | Android 13+ themed icon: the whole head in white with the visor cut out, drawn smaller |
+| `splash.svg` | 1290 x 2796, a whole phone screen, on transparent (`SPLASH`). The face as big across it as the icon has it, the visor's bottom `visorBottom` px over the bottom, the sides off both edges and the head going straight on down past the bottom. A 16:9 screen (the iPhone SE) loses a little of the top and bottom: there a sliver of the visor's bottom edge goes, and `gen.mjs` stops with an error if more than 40 px of it would, or any of the antennas |
+| `blank.svg` | 64, nothing: Android's native splash |
 
 Every layer is centred on the head's own middle (x = 1000.5), so the antennas never decide where the head sits.
 
-The right antenna reaches further out than the face is wide. So in the icon, where the face is wider than the icon, both antennas are moved in along the top of the head, closer together. Each keeps its exact shape and size, with its foot sunk into the head where it now stands. `gen.mjs` stops with an error if either antenna would come within 24 px of the icon's rounded edge.
+## The splash on each platform
 
-The themed icon and the splash keep the head as traced. They are sized by the smallest circle around the head with its centre on that middle line, so they stay inside the circles they are cut to.
+iOS's native splash fills the screen with `splash.png` (full-screen image, scaled to cover, centred). The launch curtain draws the same art the same way on the same white, so the join is one picture replacing itself.
+
+Android's splash, from API 31, is the system one: a colour and a small centred icon in a circle, with no full-screen picture. So there the native splash is the white alone (`blank.png`), and the face comes in with the curtain.
 
 ## Regenerating
 
@@ -37,5 +44,6 @@ The themed icon and the splash keep the head as traced. They are sized by the sm
 - `adaptive-icon-background.png`
 - `adaptive-icon-monochrome.png`
 - `launch/splash.png`
+- `launch/blank.png`
 
-`icon.png` and the background are then flattened to RGB, because the App Store refuses an icon with an alpha channel. If you change `GROUND`, change `adaptiveIcon.backgroundColor` in `app/app.config.ts` too (the launch test checks it). New icon art needs a new native build.
+`icon.png` and the background are then flattened to RGB, because the App Store refuses an icon with an alpha channel. If you change `GROUND`, change `adaptiveIcon.backgroundColor` in `app/app.config.ts` too (the launch test checks it). New icon or splash art needs a new native build.

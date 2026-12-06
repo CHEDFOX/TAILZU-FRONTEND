@@ -1,15 +1,16 @@
 /**
- * THE LAUNCH, DRAWN: the splash's picture (the head in deep black, its red visor, on white), then the white turns to
- * the head's own black, so the head goes into it and only the visor is left, and the app is there (launchCore.ts has
- * the numbers).
+ * THE LAUNCH, DRAWN: the splash's picture (the face in deep black with its red visor, as big as the app icon has it, on
+ * white: its sides off the screen's edges, the head going on down past the bottom), then the white turns to the head's
+ * own black, so the head goes into it and only the visor is left, and the app is there (launchCore.ts has the numbers).
  *
- * LaunchCurtain sits over the whole app from its first render. It draws the native splash's own frame (the same art,
- * size, place and ground), and once that is on screen it lifts the native splash from under it, so the join is one
- * picture replacing itself. Then the ground turns: a layer of FACE between the white and the art fades in. It is all
- * one value on the native driver, so a busy JavaScript thread during start-up cannot stutter it. The curtain lets go
- * once the turn is over and the app has lifted the launch (liftLaunch, from SduiApp when there is a screen), whichever
- * comes later, and fades into the app. The turn has no movement, only a colour changing, so it plays with Reduce
- * Motion on too (a dissolve is what Reduce Motion asks for in place of motion).
+ * LaunchCurtain sits over the whole app from its first render. It draws the splash art over the whole screen the way
+ * iOS's native splash does (scaled to cover, centred) on the same white, and once that is on screen it lifts the native
+ * splash from under it, so on iOS the join is one picture replacing itself (Android's native splash is the white alone:
+ * there the face comes in with this). Then the ground turns: a layer of FACE between the white and the art fades in. It
+ * is all one value on the native driver, so a busy JavaScript thread during start-up cannot stutter it. The curtain
+ * lets go once the turn is over and the app has lifted the launch (liftLaunch, from SduiApp when there is a screen),
+ * whichever comes later, and fades into the app. The turn has no movement, only a colour changing, so it plays with
+ * Reduce Motion on too (a dissolve is what Reduce Motion asks for in place of motion).
  *
  * The curtain draws behind a boundary of its own (the default export, at the end), because it sits outside the app's:
  * whatever goes wrong in it costs the launch and nothing else.
@@ -20,7 +21,7 @@
 import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, View } from "react-native";
 import { num } from "../sdui/knobs";
-import { FACE, FADE_MS, GROUND, SPLASH_PT, hideNativeSplash, isLifted, liftLaunch, onLift, turnKeys, turnMs, turnTimes } from "./launchCore";
+import { FACE, FADE_MS, GROUND, hideNativeSplash, isLifted, liftLaunch, onLift, turnKeys, turnMs, turnTimes } from "./launchCore";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const SPLASH = require("../../assets/launch/splash.png");
@@ -29,7 +30,7 @@ const SPLASH = require("../../assets/launch/splash.png");
 export function LaunchStill() {
   return (
     <View style={[styles.ground, { backgroundColor: FACE }]} pointerEvents="none">
-      <Image source={SPLASH} style={styles.art} />
+      <Image source={SPLASH} style={styles.fill} resizeMode="cover" />
     </View>
   );
 }
@@ -83,7 +84,7 @@ function Curtain() {
     <Animated.View style={[styles.ground, { opacity: fade }]} pointerEvents="none">
       {/* The head's black, under the head: as it comes in, the head goes into it and the visor is left. */}
       <Animated.View style={[styles.fill, { backgroundColor: FACE, opacity: t.interpolate({ ...keys, extrapolate: "clamp" }) }]} />
-      <Image source={SPLASH} style={styles.art} onLoad={start} />
+      <Image source={SPLASH} style={styles.fill} resizeMode="cover" onLoad={start} />
     </Animated.View>
   );
 }
@@ -117,6 +118,5 @@ export default class LaunchCurtain extends Component<Record<string, never>, { fa
 const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 const styles = StyleSheet.create({
   fill,
-  ground: { ...fill, backgroundColor: GROUND, alignItems: "center", justifyContent: "center" },
-  art: { width: SPLASH_PT, height: SPLASH_PT },
+  ground: { ...fill, backgroundColor: GROUND },
 });

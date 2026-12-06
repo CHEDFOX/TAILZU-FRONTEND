@@ -3,12 +3,16 @@
 ## 6 Dec: THE VISOR ICON, AND A LAUNCH THAT LEAVES ONLY THE VISOR
 
 The app icon is the bot's head in deep black (#000, flat, no rim round the visor) with its red visor, on a lighter black
-(#1F1F1F; adaptiveIcon.backgroundColor follows). The face is bigger than the icon (sides, ears and chin off the edges);
-the antennas, which reach wider than the face, are moved in closer together, each exactly as drawn (gen.mjs ICON). The splash is the same head on white. The launch is now: the head on
-white (holdMs 350), the white turning to the head's black (turnMs 650, a FACE layer under the art fading in on the native
-driver), the visor alone (visorMs 450), then the fade into the app; the three are knobs (app.splash.*), held to 0..1500.
-LaunchStill (the boot view) is that last frame. Everything is drawn by tools/media/brand/visor-icon/gen.mjs (README there);
-launchCore.test.ts reads the shipped splash and fails on any pixel that is neither the head's black nor the visor's red.
+(#1F1F1F; adaptiveIcon.backgroundColor follows). The top of the head is round (gen.mjs DOME_TOP; the traced one was
+nearly flat), the antennas exactly as drawn, lifted onto it. The face is bigger than the icon: sides, ears and chin off
+the edges, the right antenna off the right edge before its tip, the left one whole (gen.mjs ICON).
+The splash is that same face, as big and near the bottom, over a whole phone screen of white (assets/launch/splash.png,
+1290 x 2796): iOS's native splash fills the screen with it (full-screen image, scaled to cover); Android's system splash
+can only be a small icon, so it is the white alone (assets/launch/blank.png) and the face comes in with the curtain.
+LaunchCurtain draws the art the same way, then the white goes to the head's black, leaving the visor; the beats are
+knobs (app.splash.*), held to 0..1500. LaunchStill (the boot view) is that last frame. Everything is drawn by
+tools/media/brand/visor-icon/gen.mjs (README there); launchCore.test.ts reads the shipped splash and fails on any pixel
+that is neither the head's black nor the visor's red.
 The old server-driven motion (launchMotion.ts, launchStarter.ts, feelerArt.ts, the motion in launchCore.ts and its eight
 art layers) is gone from the app; the server still sends "app.launch" for older builds (TAILZU-BACKEND docs/launch.md).
 **Needs a new native build** (icon and splash are native assets).

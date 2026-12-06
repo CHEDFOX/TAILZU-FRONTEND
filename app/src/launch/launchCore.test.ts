@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
 import zlib from "node:zlib";
-import { BEAT_MAX_MS, FACE, GROUND, SPLASH_PT, TURN, isLifted, liftLaunch, onLift, turnKeys, turnMs, turnTimes } from "./launchCore.ts";
+import { BEAT_MAX_MS, FACE, GROUND, TURN, isLifted, liftLaunch, onLift, turnKeys, turnMs, turnTimes } from "./launchCore.ts";
 
 const read = (p: string) => fs.readFileSync(new URL(p, import.meta.url));
 const config = () => read("../../app.config.ts").toString();
@@ -37,23 +37,44 @@ function rgba(png: Buffer): { w: number; h: number; px: Uint8Array } {
   return { w, h, px };
 }
 
-test("the native splash is the curtain's first frame: same art, size and ground, light and dark", () => {
+test("the native splash is the curtain's first frame: the same art filling the screen the same way, on the same white", () => {
   const c = config();
   const block = c.slice(c.indexOf('"expo-splash-screen",'), c.indexOf("],", c.indexOf('"expo-splash-screen",')));
-  assert.match(block, new RegExp(`imageWidth: ${SPLASH_PT},`));
-  assert.equal(block.match(/backgroundColor: "([^"]+)"/g)?.length, 2);
-  for (const bg of block.match(/backgroundColor: "([^"]+)"/g)!) assert.equal(bg, `backgroundColor: "${GROUND}"`);
-  for (const img of block.match(/image: "([^"]+)"/g)!) assert.equal(img, 'image: "./assets/launch/splash.png"');
-  assert.match(curtain(), /require\("\.\.\/\.\.\/assets\/launch\/splash\.png"\)/);
+  const grounds = block.match(/backgroundColor: "([^"]+)"/g)!;
+  assert.equal(grounds.length, 2, "light and dark");
+  for (const bg of grounds) assert.equal(bg, `backgroundColor: "${GROUND}"`);
+  // iOS: the art over the whole screen, scaled to cover. Android's can be a small centred icon at most: the white alone.
+  assert.match(block, /ios: \{ image: "\.\/assets\/launch\/splash\.png", enableFullScreenImage_legacy: true, resizeMode: "cover" \}/);
+  assert.match(block, /android: \{ image: "\.\/assets\/launch\/blank\.png"/);
+  assert.equal(block.match(/image: "/g)?.length, 2, "no other image: one at the top would reach both platforms");
+  const { px } = rgba(read("../../assets/launch/blank.png"));
+  assert.ok(px.every((v, i) => i % 4 !== 3 || v === 0), "Android's splash icon is nothing at all");
+  // The curtain (and the boot view) draw it as iOS does: over the whole screen, scaled to cover, centred (both defaults).
+  const src = curtain();
+  assert.match(src, /require\("\.\.\/\.\.\/assets\/launch\/splash\.png"\)/);
+  assert.equal(src.match(/<Image source=\{SPLASH\} style=\{styles\.fill\} resizeMode="cover"/g)?.length, 2);
 });
 
-test("the splash art is one square, 4x the splash's points, inside the circle Android 12 and later cut it to", () => {
+test("the splash art: a whole phone screen, the face as big across it as the icon has it, off both sides and the bottom", () => {
+  const size = generator().match(/export const SPLASH = \{ w: (\d+), h: (\d+),/);
+  assert.ok(size, "the generator's SPLASH");
   const { w, h, px } = rgba(read("../../assets/launch/splash.png"));
-  assert.deepEqual([w, h], [SPLASH_PT * 4, SPLASH_PT * 4]);
-  const c = (w - 1) / 2;
-  let far = 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3]! > 0) far = Math.max(far, Math.hypot(x - c, y - c));
-  assert.ok(far <= w / 2, `the art reaches ${far.toFixed(1)} px from the middle; the circle is ${w / 2}`);
+  assert.deepEqual([w, h], [+size[1]!, +size[2]!]);
+  const alpha = (x: number, y: number) => px[(y * w + x) * 4 + 3]!;
+  for (let x = 0; x < w; x++) {
+    assert.equal(alpha(x, 0), 0, "the top is the ground");
+    assert.equal(alpha(x, h - 1), 255, "the head goes on down past the bottom, right across");
+  }
+  // The visor (its red) is near the bottom, as the icon has it. The shortest iPhone (16:9, the SE), which the art covers
+  // by losing a little of its top and bottom, loses no more than a sliver of its bottom edge.
+  let top = h, bottom = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x += 4) {
+    const i = (y * w + x) * 4;
+    if (px[i + 3] === 255 && px[i]! > px[i + 1]! + 8) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+  }
+  for (const x of [0, w - 1]) assert.equal(alpha(x, Math.round((top + bottom) / 2)), 255, "the face runs off both sides");
+  assert.ok(bottom < h / 2 + w * 8 / 9 + 40, `the visor is ${top}..${bottom}: a 16:9 screen cuts too much of it`);
+  assert.ok((top + bottom) / 2 > h * 0.7, `the visor is ${top}..${bottom}: near the bottom`);
 });
 
 test("the head is one flat black, the very black the ground turns to: once it has turned, only the visor shows", () => {
@@ -66,6 +87,7 @@ test("the head is one flat black, the very black the ground turns to: once it ha
     if (a < 255) { if (a > 0 && r > g + 8) stray++; continue; }   // the head's soft edge melts into black too; the visor has none
     if (r === 0 && g === 0 && b === 0) head++;
     else if (r > g && r >= b) visor++;   // the red, down to where its edge melts into the black (1, 0, 1)
+    else if (Math.max(r, g, b) <= 2) continue;   // the glass's light melting into the black at its edge (1, 1, 1)
     else stray++;
   }
   assert.equal(stray, 0, "every pixel of the splash is the head's black or the visor's red, and the visor sits inside the head");

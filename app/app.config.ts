@@ -815,8 +815,9 @@ const config: ExpoConfig = {
     // The icon is the bot's head in deep black with its red visor, on a lighter
     // black (tools/media/brand/visor-icon: gen.mjs draws every layer and writes
     // these files). The face is bigger than the icon, its sides, ears and chin
-    // off the edges, both antennas whole. adaptive-icon.png is that face alone
-    // on transparent, as big as Android's circle lets the antennas be whole;
+    // off the edges, and the right antenna off the right edge before its tip;
+    // the left antenna whole. adaptive-icon.png is that face alone on
+    // transparent, as big as Android's circle lets the left antenna be whole;
     // adaptive-icon-background.png is the lighter black, so the launcher's
     // parallax and press animations never show a seam. icon.png is the whole
     // icon, opaque (RGB: the App Store refuses an alpha channel), for iOS and
@@ -910,33 +911,34 @@ const config: ExpoConfig = {
     //    module (perms2/SPEC.md 8.5). No npm package: @expo/app-integrity has no
     //    DeviceCheck, no config plugin, and pins an older Play Integrity.
     "expo-video",
-    // Splash / launch screen: the app icon's head, deep black with its red
-    // visor, dead centre on white. ONE asset, both platforms.
+    // Splash / launch screen: the app icon's face, as big as the icon has it,
+    // on white: deep black with its red visor, its sides off both edges of the
+    // screen and the head going on down past the bottom. The art is a whole
+    // phone screen (assets/launch/splash.png: tools/media/brand/visor-icon/
+    // gen.mjs), transparent where the white shows.
     //
-    // From API 31 Android's splash is the SYSTEM one: a colour and a centred
-    // icon, masked to a circle 192 dp across. There is no full-bleed option, so
-    // the art is a square 136 pt wide whose drawing stays inside its own
-    // inscribed circle: it reads whole inside Android's mask, and iOS shows the
-    // same picture at the same size.
+    // iOS fills the screen with it (the full-screen image, scaled to cover,
+    // centred). Android's splash, from API 31, is the SYSTEM one: a colour and a
+    // small centred icon in a circle, with no full-screen picture at all, so
+    // there it is the white alone (assets/launch/blank.png, a transparent icon)
+    // and the face comes in with the launch curtain.
     //
     // THE LAUNCH ANIMATION STARTS FROM THIS FRAME. src/launch/LaunchCurtain draws
-    // the same art (assets/launch/splash.png: tools/media/brand/visor-icon/
-    // gen.mjs) at the same size on the same ground, lifts this splash from under
-    // it, and the white turns to the head's own black: the head goes into it and
-    // only the visor is left; then the app.
-    // imageWidth and backgroundColor here are SPLASH_PT and GROUND in
-    // src/launch/launchCore.ts (launchCore.test.ts holds them together): change
-    // one, change both — and a change here needs a new native build.
+    // the same art the same way (scaled to cover, centred) on the same white,
+    // lifts this splash from under it, and the white turns to the head's own
+    // black: the head goes into it and only the visor is left; then the app.
+    // backgroundColor here is GROUND in src/launch/launchCore.ts
+    // (launchCore.test.ts holds them together): change one, change both, and a
+    // change here needs a new native build.
     //
     // Dark mode gets the same: the white is the app's ground, not a theme.
     [
       "expo-splash-screen",
       {
         backgroundColor: "#FFFFFF",
-        image: "./assets/launch/splash.png",
-        imageWidth: 136,
-        resizeMode: "contain",
-        dark: { backgroundColor: "#FFFFFF", image: "./assets/launch/splash.png" },
+        dark: { backgroundColor: "#FFFFFF" },
+        ios: { image: "./assets/launch/splash.png", enableFullScreenImage_legacy: true, resizeMode: "cover" },
+        android: { image: "./assets/launch/blank.png", imageWidth: 64 },
       },
     ],
     // expo-sharing ships an app.plugin.js in SDK 56.0.15+; expo install --fix
