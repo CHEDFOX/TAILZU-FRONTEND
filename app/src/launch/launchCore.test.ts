@@ -1,8 +1,7 @@
 // node --test --experimental-strip-types src/launch/launchCore.test.ts
 //
-// The launch: the native splash and the curtain that takes over from it must be one picture (the curtain's three parts,
-// at rest on the black, are the splash on the black, pixel for pixel, the same size in the same place); the light's sway must loop without a
-// step; the opening must start as the glass and end over the whole screen; and nothing in it may hold the app.
+// The launch: the native splash is plain black on both platforms, so the curtain starts from black and draws whatever
+// the server's launch says; the build's copy plays as designed; and nothing in it may hold the app.
 
 import test from "node:test";
 import assert from "node:assert";
@@ -49,23 +48,20 @@ function rgba(png: Buffer): { w: number; h: number; px: Uint8Array } {
   return { w, h, px };
 }
 
-test("the native splash is the curtain's first frame: the glasses in the middle, the same width, on the same black", () => {
+test("the native splash is plain black on both platforms: the launch starts from black and is the server's", () => {
   assert.equal(GROUND, "#000000");
   const c = config();
   const block = c.slice(c.indexOf('"expo-splash-screen",'), c.indexOf("],", c.indexOf('"expo-splash-screen",')));
   const grounds = block.match(/backgroundColor: "([^"]+)"/g)!;
   assert.equal(grounds.length, 2, "light and dark");
   for (const bg of grounds) assert.equal(bg, `backgroundColor: "${GROUND}"`);
-  // iOS: the picture RIG.points wide in the middle of the screen. Not the full-screen image, which is scaled to
-  // cover: the glasses would be a different size on every phone, and the curtain could not match them.
-  assert.match(block, new RegExp(`ios: \\{ image: "\\./assets/launch/splash\\.png", imageWidth: ${RIG.points} \\}`));
-  assert.doesNotMatch(block, /enableFullScreenImage_legacy|resizeMode/);
-  // Android's can be a small icon in a circle at most: the black alone.
+  assert.match(block, /ios: \{ image: "\.\/assets\/launch\/blank\.png"/);
   assert.match(block, /android: \{ image: "\.\/assets\/launch\/blank\.png"/);
+  assert.doesNotMatch(block, /enableFullScreenImage_legacy|resizeMode|splash\.png/);
   assert.equal(block.match(/image: "/g)?.length, 2, "no other image: one at the top would reach both platforms");
   const { px } = rgba(read("../../assets/launch/blank.png"));
-  assert.ok(px.every((v, i) => i % 4 !== 3 || v === 0), "Android's splash icon is nothing at all");
-  // The curtain (and the boot view) put the picture the same way: RIG.points wide, in the middle.
+  assert.ok(px.every((v, i) => i % 4 !== 3 || v === 0), "the splash icon is nothing at all");
+  // The curtain (and the boot view) put the picture RIG.points wide, in the middle.
   const src = curtain();
   assert.match(src, /placeIn\(view, rig, b\)/);
   for (const v of [{ w: 375, h: 812 }, { w: 430, h: 932 }, { w: 1024, h: 1366 }]) {
@@ -74,34 +70,10 @@ test("the native splash is the curtain's first frame: the glasses in the middle,
   }
 });
 
-test("the splash art: a square, nothing in it but the glass and the black round its corners, across its middle", () => {
+test("the rig is the generator's", () => {
   const size = generator().match(/export const SPLASH = \{ size: (\d+), points: (\d+), glass: (\d+), from: (-?\d+), by: (\d+) \}/);
   assert.ok(size, "the generator's SPLASH");
-  assert.deepEqual([RIG.size, RIG.points, RIG.sway.from, RIG.sway.by], [+size[1]!, +size[2]!, +size[4]!, +size[5]!], "the rig is the splash's");
-  const { w, h, px } = rgba(read("../../assets/launch/splash.png"));
-  assert.deepEqual([w, h], [RIG.size, RIG.size]);
-  // Every pixel is nothing (the ground shows), or inside the box: there the visor's red, the light on it too, or the
-  // ground's own black, which is the frame round the glass's corners.
-  let x0 = w, x1 = 0, y0 = h, y1 = 0, red = 0, black = 0, other = 0, outside = 0;
-  const b = RIG.box;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = (y * w + x) * 4;
-    if (px[i + 3] === 0) continue;
-    if (x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) { outside++; continue; }
-    if (px[i]! > px[i + 1]! + 8 && px[i]! > px[i + 2]! + 8) {
-      red++;
-      if (px[i]! > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    } else if (Math.max(px[i]!, px[i + 1]!, px[i + 2]!) <= 12) black++;
-    else other++;
-  }
-  assert.equal(outside, 0, "nothing outside the glass's box");
-  assert.ok(px[(b.y * w + b.x) * 4 + 3] === 255 && px[(b.y * w + b.x) * 4] === 0, "the box's corner is the ground's black: the same black, so it is not seen");
-  const g = RIG.glass;
-  for (const [got, want] of [[x0, g.x], [x1 + 1, g.x + g.w], [y0, g.y], [y1 + 1, g.y + g.h]]) assert.ok(Math.abs(got! - want!) <= 2.5, `the glass is where the rig says: ${got} for ${want}`);
-  assert.ok(Math.abs((x0 + x1 + 1) / 2 - w / 2) <= 1 && Math.abs((y0 + y1 + 1) / 2 - h / 2) <= 1.5, "in the middle: it lands in the middle of the screen");
-  assert.ok(Math.abs(g.w * RIG.points / RIG.size - +size[3]!) < 0.5, `the glass is ${size[3]} points across`);
-  // (a few pixels of the soft edge, where the lit lip melts into the black, are neither quite)
-  assert.ok(red > 300000 && black > 20000 && other < 40, `the visor's red and the ground's black, nothing else (${red} red, ${black} black, ${other} other)`);
+  assert.deepEqual([RIG.size, RIG.points, RIG.sway.from, RIG.sway.by], [+size[1]!, +size[2]!, +size[4]!, +size[5]!]);
 });
 
 test("the icon: a deep black head, matt, on a lighter black, opaque for the stores; Android's ground is that black too", () => {
@@ -151,11 +123,11 @@ test("the motion is the server's: the build carries the server's file, byte for 
   assert.deepEqual(LAUNCH_STARTER, file, "launchStarter.ts is shared/launch/glasses.json: copy it after changing the server's");
 });
 
-test("the build's copy plays the launch as designed: the light swaying from where the splash has it, the glasses dissolving", () => {
+test("the build's copy plays the launch as designed: the light swaying from where the art has it, the glasses dissolving", () => {
   const m = compileMotion(LAUNCH_STARTER);
   assert.equal(starter.format, LAUNCH_FORMAT);
   // The wait: at its start, the picture the native splash shows (the light RIG.sway.from px off, size 1, all there).
-  assert.equal(keyAt(m.wait.light, 0), RIG.sway!.from, "the light starts where splash.png has it");
+  assert.equal(keyAt(m.wait.light, 0), RIG.sway!.from, "the light starts where the art has it");
   assert.equal(keyAt(m.wait.scale, 0), 1);
   assert.equal(keyAt(m.wait.shown, 0), 1);
   // A loop with no step in it: every field ends where it starts.
@@ -224,7 +196,7 @@ test("the app holds no motion of its own: the curtain plays what the launch says
   assert.match(src, /art = artNow\(look\)/, "the server's art only when every image is on the phone");
   assert.match(src, /onError=\{onFail\}/, "an image that will not draw puts the build's back");
   assert.match(src, /void fetchArt\(lookOf\(\)\)/, "the next launch's art is fetched after this one");
-  assert.match(src, /Platform\.OS === "ios" && !drawn\.art \? 1 : 0/, "the server's art fades in: the native splash cannot have it");
+  assert.match(src, /const enter = useRef\(new Animated\.Value\(0\)\)\.current;/, "the picture fades in from black: the native splash has nothing on it");
   assert.match(src, /if \(now\.current\.look\.off\) \{ hideNativeSplash\(\);/, "off: the native splash goes when the app is ready, nothing more");
   const art = read("./launchArt.ts").toString();
   assert.match(art, /isPng\(await got\.bytes\(\)\)/, "only a PNG is kept");
@@ -272,7 +244,7 @@ test("the parts fit the picture: the glass's paint and its frame one box, the li
   assert.ok(g.rBottom <= g.h / 2 && g.rTop < g.rBottom, "the shape it opens through: its corners fit it");
   assert.ok(l.y <= b.y && l.y + l.h >= b.y + b.h, "the light covers the box from its top to its bottom");
   for (const f of ["glass.png", "streaks.png", "frame.png"]) assert.ok(curtain().includes(`require("../../assets/launch/${f}")`), `the curtain draws ${f}`);
-  assert.deepEqual(fs.readdirSync(new URL("../../assets/launch/", import.meta.url)).sort(), ["blank.png", "frame.png", "glass.png", "splash.png", "streaks.png"], "and nothing else ships");
+  assert.deepEqual(fs.readdirSync(new URL("../../assets/launch/", import.meta.url)).sort(), ["blank.png", "frame.png", "glass.png", "streaks.png"], "and nothing else ships");
   // The frame is the ground's black and nothing else: it is what is outside the glass.
   const frame = rgba(read("../../assets/launch/frame.png"));
   let solid = 0;
@@ -281,36 +253,6 @@ test("the parts fit the picture: the glass's paint and its frame one box, the li
     if (frame.px[i + 3] === 255) solid++;
   }
   assert.ok(solid > 20000 && solid < frame.w * frame.h * 0.2, `the corners, and the glass cut out (${solid} px solid)`);
-});
-
-test("the curtain's parts, at rest on the black, are the native splash on the black: paint, light, frame", () => {
-  const want = rgba(read("../../assets/launch/splash.png")), W = want.w, H = want.h;
-  const o = new Float64Array(W * H * 3);   // the ground: black
-  // source over, at a whole-px offset, inside `clip`
-  const over = (p: string, bx: number, by: number, clip: { x: number; y: number; w: number; h: number }) => {
-    const src = rgba(read(`../../assets/launch/${p}`));
-    for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
-      const X = bx + x, Y = by + y, s = (y * src.w + x) * 4, a = src.px[s + 3]! / 255;
-      if (!a || X < clip.x || X >= clip.x + clip.w || Y < clip.y || Y >= clip.y + clip.h) continue;
-      for (let c = 0; c < 3; c++) o[(Y * W + X) * 3 + c] = src.px[s + c]! * a + o[(Y * W + X) * 3 + c]! * (1 - a);
-    }
-  };
-  assert.ok(Number.isInteger(RIG.sway.from), "the light starts a whole number of px off: the two pictures can be the same");
-  const b = RIG.box;
-  over("glass.png", b.x, b.y, b);
-  over("streaks.png", RIG.light.x + RIG.sway.from, RIG.light.y, b);
-  over("frame.png", b.x, b.y, b);
-  let off = 0, worst = 0;
-  for (let i = 0; i < W * H; i++) {
-    const a = want.px[i * 4 + 3]! / 255;
-    const d = Math.max(...[0, 1, 2].map((c) => Math.abs(o[i * 3 + c]! - want.px[i * 4 + c]! * a)));
-    worst = Math.max(worst, d);
-    if (d > 8) off++;
-  }
-  // The same three layers, so the same picture, but for the soft edge of the glass's round corners: the picture and
-  // the frame are two renderings of one curve, and they land up to a sixth of a pixel apart (of a picture four pixels
-  // to the point). A few hundred edge pixels of 1.4 million, none by more than a tenth of the way to white.
-  assert.ok(off < 500 && worst < 40, `${off} pixels differ (worst by ${worst.toFixed(1)})`);
 });
 
 test("the curtain: on the native driver, the wait in a loop, the opening on top of it, Reduce Motion still", () => {

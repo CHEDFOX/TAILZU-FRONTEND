@@ -1,5 +1,13 @@
 # Being built right now (read before you start)
 
+## 7 Dec (later): THE NATIVE SPLASH IS PLAIN BLACK
+
+app.config.ts: iOS and Android both blank.png on #000000. No picture of the glasses ships in the binary
+(assets/launch/splash.png is gone), so the launch is free to be anything the server says: the curtain lifts the
+native splash (black on black) and fades its picture in from black (enterMs) on both platforms. Being previewed next
+(scratchpad only, nothing built): the glass coming close out of the dark with only a faint edge of the head, then
+springing up to Home's mark, white, the app. Home's mark as a 3D head is not decided.
+
 ## 7 Dec: THE LAUNCH'S MOTION IS THE SERVER'S; THE GLASSES SMALLER (8.9.3)
 
 The app no longer holds any motion of its own. app.splash.look (TAILZU-BACKEND shared/launch/glasses.json, format 2)

@@ -2,11 +2,11 @@
  * THE LAUNCH, DRAWN AND PLAYED: the glasses (the bot's red visor alone) on black, moving as the server's launch says
  * while the app gets ready, then opening as it says (launchCore.ts has the format; the motion is the server's).
  *
- * LaunchCurtain sits over the whole app from its first render. It draws the splash's glasses in three parts, one over
- * the other (the glass's paint, its light, and a black frame with the glass's shape cut out of it, which is what gives
- * the glass its shape), the size and in the place iOS's native splash has the whole picture (rig.points wide, in the
- * middle of the screen) on the same black, and once every part is in it lifts the native splash from under it, so on
- * iOS the join is one picture replacing itself. Android's native splash is the black alone: there the glasses fade in.
+ * LaunchCurtain sits over the whole app from its first render. The native splash under it is plain black on both
+ * platforms (app.config.ts), so the curtain starts from black: once every part is in it lifts the native splash from
+ * under it (black over black, nothing seen) and fades its picture in (`enterMs`). It draws the glasses in three parts,
+ * one over the other (the glass's paint, its light, and a black frame with the glass's shape cut out of it, which is
+ * what gives the glass its shape), rig.points wide in the middle of the screen.
  *
  * The wait is a loop on the native driver (a busy JavaScript thread at start-up cannot stutter it): one linear run of
  * the phase, the fields read through their keys. It opens once `first` ms have passed and the app has lifted it
@@ -18,7 +18,7 @@
  * whatever goes wrong in it costs the launch and nothing else.
  */
 import { Component, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, Image, Platform, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { num, obj } from "../sdui/knobs";
 import {
   GROUND, hideNativeSplash, isUp, isUpAgain, liftLaunch, placeIn, raiseLaunch, readLook, releaseLaunch, watchLaunch,
@@ -125,8 +125,8 @@ function Curtain() {
   const capMs = num("app.splash.maxHoldMs", 7000);
   const wait = useRef(new Animated.Value(0)).current;   // the wait's loop, 0 to 1, over and over
   const open = useRef(new Animated.Value(0)).current;   // the opening, 0 to 1
-  // The glasses: there at once where the native splash had them (iOS, the build's art); fading in where it had none.
-  const enter = useRef(new Animated.Value(Platform.OS === "ios" && !drawn.art ? 1 : 0)).current;
+  // The picture fades in from black: the native splash is the black alone, on both platforms.
+  const enter = useRef(new Animated.Value(0)).current;
   // One life of the curtain, from coming up to gone. A later one makes every timer and callback of this one stale.
   const life = useRef({ id: 0, parts: 0, begun: false, ready: false, down: false, going: false, timers: [] as ReturnType<typeof setTimeout>[] }).current;
   const loop = useRef<Animated.CompositeAnimation | null>(null);

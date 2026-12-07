@@ -17,11 +17,11 @@
  * Each field is sampled into keys once, when the launch is compiled, and played on the native driver: a busy
  * JavaScript thread at start-up cannot stutter it.
  *
- * The art is the native splash's own (tools/media/brand/visor-icon/gen.mjs: assets/launch/glass.png, streaks.png,
+ * The art is the build's own (tools/media/brand/visor-icon/gen.mjs: assets/launch/glass.png, streaks.png,
  * frame.png, launchRig.ts), unless the launch names three PNGs of the server's (art, with their rig); the app keeps
- * those on the phone (launchArt.ts) and draws them from the launch after the one that fetched them. iOS's native splash
- * (app.config.ts, expo-splash-screen) is the binary's and the only part the server cannot change; Android's is the black
- * alone. `enterMs` is the glasses fading in where the native splash did not already have them; `off` is no launch.
+ * those on the phone (launchArt.ts) and draws them from the launch after the one that fetched them. The native splash
+ * (app.config.ts, expo-splash-screen) is the binary's, so it is plain black on both platforms and commits the launch to
+ * nothing: `enterMs` is the picture fading in from that black; `off` is no launch.
  *
  * Nothing here imports React Native, so it is tested on its own (launchCore.test.ts).
  */
@@ -171,7 +171,7 @@ export function readLook(kept: unknown, starter: unknown, build: Rig): Look {
   };
 }
 
-/** Where a picture's box lands in a view: the picture `rig.points` wide in the view's middle, as iOS's native splash puts it. */
+/** Where a picture's box lands in a view: the picture `rig.points` wide in the view's middle. */
 export function placeIn(v: { w: number; h: number }, rig: Rig, b: Box): { left: number; top: number; width: number; height: number } {
   const k = rig.points / rig.size;
   return { left: (v.w - rig.points) / 2 + b.x * k, top: (v.h - rig.points) / 2 + b.y * k, width: b.w * k, height: b.h * k };
