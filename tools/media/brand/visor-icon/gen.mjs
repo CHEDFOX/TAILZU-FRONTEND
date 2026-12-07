@@ -22,6 +22,7 @@
 //   frame.svg         the ground's black all over the glass's box with the glass's shape cut out of it: over the other
 //                     two, it is what gives the glass its shape
 //   blank.svg         64, nothing: Android's native splash, which can only be a small icon in a circle, is the black alone
+//   head.svg          the icon's deep matt head without its glass, in the splash picture's pixels: under the glasses, their head
 // and, with --app, the PNGs the app ships: <app>/assets/{icon,adaptive-icon,adaptive-icon-background,
 // adaptive-icon-monochrome}.png and <app>/assets/launch/{splash,glass,streaks,frame,blank}.png (../blip-icon/kit/png.mjs;
 // icon.png then flattened to RGB, as the App Store wants no alpha), and <app>/src/launch/launchRig.ts.
@@ -298,6 +299,9 @@ const tsOf = (v, pad = "") => {
 // The frame: one path, the box (and a little over: the picture's edge cuts it) with the glass in it, filled by the
 // even-odd rule: the box less the glass, in the ground's black.
 const frame = `<path fill="${FACE}" fill-rule="evenodd" d="M${f1(unX(box.x) - 4)} ${f1(unY(box.y) - 4)}H${f1(unX(box.x + box.w) + 4)}V${f1(unY(box.y + box.h) + 4)}H${f1(unX(box.x) - 4)}Z${visorD}"/>`;
+// The head round the glasses (the icon's deep, matt head, without its glass), in the splash picture's pixels: its
+// circle's square, so the glasses drawn over it (splash.png's place) are its visor exactly.
+const headBox = { x: r1(splashX(RING.c[0] - RING.r)), y: r1(splashY(RING.c[1] - RING.r)), w: r1(2 * RING.r * sG), h: r1(2 * RING.r * sG) };
 const boxSvg = (b, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><g transform="${splashAt}">${body}</g></svg>\n`;
 
 const out = {
@@ -315,6 +319,7 @@ const out = {
   "streaks.svg": boxSvg(lightBox, paints("vl") + streaks("vl")),
   "frame.svg": boxSvg(box, frame),
   "blank.svg": svg(64, 64, ""),
+  "head.svg": boxSvg(headBox, paints("vh", "deep") + head(FACE) + light("vh", DEEP)),
 };
 for (const [name, text] of Object.entries(out)) fs.writeFileSync(path.join(here, name), text);
 console.log("icon: left antenna", leftRoom.toFixed(1), "px inside; android: face at", ANDROID.s.toFixed(4), "tips at", f1(ANDROID.top),
