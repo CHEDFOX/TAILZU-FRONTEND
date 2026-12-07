@@ -17,7 +17,7 @@ The head is lit from the upper left, so it reads as a round, glossy thing and no
 | --- | --- |
 | `rim` | The outline stroked in white and blurred, faded out from the top of the dome down to the ears: a soft edge along the top |
 | `band`, `bloom` | The broad highlight on the dome's left shoulder, and its soft spread |
-| `DEEP` | The icon's own light: the same shapes at about half strength with a wider soft spread, and the glass in its `deep` grade (`GRADE`), so the icon keeps its 3D form but reads as deep black with a deep red. The launch's glasses keep the `lit` grade |
+| `DEEP` | The icon's own light: no reflection on the face (no band), only the faint rim along the top of the dome and a low edge on the antennas, and the glass in its `deep` grade (`GRADE`): a matt, glassy, deep black head with a deep red. The launch's glasses keep the `lit` grade |
 | `band2` | A thin highlight on the right |
 | `antenna` | An edge of light along the upper left of each stalk and knob (the antenna, less itself moved down and right) |
 | `knob` | A small glint on each knob |

@@ -100,7 +100,7 @@ test("the splash art: a square, nothing in it but the glass and the black round 
   assert.ok(red > 300000 && black > 20000 && other < 40, `the visor's red and the ground's black, nothing else (${red} red, ${black} black, ${other} other)`);
 });
 
-test("the icon: a deep black head, lit, on a lighter black, opaque for the stores; Android's ground is that black too", () => {
+test("the icon: a deep black head, matt, on a lighter black, opaque for the stores; Android's ground is that black too", () => {
   const icon = read("../../assets/icon.png");
   assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20), icon[25]], [1024, 1024, 2], "1024 square RGB: the App Store refuses an alpha channel");
   const ground = generator().match(/export const GROUND = "(#[0-9A-F]{6})"/)?.[1];
@@ -123,12 +123,12 @@ test("the icon: a deep black head, lit, on a lighter black, opaque for the store
     if (Math.abs(r - gr[0]!) <= 3 && Math.abs(g - gr[1]!) <= 3 && Math.abs(b - gr[2]!) <= 3) continue;   // the ground
     head++;
     if (Math.max(r, g, b) <= 6) black++;
-    // the deep grade keeps the light low: the highlight is a soft grey, well under half white
+    // no reflection on the face: nothing on the head is even a mid grey
     if (Math.min(r, g, b) >= 45) lit++;
   }
   assert.ok(head > 300000, `the head is most of the icon (${head} px)`);
   assert.ok(black / head > 0.8, `${(100 * black / head).toFixed(1)}% of the head is black itself`);
-  assert.ok(lit > 1500 && lit / head < 0.03, `the highlight is there and small (${lit} px)`);
+  assert.ok(lit / head < 0.002, `no white reflection on the face: matt, deep black (${lit} px lit)`);
 });
 
 test("the beats: the build's own, the server's where it set them, and never past their bounds", () => {

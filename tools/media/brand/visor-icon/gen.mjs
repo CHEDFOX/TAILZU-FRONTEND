@@ -177,8 +177,9 @@ const glass = (p, { light = true, shift = 0, cut = true } = {}) => `<g${cut ? ` 
 // faded out down to the ears); `band` the broad highlight on the dome's left shoulder, `bloom` its soft spread, `band2`
 // the thin one on the right; `antenna` an edge of light along the upper left of each stalk and knob; `knob` the glint.
 const LIT = { rim: 0.12, rimWidth: 50, rimBlur: 16, bloom: 0.04, band: 0.42, bandWidth: 50, band2: 0.22, antenna: 0.32, knob: 0.5 };
-// The icon's light: the same shapes, low and soft. The black reads as deep, the form still as round.
-const DEEP = { ...LIT, rim: 0.085, bloom: 0.075, band: 0.2, band2: 0.1, antenna: 0.2, knob: 0.34 };
+// The icon's light: no reflection on the face at all (no band, no spread of one): a matt, glassy, deep black. Only
+// the faint rim along the top of the dome and a low edge on the antennas are left, so the head still reads as round.
+const DEEP = { ...LIT, rim: 0.085, bloom: 0, band: 0, band2: 0, antenna: 0.16, knob: 0.22 };
 const BAND = "M469.5 803.4A601 504 0 0 1 775 572.7", BAND2 = "M1302.7 563.2A644 540 0 0 1 1463.8 664.7";
 // Each knob is the stretch of outline between two points where it meets the stalk: its middle and its radius.
 const KNOB = { R: [nearest([1661, 274.7]), nearest([1705.1, 247])], L: [nearest([583.8, 300.3]), nearest([525, 311])] };
