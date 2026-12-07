@@ -54,18 +54,21 @@ const sizeOf = (e: LayoutChangeEvent): Size => ({ w: e.nativeEvent.layout.width,
  * black frame with the glass's shape cut out of it.
  */
 function Glasses({ view, light, onPart }: { view: Size; light: Animated.AnimatedInterpolation<number> | number; onPart?: () => void }) {
-  const b = RIG.box, l = RIG.light, at = place(view, b);
+  const b = RIG.box, l = RIG.light, at = place(view, b), w = at.width, h = at.height;
+  // EVERY LAYER HAS ITS OWN WIDTH AND HEIGHT, in points. An image placed only by top/left/right/bottom: 0 is drawn at its
+  // own pixel size on a phone (the glass came out four times too big, cut off by its box): nothing here relies on that.
+  const whole = { position: "absolute" as const, left: 0, top: 0, width: w, height: h };
   return (
-    <View style={at}>
+    <View style={[at, styles.clip]}>
       {/* The paint and the light stop EDGE inside the box, under the frame's black: no line of them at its edge. */}
-      <View style={[{ position: "absolute", left: EDGE, top: EDGE, right: EDGE, bottom: EDGE }, styles.clip]}>
-        <View style={{ position: "absolute", left: -EDGE, top: -EDGE, width: at.width, height: at.height }}>
-          <Image source={ART.glass} style={styles.fill} fadeDuration={0} onLoad={onPart} />
-          <Animated.Image source={ART.light} fadeDuration={0} onLoad={onPart}
+      <View style={[{ position: "absolute", left: EDGE, top: EDGE, width: w - 2 * EDGE, height: h - 2 * EDGE }, styles.clip]}>
+        <View style={{ position: "absolute", left: -EDGE, top: -EDGE, width: w, height: h }}>
+          <Image source={ART.glass} style={whole} resizeMode="stretch" fadeDuration={0} onLoad={onPart} />
+          <Animated.Image source={ART.light} resizeMode="stretch" fadeDuration={0} onLoad={onPart}
             style={{ position: "absolute", left: (l.x - b.x) * K, top: (l.y - b.y) * K, width: l.w * K, height: l.h * K, transform: [{ translateX: light }] }} />
         </View>
       </View>
-      <Image source={ART.frame} style={styles.fill} fadeDuration={0} onLoad={onPart} />
+      <Image source={ART.frame} style={whole} resizeMode="stretch" fadeDuration={0} onLoad={onPart} />
     </View>
   );
 }

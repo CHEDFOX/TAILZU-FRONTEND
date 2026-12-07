@@ -287,6 +287,11 @@ test("the curtain: on the native driver, the light in a loop, the opening a diss
   assert.equal(src.match(/fadeDuration=\{0\}/g)?.length, 3, "and are there at once: Android would fade each in on its own");
   const glasses = src.slice(src.indexOf("function Glasses("), src.indexOf("export function LaunchWait"));
   assert.ok(glasses.indexOf("ART.glass") < glasses.indexOf("ART.light") && glasses.indexOf("ART.light") < glasses.indexOf("ART.frame"), "the paint, the light over it, the frame over both");
+  // Every image has its own width and height: one placed only by its edges is drawn at its pixel size on a phone.
+  assert.equal(glasses.match(/<(Animated\.)?Image\b/g)?.length, 3);
+  assert.doesNotMatch(glasses, /<(Animated\.)?Image[^>]*styles\.fill/, "no image is sized by top/left/right/bottom alone");
+  assert.equal(glasses.match(/resizeMode="stretch"/g)?.length, 3, "and each fills exactly the box it is given");
+  assert.match(glasses, /const whole = \{ position: "absolute" as const, left: 0, top: 0, width: w, height: h \}/);
   assert.doesNotMatch(glasses, /[bB]order\w*Radius/, "the glass's shape is the frame's: no rounded clip, which Android would leave jagged");
   // The opening: the glasses' opacity and nothing else; then a beat of black and the curtain is gone at once, not faded.
   assert.match(body, /opacity: play\.out, transform: still \? \[\] : \[\{ scale: play\.breath \}\]/);
