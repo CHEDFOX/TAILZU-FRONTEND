@@ -134,20 +134,26 @@ const visorD = (() => {
 const SLANT = -22, STREAKS = [{ x: 700, w: 230, a: 0.32 }, { x: 1088, w: 86, a: 0.3 }];
 
 /** The glass's paints, every id prefixed `p`, so several faces can sit in one page. */
-const paints = (p) => `<defs>` +
+// Two grades of the glass: `lit`, the launch's glasses, alone on black; `deep`, the icon's: a darker, deeper red.
+const GRADE = {
+  lit: { red: ["#7A212B", "#701D27", "#5C151D", "#6A1A22"], glow: ["#B8323C", 0.62], streak: 1 },
+  deep: { red: ["#5A161C", "#53141A", "#430E13", "#4C1215"], glow: ["#7A2226", 0.55], streak: 0.26 / 0.32 },
+};
+const f3 = (v) => +v.toFixed(3);
+const paints = (p, grade = "lit") => { const G = GRADE[grade]; return `<defs>` +
   `<clipPath id="${p}glass"><path d="${visorD}"/></clipPath>` +
   `<linearGradient id="${p}red" x1="0" x2="0" y1="${V.top}" y2="${V.bottom}" gradientUnits="userSpaceOnUse">` +
-  `<stop offset="0" stop-color="#7A212B"/><stop offset=".12" stop-color="#701D27"/><stop offset=".5" stop-color="#5C151D"/><stop offset="1" stop-color="#6A1A22"/></linearGradient>` +
+  `<stop offset="0" stop-color="${G.red[0]}"/><stop offset=".12" stop-color="${G.red[1]}"/><stop offset=".5" stop-color="${G.red[2]}"/><stop offset="1" stop-color="${G.red[3]}"/></linearGradient>` +
   `<radialGradient id="${p}glow" cx="${V.cx}" cy="${V.bottom}" r="560" gradientTransform="translate(0 ${V.bottom}) scale(1 .55) translate(0 -${V.bottom})" gradientUnits="userSpaceOnUse">` +
-  `<stop offset="0" stop-color="#B8323C" stop-opacity=".62"/><stop offset="1" stop-color="#B8323C" stop-opacity="0"/></radialGradient>` +
+  `<stop offset="0" stop-color="${G.glow[0]}" stop-opacity="${G.glow[1]}"/><stop offset="1" stop-color="${G.glow[0]}" stop-opacity="0"/></radialGradient>` +
   `<linearGradient id="${p}sides" x1="${V.cx - V.hw}" x2="${V.cx + V.hw}" y1="0" y2="0" gradientUnits="userSpaceOnUse">` +
   `<stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>` +
   `<linearGradient id="${p}lip" x1="0" x2="0" y1="${V.top}" y2="${V.side}" gradientUnits="userSpaceOnUse">` +
   `<stop offset="0" stop-color="#C46A70" stop-opacity=".75"/><stop offset=".12" stop-color="#C46A70" stop-opacity=".2"/><stop offset=".5" stop-color="#C46A70" stop-opacity="0"/></linearGradient>` +
   STREAKS.map((t, i) => `<linearGradient id="${p}st${i}" x1="0" x2="1" y1="0" y2="0">` +
-    `<stop offset="0" stop-color="#FFC8CC" stop-opacity="0"/><stop offset=".48" stop-color="#FFC8CC" stop-opacity="${t.a}"/>` +
-    `<stop offset=".56" stop-color="#FFC8CC" stop-opacity="${t.a * 0.85}"/><stop offset="1" stop-color="#FFC8CC" stop-opacity="0"/></linearGradient>`).join("") +
-  `</defs>`;
+    `<stop offset="0" stop-color="#FFC8CC" stop-opacity="0"/><stop offset=".48" stop-color="#FFC8CC" stop-opacity="${f3(t.a * G.streak)}"/>` +
+    `<stop offset=".56" stop-color="#FFC8CC" stop-opacity="${f3(t.a * G.streak * 0.85)}"/><stop offset="1" stop-color="#FFC8CC" stop-opacity="0"/></linearGradient>`).join("") +
+  `</defs>`; };
 /** The light across the glass alone, not clipped to it: two streaks slanting the same way. */
 const STREAK_Y = [860, 1340];
 const streaks = (p) => `<g transform="translate(0 1100) skewX(${SLANT}) translate(0 -1100)">` +
@@ -171,6 +177,8 @@ const glass = (p, { light = true, shift = 0, cut = true } = {}) => `<g${cut ? ` 
 // faded out down to the ears); `band` the broad highlight on the dome's left shoulder, `bloom` its soft spread, `band2`
 // the thin one on the right; `antenna` an edge of light along the upper left of each stalk and knob; `knob` the glint.
 const LIT = { rim: 0.12, rimWidth: 50, rimBlur: 16, bloom: 0.04, band: 0.42, bandWidth: 50, band2: 0.22, antenna: 0.32, knob: 0.5 };
+// The icon's light: the same shapes, low and soft. The black reads as deep, the form still as round.
+const DEEP = { ...LIT, rim: 0.085, bloom: 0.075, band: 0.2, band2: 0.1, antenna: 0.2, knob: 0.34 };
 const BAND = "M469.5 803.4A601 504 0 0 1 775 572.7", BAND2 = "M1302.7 563.2A644 540 0 0 1 1463.8 664.7";
 // Each knob is the stretch of outline between two points where it meets the stalk: its middle and its radius.
 const KNOB = { R: [nearest([1661, 274.7]), nearest([1705.1, 247])], L: [nearest([583.8, 300.3]), nearest([525, 311])] };
@@ -179,7 +187,7 @@ const KNOBS = Object.fromEntries(Object.entries(KNOB).map(([w, [ks, ke]]) => {
   const c = [0, 1].map((j) => pts.reduce((t, q) => t + q[j], 0) / pts.length);
   return [w, { c, r: pts.reduce((t, q) => t + Math.hypot(q[0] - c[0], q[1] - c[1]), 0) / pts.length }];
 }));
-const light = (p) => {
+const light = (p, LIT_ = LIT) => { const LIT = LIT_;
   const u = (id) => `url(#${p}${id})`, whole = `maskUnits="userSpaceOnUse" x="0" y="0" width="2000" height="2000"`;
   const blur = (id, sd, pad = 60) => `<filter id="${p}${id}" x="-${pad}%" y="-${pad}%" width="${100 + 2 * pad}%" height="${100 + 2 * pad}%"><feGaussianBlur stdDeviation="${sd}"/></filter>`;
   const arc = (d, w, a, f) => `<path d="${d}" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="${w}" opacity="${a}" filter="${u(f)}"/>`;
@@ -200,6 +208,8 @@ const light = (p) => {
 
 /** The lit head and its visor in the 2000 frame; `p` prefixes every id. */
 const face = (p) => paints(p) + head(FACE) + light(p) + glass(p);
+/** The icon's face: the same lit head in its deep grade (DEEP: the light low and soft, so the black stays deep) with the glass a deep red. */
+const deepFace = (p) => paints(p, "deep") + head(FACE) + light(p, DEEP) + glass(p);
 
 /** The head placed in an n-square so its circle is `fill` of the half-width, centred. */
 const place = (n, fill) => { const s = (fill * n / 2) / RING.r; return `translate(${f1(n / 2)} ${f1(n / 2)}) scale(${s.toFixed(5)}) translate(${f1(-RING.c[0])} ${f1(-RING.c[1])})`; };
@@ -291,8 +301,8 @@ const boxSvg = (b, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${
 
 const out = {
   "face.svg": svg(2000, 2000, face("vf")),
-  "icon.svg": svg(1024, 1024, `<rect width="1024" height="1024" fill="${GROUND}"/><g transform="${fillAt(1024, ICON.scale, ICON.top)}">${face("vi")}</g>`),
-  "adaptive-fg.svg": svg(1024, 1024, `<g transform="${fillAt(1024, ANDROID.s, ANDROID.top)}">${face("va")}</g>`),
+  "icon.svg": svg(1024, 1024, `<rect width="1024" height="1024" fill="${GROUND}"/><g transform="${fillAt(1024, ICON.scale, ICON.top)}">${deepFace("vi")}</g>`),
+  "adaptive-fg.svg": svg(1024, 1024, `<g transform="${fillAt(1024, ANDROID.s, ANDROID.top)}">${deepFace("va")}</g>`),
   "adaptive-bg.svg": svg(1024, 1024, `<rect width="1024" height="1024" fill="${GROUND}"/>`),
   "mono.svg": svg(1024, 1024, `<defs><mask id="vm"><rect width="2000" height="2000" fill="#fff"/><path d="${visorD}" fill="#000"/></mask></defs>` +
     `<g transform="${place(1024, FILL.mono)}"><g mask="url(#vm)">${head("#fff")}</g></g>`),
