@@ -9,11 +9,11 @@ import assert from "node:assert";
 import fs from "node:fs";
 import zlib from "node:zlib";
 import {
-  BEATS, BEAT_MAX_MS, BLACK_MS, DARK, GROUND, SWAY_MIN_MS, beatTimes, firstMs, groundOf, isUp, isUpAgain,
-  launchOnto, liftLaunch, openKeys, opensOnto, raiseLaunch, releaseLaunch, swayKeys, watchLaunch, type Keys,
-  ART_MAX_BYTES, BREATH, LOOK_KNOB, artFile, artUrl, isPng, placeIn, readLook, rigOf, type Rig,
+  DARK, GROUND, LAUNCH_FORMAT, SAMPLES, groundOf, isUp, isUpAgain, launchOnto, liftLaunch, opensOnto, raiseLaunch, releaseLaunch, watchLaunch,
+  ART_MAX_BYTES, artFile, artUrl, compileMotion, isPng, placeIn, readLook, rigOf, type Keys, type Rig,
 } from "./launchCore.ts";
 import { RIG } from "./launchRig.ts";
+import { LAUNCH_STARTER } from "./launchStarter.ts";
 
 const read = (p: string) => fs.readFileSync(new URL(p, import.meta.url));
 const config = () => read("../../app.config.ts").toString();
@@ -135,94 +135,80 @@ test("the icon: a deep black head, matt, on a lighter black, opaque for the stor
   assert.ok(lit / head < 0.002, `no white reflection on the face: matt, deep black (${lit} px lit)`);
 });
 
-test("the beats: the build's own, the server's where it set them, and never past their bounds", () => {
-  assert.deepEqual(beatTimes({}), BEATS);
-  assert.deepEqual(beatTimes({ holdMs: 200, moveMs: 900.4, openMs: 0 }), { holdMs: 200, moveMs: 900, openMs: 0 });
-  assert.deepEqual(beatTimes({ holdMs: -50, moveMs: 1e9, openMs: NaN }), { holdMs: 0, moveMs: BEAT_MAX_MS, openMs: BEATS.openMs });
-  const most = beatTimes({ holdMs: 1e9, moveMs: 1e9, openMs: 1e9 });
-  assert.ok(firstMs(most) + most.openMs + BLACK_MS < 7000, "always inside the cap's default");
-  assert.equal(firstMs(BEATS), BEATS.holdMs + BEATS.moveMs, "a cold start shows the hold and one pass of the light");
-  assert.ok(BEATS.moveMs >= SWAY_MIN_MS);
-  // The curtain reads each knob with BEATS's own value as its fallback, written out so the knob manifest lists it.
-  for (const [k, v] of Object.entries(BEATS)) assert.match(curtain(), new RegExp(`${k}: num\\("app\\.splash\\.${k}", ${v}\\)`), k);
-});
-
-/** A key's value at t, as Animated has it with clamping (linear between keys). */
-function at(k: Keys, t: number): number {
+// A field's value at u (0 to 1 through its phase), as Animated.interpolate reads its keys.
+const keyAt = (k: Keys, u: number): number => {
   const x = k.inputRange, y = k.outputRange;
-  if (t <= x[0]!) return y[0]!;
-  for (let i = 1; i < x.length; i++) if (t <= x[i]!) return y[i - 1]! + ((y[i]! - y[i - 1]!) * (t - x[i - 1]!)) / (x[i]! - x[i - 1]!);
+  if (u <= x[0]!) return y[0]!;
+  for (let i = 1; i < x.length; i++) if (u <= x[i]!) return y[i - 1]! + ((y[i]! - y[i - 1]!) * (u - x[i - 1]!)) / (x[i]! - x[i - 1]!);
   return y[y.length - 1]!;
-}
-function wellFormed(k: Keys, what: string) {
-  assert.equal(k.inputRange.length, k.outputRange.length, what);
-  assert.ok(k.inputRange.length >= 2, `${what}: Animated wants two keys at least`);
-  assert.equal(k.inputRange[0], 0, what);
-  assert.equal(k.inputRange[k.inputRange.length - 1], 1, what);
-  for (let i = 1; i < k.inputRange.length; i++) assert.ok(k.inputRange[i]! > k.inputRange[i - 1]!, `${what}: inputs go up`);
-  for (const v of k.outputRange) assert.ok(Number.isFinite(v), `${what}: ${v}`);
-}
+};
+const build = RIG as unknown as Rig;
+const starter = LAUNCH_STARTER as Record<string, any>;
 
-test("the sway: from where the splash has the light, across and back, eased at both ends, a loop with no step in it", () => {
-  for (const n of [48, 4, 1, 200]) {
-    const k = swayKeys(n);
-    wellFormed(k, `sway ${n}`);
-    assert.equal(k.outputRange[0], 0, "it starts where the splash has the light");
-    assert.equal(k.outputRange[k.outputRange.length - 1], 0, "and ends there exactly: the loop's jump back is no jump");
+test("the motion is the server's: the build carries the server's file, byte for byte, as its own copy", () => {
+  let file: unknown;
+  try { file = JSON.parse(read("../../../../TAILZU-BACKEND/shared/launch/glasses.json").toString()); } catch { return; }   // the backend's repo is not beside this one
+  assert.deepEqual(LAUNCH_STARTER, file, "launchStarter.ts is shared/launch/glasses.json: copy it after changing the server's");
+});
+
+test("the build's copy plays the launch as designed: the light swaying from where the splash has it, the glasses dissolving", () => {
+  const m = compileMotion(LAUNCH_STARTER);
+  assert.equal(starter.format, LAUNCH_FORMAT);
+  // The wait: at its start, the picture the native splash shows (the light RIG.sway.from px off, size 1, all there).
+  assert.equal(keyAt(m.wait.light, 0), RIG.sway!.from, "the light starts where splash.png has it");
+  assert.equal(keyAt(m.wait.scale, 0), 1);
+  assert.equal(keyAt(m.wait.shown, 0), 1);
+  // A loop with no step in it: every field ends where it starts.
+  for (const k of [m.wait.light, m.wait.scale, m.wait.shown]) assert.ok(Math.abs(keyAt(k, 1) - keyAt(k, 0)) < 1e-9);
+  assert.ok(Math.abs(keyAt(m.wait.light, 0.5) - (RIG.sway!.from + RIG.sway!.by)) < 1e-9, "across to the far side half-way");
+  assert.ok(keyAt(m.wait.scale, 0.5) > 1 && keyAt(m.wait.scale, 0.5) < 1.05, "and breathing toward you, barely");
+  assert.equal(m.wait.light.inputRange.length, SAMPLES + 1);
+  // The opening: the glasses go, eased at both ends; the curtain itself stays until its black is over.
+  assert.deepEqual([keyAt(m.open.shown, 0), keyAt(m.open.shown, 1), keyAt(m.open.curtain, 1), keyAt(m.open.scale, 0.5), keyAt(m.open.light, 0.5)], [1, 0, 1, 1, 0]);
+  const o = m.open.shown.outputRange, d = o.slice(1).map((v, i) => o[i]! - v), top = Math.max(...d);
+  assert.ok(d.every((v) => v >= -1e-12) && d[0]! < top / 8 && d[d.length - 1]! < top / 8, "only ever fainter, from rest to rest");
+  assert.deepEqual([m.wait.length, m.wait.hold, m.wait.first, m.open.length, m.open.after], [2800, 200, 1600, 700, 120]);
+});
+
+test("a launch the app will not play whole is not played: the build's copy is", () => {
+  const bad = [
+    null, [], { format: 1, wait: starter.wait, open: starter.open },
+    { ...starter, wait: { ...starter.wait, light: "nope(t)" } },
+    { ...starter, wait: { ...starter.wait, scale: "t +" } },
+    { ...starter, wait: { ...starter.wait, length: 5 } },
+    { ...starter, open: { ...starter.open, after: -1 } },
+    { ...starter, open: { ...starter.open, let: [["t", "1"]] } },
+    { ...starter, open: { ...starter.open, shown: "x" } },
+  ];
+  for (const b of bad) {
+    assert.throws(() => compileMotion(b));
+    const look = readLook(b, LAUNCH_STARTER, build);
+    assert.equal(look.theirs, false, JSON.stringify(b)?.slice(0, 80));
+    assert.deepEqual(look.motion, compileMotion(LAUNCH_STARTER));
   }
-  const k = swayKeys();
-  assert.ok(Math.abs(at(k, 0.5) - 1) < 1e-9, "the far side at the half");
-  const steps = k.outputRange.slice(1).map((v, i) => v - k.outputRange[i]!);
-  steps.forEach((d, i) => assert.ok(i < steps.length / 2 ? d > 0 : d < 0, "across, then back, never a wobble"));
-  const top = Math.max(...steps.map(Math.abs));
-  assert.ok(Math.abs(steps[0]!) < top / 5 && Math.abs(steps[steps.length / 2 - 1]!) < top / 5 && Math.abs(steps[steps.length - 1]!) < top / 5, "slow at each end, where it turns");
-  // Linear between keys, it is the cosine to within a hair: no facet shows.
-  for (let u = 0; u <= 1; u += 0.001) assert.ok(Math.abs(at(k, u) - (1 - Math.cos(2 * Math.PI * u)) / 2) < 0.0025);
-  // A little: about a tenth of the glass, and the light's image still covers its own streaks' way.
-  assert.ok(RIG.sway.by / RIG.glass.w > 0.05 && RIG.sway.by / RIG.glass.w < 0.2, "the light moves a little");
+  // The server's, where it compiles: a cut, a quicker sway, held to its bounds.
+  const theirs = readLook({ format: 2, wait: { length: 1000, light: "40*sin(tau*t/L)", scale: 99, shown: "2" }, open: { length: 0, after: 0 }, enterMs: 0 }, LAUNCH_STARTER, build);
+  assert.equal(theirs.theirs, true);
+  assert.deepEqual([theirs.motion.wait.length, theirs.motion.open.length, theirs.enterMs], [1000, 0, 0]);
+  assert.equal(keyAt(theirs.motion.wait.scale, 0.3), 20, "a scale past its bound is held to it");
+  assert.equal(keyAt(theirs.motion.wait.shown, 0.3), 1, "an opacity past 1 is 1");
+  assert.equal(keyAt(theirs.motion.open.curtain, 0.5), 1, "a field left out is at rest");
+  assert.ok(Math.abs(keyAt(theirs.motion.wait.light, 0.25) - 40) < 1e-9);
+  // A sample that is not a number is the field's rest: Animated would throw on it.
+  assert.equal(keyAt(compileMotion({ wait: { length: 500, light: "1/0 - 1/0" }, open: { length: 0 } }).wait.light, 0.5), 0);
 });
 
-test("the opening: the glasses dissolve into the black, eased at both ends, and the black stands only a beat", () => {
-  const k = openKeys();
-  assert.deepEqual(Object.keys(k), ["out"], "nothing grows and no colour comes: the glasses go, that is all");
-  wellFormed(k.out, "out");
-  assert.deepEqual([at(k.out, 0), at(k.out, 1)], [1, 0]);
-  const o = k.out.outputRange, d = o.slice(1).map((v, i) => o[i]! - v), top = Math.max(...d);
-  d.forEach((v) => assert.ok(v >= -1e-12, "only ever fainter"));
-  assert.ok(d[0]! < top / 8 && d[d.length - 1]! < top / 8, "it starts from rest and lands softly");
-  assert.ok(Math.abs(at(k.out, 0.5) - 0.5) < 1e-9, "half gone half-way");
-  assert.ok(BLACK_MS > 0 && BLACK_MS <= 250, "a beat of black, not a wait");
-  // The frame is black well past the glass on every side: no line of the paint under it at its edge.
-  for (const d of [RIG.glass.x - RIG.box.x, RIG.glass.y - RIG.box.y, RIG.box.x + RIG.box.w - RIG.glass.x - RIG.glass.w, RIG.box.y + RIG.box.h - RIG.glass.y - RIG.glass.h]) assert.ok(d >= 6, `${d} px of frame`);
-});
-
-test("the look is the server's: every field held to its bounds, the build's wherever it says nothing usable", () => {
-  const build = RIG as unknown as Rig;
-  const own = readLook(null, build);
-  assert.deepEqual(own, { art: null, rig: { ...build, box: { ...build.box }, light: { ...build.light }, glass: { ...build.glass }, sway: { ...build.sway } },
-    opening: "dissolve", breath: LOOK_KNOB.breath, blackMs: LOOK_KNOB.blackMs, enterMs: LOOK_KNOB.enterMs, off: false });
-  assert.deepEqual(readLook(LOOK_KNOB, build), own, "the knob's own fallback is the build's launch");
-  assert.equal(LOOK_KNOB.breath, BREATH);
-  assert.equal(LOOK_KNOB.blackMs, BLACK_MS);
-  const theirs = readLook({ opening: "fade", breath: 1.05, blackMs: 300, enterMs: 0, off: true, sway: { by: 40, from: 10 } }, build);
-  assert.deepEqual([theirs.opening, theirs.breath, theirs.blackMs, theirs.enterMs, theirs.off, theirs.rig.sway.by, theirs.rig.sway.from], ["fade", 1.05, 300, 0, true, 40, 10]);
-  const wild = readLook({ opening: "explode", breath: 9, blackMs: -5, enterMs: 1e9, off: "yes", sway: { by: NaN } }, build);
-  assert.deepEqual([wild.opening, wild.breath, wild.blackMs, wild.enterMs, wild.off, wild.rig.sway.by], ["dissolve", LOOK_KNOB.breath, LOOK_KNOB.blackMs, LOOK_KNOB.enterMs, false, build.sway.by]);
-  for (const junk of [undefined, 3, "x", [], { art: 5, rig: "no" }]) assert.deepEqual(readLook(junk, build), own, JSON.stringify(junk));
-  // Art only whole, and only with a whole rig of its own: the build's geometry never draws the server's pictures.
-  const art = { glass: "https://cdn.example.com/a/glass.png", light: "/v1/launch/art/streaks.png", frame: "https://cdn.example.com/a/frame.png" };
+test("art and its rig are the server's only whole; anything else is the build's own", () => {
+  const art = { glass: "https://cdn.example.com/a/glass.png", light: "/v1/launch/art/streaks-v2.png", frame: "https://cdn.example.com/a/frame.png" };
   const rig = { ...build, size: 600, points: 200 };
-  assert.equal(readLook({ art }, build).art, null, "no rig: no art");
-  assert.equal(readLook({ art: { ...art, frame: "" }, rig }, build).art, null, "two of three: no art");
-  const drawn = readLook({ art, rig }, build);
-  assert.deepEqual(drawn.art, art);
-  assert.equal(drawn.rig.size, 600);
+  assert.equal(readLook({ ...starter, art }, LAUNCH_STARTER, build).art, null, "no rig: no art");
+  assert.equal(readLook({ ...starter, art: { ...art, frame: "" }, rig }, LAUNCH_STARTER, build).art, null, "two of three: no art");
+  const drawn = readLook({ ...starter, art, rig, off: true }, LAUNCH_STARTER, build);
+  assert.deepEqual([drawn.art, drawn.rig.size, drawn.off], [art, 600, true]);
+  assert.equal(readLook(null, LAUNCH_STARTER, build).rig.points, RIG.points);
   assert.equal(rigOf({ ...rig, box: { x: 0, y: 0, w: 0, h: 10 } }), null, "a box with no width is no rig");
-  assert.equal(rigOf({ ...rig, sway: undefined }), null);
-  // URLs: https or our own path; nothing else is fetched.
   for (const ok of ["https://a.b/c.png", "/v1/x.png"]) assert.equal(artUrl(ok), ok);
   for (const bad of ["http://a.b/c.png", "file:///etc/passwd", "//evil.com/x.png", "https://a.b", "javascript:alert(1)", "/a b.png", "", "/" + "x".repeat(600), 7]) assert.equal(artUrl(bad), null, String(bad));
-  // Kept by URL: the same URL the same file, another URL another; and only a PNG, not too big.
   assert.equal(artFile(art.glass), artFile(art.glass));
   assert.notEqual(artFile(art.glass), artFile(art.frame));
   assert.match(artFile(art.glass), /^launch-[0-9a-f]{13}\.png$/);
@@ -231,15 +217,15 @@ test("the look is the server's: every field held to its bounds, the build's wher
   assert.ok(ART_MAX_BYTES >= 1024 * 1024 && ART_MAX_BYTES <= 8 * 1024 * 1024);
 });
 
-test("the curtain draws the server's look, from the phone, and falls back to the build's", () => {
-  const src = curtain();
-  assert.match(src, /readLook\(obj\("app\.splash\.look", LOOK_KNOB\), RIG as unknown as Rig\)/, "the look is the knob, read through readLook");
-  assert.match(src, /const art = artNow\(look\);/, "the server's art only when every image is on the phone");
+test("the app holds no motion of its own: the curtain plays what the launch says", () => {
+  const src = curtain(), core = read("./launchCore.ts").toString();
+  assert.match(src, /readLook\(obj\("app\.splash\.look", \{\}\), LAUNCH_STARTER, RIG as unknown as Rig\)/, "the server's launch, else the build's copy of it");
+  assert.doesNotMatch(src + core, /BREATH|BEATS|swayKeys|openKeys|1\.022|holdMs|moveMs|openMs|1 - Math\.cos/, "no number of the motion in the code");
+  assert.match(src, /art = artNow\(look\)/, "the server's art only when every image is on the phone");
   assert.match(src, /onError=\{onFail\}/, "an image that will not draw puts the build's back");
-  assert.match(src, /void fetchArt\(/, "the next launch's art is fetched after this one");
-  assert.match(src, /Platform\.OS === "ios" && !drawn\.theirs \? 1 : 0/, "the server's art fades in: the native splash cannot have it");
-  assert.match(src, /look\.opening === "cut"/);
-  assert.match(src, /if \(drawnNow\.current\.look\.off\) \{ hideNativeSplash\(\);/, "off: the native splash goes when the app is ready, nothing more");
+  assert.match(src, /void fetchArt\(lookOf\(\)\)/, "the next launch's art is fetched after this one");
+  assert.match(src, /Platform\.OS === "ios" && !drawn\.art \? 1 : 0/, "the server's art fades in: the native splash cannot have it");
+  assert.match(src, /if \(now\.current\.look\.off\) \{ hideNativeSplash\(\);/, "off: the native splash goes when the app is ready, nothing more");
   const art = read("./launchArt.ts").toString();
   assert.match(art, /isPng\(await got\.bytes\(\)\)/, "only a PNG is kept");
   assert.match(art, /got\.size <= ART_MAX_BYTES/);
@@ -327,15 +313,15 @@ test("the curtain's parts, at rest on the black, are the native splash on the bl
   assert.ok(off < 500 && worst < 40, `${off} pixels differ (worst by ${worst.toFixed(1)})`);
 });
 
-test("the curtain: on the native driver, the light in a loop, the opening a dissolve and then gone at once, Reduce Motion still", () => {
+test("the curtain: on the native driver, the wait in a loop, the opening on top of it, Reduce Motion still", () => {
   const src = curtain();
   const body = src.slice(src.indexOf("function Curtain()"), src.indexOf("export default class"));
-  assert.equal(body.match(/useNativeDriver: true/g)?.length, 3, "the glasses coming in, the sway and the opening");
+  assert.equal(body.match(/useNativeDriver: true/g)?.length, 3, "the glasses coming in, the wait and the opening");
   assert.doesNotMatch(src, /useNativeDriver: false/);
   assert.doesNotMatch(src, /interpolate(<\w+>)?\(\{[^}]*easing/, "the native driver throws on an easing inside an interpolation");
-  assert.match(body, /Animated\.loop\(Animated\.timing\(sway, \{ toValue: 1, duration: 2 \* beats\.moveMs, easing: Easing\.linear, useNativeDriver: true \}\)\)/, "one linear run, looped: a native loop cannot hold a sequence");
+  assert.match(body, /Animated\.loop\(Animated\.timing\(wait, \{ toValue: 1, duration: m\.length, easing: Easing\.linear, useNativeDriver: true \}\)\)/, "one linear run, looped: a native loop cannot hold a sequence");
   assert.doesNotMatch(body, /Animated\.loop\(\s*Animated\.sequence/);
-  assert.match(body, /isReduceMotionEnabled\(\)[\s\S]{0,120}setStill\(true\)/, "Reduce Motion: nothing sways");
+  assert.match(body, /isReduceMotionEnabled\(\)[\s\S]{0,120}setStill\(true\)/, "Reduce Motion: nothing moves while it waits");
   assert.match(src, /const PARTS = Object\.keys\(BUILD_ART\)\.length/, "the native splash goes once every part is in");
   assert.equal((src.match(/onLoad=\{onPart\}/g)?.length ?? 0) + (src.match(/onLoad=\{part\}/g)?.length ?? 0), 3, "the glass, the light and the frame say when they are in");
   assert.equal(src.match(/fadeDuration=\{0\}/g)?.length, 3, "and are there at once: Android would fade each in on its own");
@@ -347,23 +333,22 @@ test("the curtain: on the native driver, the light in a loop, the opening a diss
   assert.equal(glasses.match(/resizeMode="stretch"/g)?.length, 3, "and each fills exactly the box it is given");
   assert.match(glasses, /const whole = \{ position: "absolute" as const, left: 0, top: 0, width: w, height: h \}/);
   assert.doesNotMatch(glasses, /[bB]order\w*Radius/, "the glass's shape is the frame's: no rounded clip, which Android would leave jagged");
-  // The opening: the glasses' opacity and nothing else; then a beat of black and the curtain is gone at once, not faded.
-  assert.match(body, /opacity: fades \? 1 : play\.out, transform: still \? \[\] : \[\{ scale: play\.breath \}\]/, "dissolve: the glasses go");
-  assert.match(body, /styles\.ground, fades \? \{ opacity: play\.out \} : null/, "fade: the whole curtain goes");
-  assert.match(body, /const after = look\.opening === "dissolve" \? look\.blackMs : 0;/, "the beat of black only after a dissolve");
-  assert.match(body, /Animated\.timing\(open, \{ toValue: 1, duration: beats\.openMs, easing: Easing\.linear, useNativeDriver: true \}\)\.start\(\(\{ finished \}\) => \{ if \(finished\) later\(gone, after\); \}\)/);
-  assert.doesNotMatch(src, /tintColor|bloom|play\.(grow|wash|spread|fill)|launchOnto/i);
-  assert.doesNotMatch(body, /opacity: fade\b(?!s)/, "no fade of its own: the look says how it goes");
+  // Each field through its keys: the wait's on the loop, the opening's on top of it.
+  assert.match(body, /styles\.ground, \{ opacity: play\.curtain \}/);
+  assert.match(body, /opacity: play\.openShown, transform: \[\{ scale: play\.openScale \}\]/);
+  assert.match(body, /opacity: still \? firstOf\(w0\.shown\) : play\.waitShown, transform: \[\{ scale: still \? firstOf\(w0\.scale\) : play\.waitScale \}\]/);
+  assert.match(body, /light=\{\[still \? firstOf\(w0\.light\) \* K : play\.waitLight, play\.openLight\]\}/);
+  assert.match(body, /Animated\.timing\(open, \{ toValue: 1, duration: o\.length, easing: Easing\.linear, useNativeDriver: true \}\)\.start\(\(\{ finished \}\) => \{ if \(finished\) later\(gone, o\.after\); \}\)/);
   // It can never stay up: the cap lifts it, and a going that never reports its end is ended.
   assert.match(body, /later\(\(\) => \{ life\.ready = true; liftLaunch\(\); go\(\); \}, capMs\)/);
-  assert.match(body, /later\(gone, beats\.openMs \+ after \+ 600\)/);
+  assert.match(body, /later\(gone, o\.length \+ o\.after \+ 600\)/);
 });
 
 test("the boot view is the launch standing still, and brings the curtain back for its wait", () => {
   const src = curtain();
   const wait = src.slice(src.indexOf("export function LaunchWait"), src.indexOf("function Curtain()"));
   assert.match(wait, /raiseLaunch\(\);\s*return \(\) => releaseLaunch\(onto\?\.current\);/);
-  assert.match(wait, /styles\.ground[\s\S]*<Glasses view=\{view\} rig=\{drawn\.look\.rig\} src=\{drawn\.src\} light=\{restOf\(drawn\.look\.rig\)\}/, "the glasses on the launch's black, the light where the splash has it");
+  assert.match(wait, /styles\.ground[\s\S]*<Glasses view=\{view\} rig=\{drawn\.look\.rig\} src=\{drawn\.src\} light=\{\[firstOf\(w\.light\) \* K\]\}/, "the glasses on the launch's black, as the wait starts them");
   assert.match(src, /ground: \{ \.\.\.fill, backgroundColor: GROUND \}/);
   const app = read("../sdui/SduiApp.tsx").toString();
   assert.match(app, /launchOnto\.current = groundOf\(shown \?\? screen, boot\?\.theme\);/);

@@ -1,5 +1,16 @@
 # Being built right now (read before you start)
 
+## 7 Dec: THE LAUNCH'S MOTION IS THE SERVER'S; THE GLASSES SMALLER (8.9.3)
+
+The app no longer holds any motion of its own. app.splash.look (TAILZU-BACKEND shared/launch/glasses.json, format 2)
+is two phases, wait (a loop while the app gets ready) and open (the opening), each field a number or a formula in the
+bots' motion language of t and L with lets (launchCore compileMotion: sampled into SAMPLES keys, played on the native
+driver). LaunchCurtain is a generic player; launchStarter.ts is a copy of glasses.json for a first start or a look that
+does not compile (a test holds them equal). A let may not be called pi, tau or e (e is 2.718…). The knobs
+app.splash.holdMs/moveMs/openMs are gone (maxHoldMs stays). The glasses are 180 pt wide on screen, not 300 (gen.mjs
+SPLASH.points 180, app.config.ts imageWidth 180): the pictures are the same pixels, only drawn smaller, so the native
+splash change needs a store build (8.9.3). Everything below about BEATS, swayKeys, openKeys, BREATH, BLACK_MS is history.
+
 ## 6 Dec: THE VISOR ICON, AND A LAUNCH THAT IS ONLY THE GLASSES
 
 The app icon is the bot's head in deep black with its red visor, on a lighter black (#1F1F1F;

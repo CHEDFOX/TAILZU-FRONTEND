@@ -255,7 +255,7 @@ const ANDROID = (() => { const r = 1024 * 72 / 108 / 2, c = 512, glass = [[V.cx 
 // black is the splash's ground: the picture is transparent but for the glass's box. The light on the glass is drawn where its sway starts (`from` picture
 // px off its drawn place; the launch moves it `by` px and back: launchCore.ts). Android's native splash can only be a
 // small icon in a circle, so there it is the black alone and the glasses come in with the launch.
-export const SPLASH = { size: 1200, points: 300, glass: 280, from: -44, by: 120 };
+export const SPLASH = { size: 1200, points: 180, glass: 168, from: -44, by: 120 };
 const sG = (SPLASH.glass / SPLASH.points) * SPLASH.size / (2 * V.hw), V_MID = (V.top + V.bottom) / 2;   // picture px for each unit of the 2000 frame
 const splashAt = `translate(${SPLASH.size / 2} ${SPLASH.size / 2}) scale(${sG.toFixed(5)}) translate(${f1(-CX)} ${f1(-V_MID)})`;
 const splashX = (x) => SPLASH.size / 2 + (x - CX) * sG, splashY = (y) => SPLASH.size / 2 + (y - V_MID) * sG;

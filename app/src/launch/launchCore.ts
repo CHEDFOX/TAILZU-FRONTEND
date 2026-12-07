@@ -1,141 +1,125 @@
 /**
- * THE LAUNCH: the glasses. The bot's red visor alone, on black, with the light on its glass swaying a little; then the
- * glass opens onto the app.
+ * THE LAUNCH: the glasses. The bot's red visor alone, on black; the light on its glass moving while the app gets
+ * ready; then the opening, and the app.
  *
- * The art is made by tools/media/brand/visor-icon/gen.mjs: assets/launch/splash.png, a square with the glasses across
- * it, which iOS's native splash draws in the middle of the screen on GROUND (app.config.ts, expo-splash-screen);
- * Android's native splash can only be a small icon in a circle, so there it is GROUND alone and the glasses come in
- * with the curtain. The curtain (LaunchCurtain.tsx) draws the same glasses in two parts, the glass and its light
- * (launchRig.ts), the same size in the same place on the same black, lifts the native splash from under it, and plays:
- * the light sways inside the glass, across and back, for as long as the app needs.
+ * THE MOTION IS THE SERVER'S. The app draws and plays; the server says what moves and how. Every phone's bootstrap
+ * carries the launch whole as the flag "app.splash.look" (TAILZU-BACKEND phone/launch.ts: shared/launch/glasses.json, or
+ * one pushed with PUT /v1/admin/launch/glasses; docs/launch.md has the format). The launch plays before anything is
+ * fetched, so it plays the one kept from the last bootstrap: a change shows from the start after the one that got it.
+ * A launch that will not compile whole is not played: the copy this build carries (launchStarter.ts) is.
  *
- * THE OPENING is the plainest one: the glasses dissolve into the black, smoothly; the black stands alone for a beat
- * (BLACK_MS); and then the curtain is gone at once and the app is there. No colour is opened onto and nothing grows.
- * (The app still says what its first screen's ground is when it lifts the launch, liftLaunch(ground), groundOf,
- * opensOnto: earlier openings went through that colour, and a later one may again; this one does not read it.)
+ * A launch is two phases, each a set of fields that are numbers or formulas in the bots' motion language
+ * (botTiles/core.ts compileWith: arithmetic only, nothing run as code) of t, the ms into the phase, and L, its length:
+ *   wait   a loop, `length` ms, while the app gets ready, after `hold` ms still; the app opens no sooner than `first`.
+ *          light: the light's offset across the glass, picture px; scale: the glasses' size; shown: their opacity.
+ *   open   the opening, `length` ms, then `after` ms of black. On top of where the wait left them: light (added px),
+ *          scale (times), shown (times); and curtain, the whole launch's opacity.
+ * Each field is sampled into keys once, when the launch is compiled, and played on the native driver: a busy
+ * JavaScript thread at start-up cannot stutter it.
  *
- * The curtain comes up again for a later wait (raiseLaunch: the boot view after signing in) and opens the same way
- * when that wait is over (releaseLaunch).
- *
- * How long each beat lasts is the server's to tune (app.splash.holdMs, moveMs, openMs; beatTimes), inside bounds, so
- * no value can hold the app; app.splash.maxHoldMs still opens it whatever happens.
- *
- * Builds before this one played other launches (a head on white with swinging antennas; before that a motion the
- * server sent, "app.launch"). The server still sends what they read; this build does not read it.
+ * The art is the native splash's own (tools/media/brand/visor-icon/gen.mjs: assets/launch/glass.png, streaks.png,
+ * frame.png, launchRig.ts), unless the launch names three PNGs of the server's (art, with their rig); the app keeps
+ * those on the phone (launchArt.ts) and draws them from the launch after the one that fetched them. iOS's native splash
+ * (app.config.ts, expo-splash-screen) is the binary's and the only part the server cannot change; Android's is the black
+ * alone. `enterMs` is the glasses fading in where the native splash did not already have them; `off` is no launch.
  *
  * Nothing here imports React Native, so it is tested on its own (launchCore.test.ts).
  */
+import { compileWith } from "../botTiles/core.ts";
 
 /** The ground: black. The NATIVE splash's colour (app.config.ts), so it is a constant: a server value could only break the join. */
 export const GROUND = "#000000";
 
-/** How long the black stands alone, the glasses gone, before the app is there, ms. */
-export const BLACK_MS = 120;
-
-/**
- * The beats, ms: the glasses still, as the splash had them (hold); the light's pass across the glass, and each pass
- * back and across again while the app is not ready (move); the glasses dissolving into the black (open).
- */
-export const BEATS = { holdMs: 200, moveMs: 1400, openMs: 700 } as const;
-export type Beats = { holdMs: number; moveMs: number; openMs: number };
-
-/** The longest any one beat may be, ms: a server value past it is cut to it. */
-export const BEAT_MAX_MS = 2000;
-
-/**
- * The beats as the curtain read them from the server's knobs (app.splash.holdMs, moveMs, openMs, each with BEATS's
- * value as its fallback), held to 0..BEAT_MAX_MS; a value that is no number is the build's own.
- */
-export function beatTimes(read: Partial<Record<keyof Beats, number>>): Beats {
-  const beat = (key: keyof Beats) => {
-    const v = read[key];
-    return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(BEAT_MAX_MS, Math.round(v))) : BEATS[key];
-  };
-  return { holdMs: beat("holdMs"), moveMs: beat("moveMs"), openMs: beat("openMs") };
-}
-
-/** The least a cold start shows of the launch before it opens, ms: the hold and the light's first pass across. */
-export const firstMs = (b: Beats): number => b.holdMs + b.moveMs;
-
-/** A pass of the light shorter than this, ms, is no sway at all: the light stays where the splash had it. */
-export const SWAY_MIN_MS = 120;
-
 /** Keys for Animated.interpolate: inputs only ever going up, always two at least. */
 export type Keys = { inputRange: number[]; outputRange: number[] };
 
-/**
- * The light's sway, on u from 0 to 1 (one whole sway: across in the first half, back in the second): how far across
- * it is, 0 where the splash had it, 1 at the far side. A cosine, so it eases out of each end and into the other, and
- * its last key is its first: the curtain plays it as a loop on the native driver, and the loop has no step in it.
- */
-export function swayKeys(steps = 48): Keys {
-  const n = Math.max(4, Math.round(steps)), inputRange: number[] = [], outputRange: number[] = [];
-  for (let k = 0; k <= n; k++) {
-    inputRange.push(k / n);
-    outputRange.push(k === n ? 0 : (1 - Math.cos((2 * Math.PI * k) / n)) / 2);
-  }
-  return { inputRange, outputRange };
-}
-
-/** Smootherstep: from 0 to 1 with no speed and no push at either end. Every curve of the opening is made of it. */
-export const ease = (x: number): number => { const u = Math.max(0, Math.min(1, x)); return u >= 1 ? 1 : u * u * u * (u * (u * 6 - 15) + 10); };
-
-/** How much bigger the glasses are at the far side of each sway: the picture breathes toward you, barely. */
-export const BREATH = 1.022;
-
-/**
- * THE OPENING, on u from 0 to 1: `out`, how much of the glasses is left (their opacity), from all to none, with no
- * speed at either end. After it the black stands for BLACK_MS and the curtain is gone at once.
- */
-export function openKeys(steps = 40): Record<"out", Keys> {
-  const n = Math.max(4, Math.round(steps)), out: Keys = { inputRange: [], outputRange: [] };
-  for (let i = 0; i <= n; i++) { out.inputRange.push(i / n); out.outputRange.push(1 - ease(i / n)); }
-  return { out };
-}
-
-// --- the look: the server's ------------------------------------------------------------------------------------
-
-/**
- * THE LOOK IS THE SERVER'S: the bootstrap flag app.splash.look, served on the launch's own path (TAILZU-BACKEND
- * phone/launch.ts: shared/launch/glasses.json or one pushed with PUT /v1/admin/launch/glasses; art at
- * /v1/launch/art/<name>.png; docs/launch.md). Everything the launch draws and how it moves, past the native
- * splash, which is in the binary and the one thing a server cannot change:
- *   art       three image URLs, the glass's paint, its light and the frame (gen.mjs's glass.png, streaks.png,
- *             frame.png, or anything drawn the same way). The app downloads them and keeps them on the phone, and the
- *             launch draws them from the start AFTER the one that fetched them (the launch plays before anything is
- *             fetched). None, or any one unusable: the build's own, which is the native splash exactly.
- *   rig       the art's geometry, in its picture's pixels (launchRig.ts's shape); read only with art.
- *   sway      where the light starts (`from`) and how far it moves (`by`), picture pixels.
- *   breath    how much bigger the glasses are at the far side of each sway.
- *   opening   "dissolve" (the glasses fade into the black, then the app at once), "fade" (the whole curtain fades
- *             onto the app) or "cut" (the app at once).
- *   blackMs   the black alone after a dissolve, before the app.
- *   enterMs   the glasses fading in where the native splash did not have them (Android; and any art of the server's,
- *             which the native splash cannot have).
- *   off       no launch at all: the native splash simply goes when the app is ready.
- * The beats (app.splash.holdMs, moveMs, openMs, maxHoldMs) stay knobs of their own.
- */
 export type Box = { x: number; y: number; w: number; h: number };
 export type Rig = {
   size: number; points: number; box: Box; light: Box;
-  sway: { from: number; by: number };
+  sway?: { from: number; by: number };
   glass: Box & { rTop: number; rBottom: number };
 };
 export type Art = { glass: string; light: string; frame: string };
-export type Opening = "dissolve" | "fade" | "cut";
-export type Look = { art: Art | null; rig: Rig; breath: number; opening: Opening; blackMs: number; enterMs: number; off: boolean };
 
-/** The knob's fallback: the build's own launch. The app's knob manifest lists it from here (an object knob). */
-export const LOOK_KNOB = {
-  art: { glass: "", light: "", frame: "" },
-  rig: {},
-  sway: {},
-  breath: 1.022,
-  opening: "dissolve",
-  blackMs: 120,
-  enterMs: 420,
-  off: false,
+/** A phase, compiled: its timings, and each field sampled over it (input 0 to 1: the phase from start to end). */
+export type WaitPhase = { length: number; hold: number; first: number; light: Keys; scale: Keys; shown: Keys };
+export type OpenPhase = { length: number; after: number; light: Keys; scale: Keys; shown: Keys; curtain: Keys };
+export type Motion = { wait: WaitPhase; open: OpenPhase };
+export type Look = { art: Art | null; rig: Rig; enterMs: number; off: boolean; motion: Motion; theirs: boolean };
+
+/** The launch format this build plays. */
+export const LAUNCH_FORMAT = 2;
+/** How many keys a field is sampled into, per phase. */
+export const SAMPLES = 96;
+/** At most this many lets in a phase (the server's checkLets, MAX_LETS). */
+const MAX_LETS = 16;
+/** Bounds on what a field may say: anything past them is held to them, anything not a number is its rest. */
+const FIELD: Record<string, { rest: number; lo: number; hi: number }> = {
+  light: { rest: 0, lo: -4096, hi: 4096 }, scale: { rest: 1, lo: 0.05, hi: 20 }, shown: { rest: 1, lo: 0, hi: 1 }, curtain: { rest: 1, lo: 0, hi: 1 },
 };
+const NAME = /^[a-z][a-zA-Z0-9_]{0,23}$/;
+/** Names the formulas already mean something by (pi, tau, and e = 2.718…): a let may not take them. */
+const RESERVED = ["pi", "tau", "e"];
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const finite = (v: unknown, lo: number, hi: number): number | null => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
+
+/**
+ * One phase's fields as keys. Throws on anything it cannot compile (a name it does not know, a function, a let that
+ * is not one): the caller then plays the build's own launch, never a half-compiled one.
+ */
+function phaseKeys(spec: Record<string, unknown>, length: number, fields: readonly string[], where: string): Record<string, Keys> {
+  const names = ["t", "L"], lets: Array<(v: Float64Array) => number> = [];
+  const letSpec = spec.let ?? [];
+  if (!Array.isArray(letSpec) || letSpec.length > MAX_LETS) throw new Error(`${where}.let: at most ${MAX_LETS} [name, formula] pairs`);
+  for (const pair of letSpec) {
+    if (!Array.isArray(pair) || typeof pair[0] !== "string" || !NAME.test(pair[0]) || RESERVED.includes(pair[0]) || names.includes(pair[0])) throw new Error(`${where}.let: a new name and a formula`);
+    lets.push(formula(pair[1], names.slice(), `${where}.let ${pair[0]}`));
+    names.push(pair[0]);
+  }
+  const out: Record<string, Keys> = {};
+  for (const f of fields) {
+    const b = FIELD[f]!, x = spec[f];
+    if (x === undefined) { out[f] = { inputRange: [0, 1], outputRange: [b.rest, b.rest] }; continue; }
+    const fn = formula(x, names, `${where}.${f}`), vals = new Float64Array(names.length), k: Keys = { inputRange: [], outputRange: [] };
+    const n = typeof x === "number" ? 1 : SAMPLES;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      vals[0] = u * length; vals[1] = length;
+      for (let j = 0; j < lets.length; j++) vals[2 + j] = lets[j]!(vals);
+      const v = fn(vals);
+      k.inputRange.push(u);
+      // A sample that is not a finite number is the field's rest: Animated throws on a key it cannot read.
+      k.outputRange.push(Number.isFinite(v) ? Math.min(b.hi, Math.max(b.lo, v)) : b.rest);
+    }
+    out[f] = k;
+  }
+  return out;
+}
+
+/** A number, or a formula of `names`, compiled. */
+function formula(x: unknown, names: readonly string[], where: string): (v: Float64Array) => number {
+  if (typeof x === "number") { if (!Number.isFinite(x)) throw new Error(`${where}: not a finite number`); return () => x; }
+  if (typeof x !== "string" || !x.trim() || x.length > 600) throw new Error(`${where}: a number or a formula`);
+  try { return compileWith(x, names); } catch (e) { throw new Error(`${where}: ${(e as Error).message}`); }
+}
+
+/** A launch's motion, compiled whole. Throws on anything it will not play. */
+export function compileMotion(spec: unknown): Motion {
+  if (!isObj(spec)) throw new Error("a launch is an object");
+  if ((spec.format ?? LAUNCH_FORMAT) !== LAUNCH_FORMAT) throw new Error(`format: ${LAUNCH_FORMAT}`);
+  const w = spec.wait, o = spec.open;
+  if (!isObj(w) || !isObj(o)) throw new Error("wait and open: each an object");
+  const wl = finite(w.length, 120, 20000), hold = finite(w.hold ?? 0, 0, 5000), first = finite(w.first ?? 0, 0, 10000);
+  const ol = finite(o.length, 0, 5000), after = finite(o.after ?? 0, 0, 2000);
+  if (wl === null || hold === null || first === null) throw new Error("wait: length 120..20000 ms, hold 0..5000, first 0..10000");
+  if (ol === null || after === null) throw new Error("open: length 0..5000 ms, after 0..2000");
+  const wk = phaseKeys(w, wl, ["light", "scale", "shown"], "wait"), ok = phaseKeys(o, Math.max(1, ol), ["light", "scale", "shown", "curtain"], "open");
+  return {
+    wait: { length: wl, hold: Math.round(hold), first: Math.round(first), light: wk.light!, scale: wk.scale!, shown: wk.shown! },
+    open: { length: Math.round(ol), after: Math.round(after), light: ok.light!, scale: ok.scale!, shown: ok.shown!, curtain: ok.curtain! },
+  };
+}
 
 /** The largest image of the server's the app will keep, bytes. */
 export const ART_MAX_BYTES = 2 * 1024 * 1024;
@@ -147,52 +131,43 @@ export function artUrl(v: unknown): string | null {
   return u.length > 0 && u.length <= 512 && !/\s/.test(u) && (/^https:\/\/[^/]+\//i.test(u) || /^\/[^/]/.test(u)) ? u : null;
 }
 
-const finite = (v: unknown, lo: number, hi: number): number | null => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
-const within = (v: unknown, lo: number, hi: number, d: number): number => finite(v, lo, hi) ?? d;
-
 /** A box of the picture, every number inside it; else null. */
 function boxIn(v: unknown, size: number): Box | null {
-  if (!v || typeof v !== "object") return null;
-  const o = v as Record<string, unknown>, x = finite(o.x, -size, size), y = finite(o.y, -size, size), w = finite(o.w, 1, 2 * size), h = finite(o.h, 1, 2 * size);
+  if (!isObj(v)) return null;
+  const x = finite(v.x, -size, size), y = finite(v.y, -size, size), w = finite(v.w, 1, 2 * size), h = finite(v.h, 1, 2 * size);
   return x === null || y === null || w === null || h === null ? null : { x, y, w, h };
 }
 
-/** The server's rig, whole and sane, or null (then the build's is used, and the build's art with it). */
+/** The server's rig (its art's geometry, in its picture's pixels), whole and sane, or null. */
 export function rigOf(v: unknown): Rig | null {
-  if (!v || typeof v !== "object") return null;
-  const o = v as Record<string, unknown>, size = finite(o.size, 16, 8192), points = finite(o.points, 16, 2000);
+  if (!isObj(v)) return null;
+  const size = finite(v.size, 16, 8192), points = finite(v.points, 16, 2000);
   if (size === null || points === null) return null;
-  const box = boxIn(o.box, size), light = boxIn(o.light, size), g = boxIn(o.glass, size), sw = o.sway as Record<string, unknown> | undefined;
-  if (!box || !light || !g || !sw || typeof sw !== "object") return null;
-  const gr = o.glass as Record<string, unknown>, rTop = finite(gr.rTop, 0, size), rBottom = finite(gr.rBottom, 0, size);
-  const from = finite(sw.from, -size, size), by = finite(sw.by, 0, size);
-  if (rTop === null || rBottom === null || from === null || by === null) return null;
-  return { size, points, box, light, sway: { from, by }, glass: { ...g, rTop, rBottom } };
+  const box = boxIn(v.box, size), light = boxIn(v.light, size), g = boxIn(v.glass, size);
+  if (!box || !light || !g || !isObj(v.glass)) return null;
+  const rTop = finite(v.glass.rTop, 0, size), rBottom = finite(v.glass.rBottom, 0, size);
+  if (rTop === null || rBottom === null) return null;
+  return { size, points, box, light, glass: { ...g, rTop, rBottom } };
 }
 
 /**
- * The look, from the knob's value (anything) and the build's own rig: every field held to its bounds, anything
- * unreadable the build's. Art is used only whole (three usable URLs) and only with a whole rig of its own.
+ * The launch to play: the server's (`kept`, the flag as the last bootstrap had it) where it compiles whole, else the
+ * copy this build carries (`starter`). Art is the server's only whole (three usable URLs, with a rig of their own).
  */
-export function readLook(raw: unknown, build: Rig): Look {
-  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-  const a = o.art && typeof o.art === "object" ? (o.art as Record<string, unknown>) : {};
-  const urls = { glass: artUrl(a.glass), light: artUrl(a.light), frame: artUrl(a.frame) };
-  const theirs = rigOf(o.rig);
-  const art = urls.glass && urls.light && urls.frame && theirs ? (urls as Art) : null;
-  const base = art && theirs ? theirs : build;
-  const sw = o.sway && typeof o.sway === "object" ? (o.sway as Record<string, unknown>) : {};
-  const rig: Rig = {
-    ...base, box: { ...base.box }, light: { ...base.light }, glass: { ...base.glass },
-    sway: { from: within(sw.from, -base.size, base.size, base.sway.from), by: within(sw.by, 0, base.size, base.sway.by) },
-  };
-  const opening: Opening = o.opening === "fade" || o.opening === "cut" ? o.opening : "dissolve";
+export function readLook(kept: unknown, starter: unknown, build: Rig): Look {
+  let spec: Record<string, unknown> = {}, motion: Motion, theirs = false;
+  try { motion = compileMotion(kept); spec = kept as Record<string, unknown>; theirs = true; } catch {
+    motion = compileMotion(starter);
+    spec = isObj(starter) ? starter : {};
+  }
+  const a = isObj(spec.art) ? spec.art : {};
+  const urls = { glass: artUrl(a.glass), light: artUrl(a.light), frame: artUrl(a.frame) }, rig = rigOf(spec.rig);
+  const art = urls.glass && urls.light && urls.frame && rig ? (urls as Art) : null;
   return {
-    art, rig, opening,
-    breath: within(o.breath, 1, 1.1, LOOK_KNOB.breath),
-    blackMs: Math.round(within(o.blackMs, 0, 1000, LOOK_KNOB.blackMs)),
-    enterMs: Math.round(within(o.enterMs, 0, 2000, LOOK_KNOB.enterMs)),
-    off: o.off === true,
+    art, motion, theirs,
+    rig: art && rig ? rig : { ...build, box: { ...build.box }, light: { ...build.light }, glass: { ...build.glass } },
+    enterMs: Math.round(finite(spec.enterMs, 0, 2000) ?? 420),
+    off: spec.off === true,
   };
 }
 

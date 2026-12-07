@@ -204,8 +204,9 @@ const config: ExpoConfig = {
   // Reminders, Focus, motion, sleep, arrival reminders and attestation (perms2/SPEC.md). The
   // lookup only sees the LIVE version, never an approved one not yet released: check App
   // Store Connect too. 8.9.1 was approved and its train closed the same way (7 Dec 2026, errors
-  // 90186 / 90062), so 8.9.2 is this one: the visor icon and the glasses launch.
-  version: "8.9.2",
+  // 90186 / 90062), so 8.9.2 was the visor icon and the glasses launch. 8.9.3 is this one:
+  // the glasses smaller on the native splash (imageWidth 180) and the launch's motion from the server.
+  version: "8.9.3",
   orientation: "portrait",
   // TWO SCHEMES, and the second one is why Google sign-in returns to the app.
   //
@@ -939,7 +940,7 @@ const config: ExpoConfig = {
       {
         backgroundColor: "#000000",
         dark: { backgroundColor: "#000000" },
-        ios: { image: "./assets/launch/splash.png", imageWidth: 300 },
+        ios: { image: "./assets/launch/splash.png", imageWidth: 180 },
         android: { image: "./assets/launch/blank.png", imageWidth: 64 },
       },
     ],
