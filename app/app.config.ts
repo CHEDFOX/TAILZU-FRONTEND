@@ -203,8 +203,9 @@ const config: ExpoConfig = {
   // (14 Nov 2026, errors 90186 / 90062), so 8.9 was that build. 8.9.1 is this one: calendar,
   // Reminders, Focus, motion, sleep, arrival reminders and attestation (perms2/SPEC.md). The
   // lookup only sees the LIVE version, never an approved one not yet released: check App
-  // Store Connect too.
-  version: "8.9.1",
+  // Store Connect too. 8.9.1 was approved and its train closed the same way (7 Dec 2026, errors
+  // 90186 / 90062), so 8.9.2 is this one: the visor icon and the glasses launch.
+  version: "8.9.2",
   orientation: "portrait",
   // TWO SCHEMES, and the second one is why Google sign-in returns to the app.
   //
