@@ -123,7 +123,8 @@ test("the icon: a deep black head, lit, on a lighter black, opaque for the store
     if (Math.abs(r - gr[0]!) <= 3 && Math.abs(g - gr[1]!) <= 3 && Math.abs(b - gr[2]!) <= 3) continue;   // the ground
     head++;
     if (Math.max(r, g, b) <= 6) black++;
-    if (Math.min(r, g, b) >= 90) lit++;
+    // the deep grade keeps the light low: the highlight is a soft grey, well under half white
+    if (Math.min(r, g, b) >= 45) lit++;
   }
   assert.ok(head > 300000, `the head is most of the icon (${head} px)`);
   assert.ok(black / head > 0.8, `${(100 * black / head).toFixed(1)}% of the head is black itself`);
