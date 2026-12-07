@@ -27,6 +27,13 @@ first screen's ground (liftLaunch(groundOf(...)), opensOnto); this opening does 
 breathe a little with the sway (BREATH). Reduce Motion: nothing sways; the dissolve is the same. The frame has 8 px of
 black round the glass (gen.mjs BOX_PAD) and the paint stops half-way into it.
 
+THE LOOK IS THE SERVER'S (app.splash.look, launchCore readLook): art (three PNG URLs, downloaded after a launch and
+drawn from the phone from the next one, launchArt.ts), its rig, the sway, breath, opening (dissolve, fade, cut),
+blackMs, enterMs, or off. Served on the backend's launch path (phone/launch.ts, shared/launch/glasses.json, PUT
+/v1/admin/launch/glasses, art at /v1/launch/art; backend docs/launch.md). Server art fades in; the native splash is
+the binary's. Every image of the glasses has its own width and height: on a phone an image placed only by
+top/left/right/bottom 0 is drawn at its pixel size (the glass came out four times too big; seen on an iPhone).
+
 IN STEP WITH THE NATIVE SPLASH: iOS draws splash.png 300 pt wide in the screen's middle; the curtain draws the same
 three layers the same size in the middle of the whole window on the same black and lifts the native splash only once
 all three have loaded (launchCore.test.ts composites them against splash.png). Android's native splash is black alone

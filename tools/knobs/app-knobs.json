@@ -2530,6 +2530,10 @@
       "kind": "color",
       "at": "app/src/sdui/offline/OfflineScreen.tsx:26"
     },
+    "app.splash.look": {
+      "kind": "obj",
+      "at": "app/src/launch/LaunchCurtain.tsx:139"
+    },
     "boot.firstRun": {
       "kind": "bool",
       "at": "app/src/sdui/shell/hooks/useSplashGate.ts:218"

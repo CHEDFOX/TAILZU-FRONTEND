@@ -93,6 +93,125 @@ export function openKeys(steps = 40): Record<"out", Keys> {
   return { out };
 }
 
+// --- the look: the server's ------------------------------------------------------------------------------------
+
+/**
+ * THE LOOK IS THE SERVER'S: the bootstrap flag app.splash.look, served on the launch's own path (TAILZU-BACKEND
+ * phone/launch.ts: shared/launch/glasses.json or one pushed with PUT /v1/admin/launch/glasses; art at
+ * /v1/launch/art/<name>.png; docs/launch.md). Everything the launch draws and how it moves, past the native
+ * splash, which is in the binary and the one thing a server cannot change:
+ *   art       three image URLs, the glass's paint, its light and the frame (gen.mjs's glass.png, streaks.png,
+ *             frame.png, or anything drawn the same way). The app downloads them and keeps them on the phone, and the
+ *             launch draws them from the start AFTER the one that fetched them (the launch plays before anything is
+ *             fetched). None, or any one unusable: the build's own, which is the native splash exactly.
+ *   rig       the art's geometry, in its picture's pixels (launchRig.ts's shape); read only with art.
+ *   sway      where the light starts (`from`) and how far it moves (`by`), picture pixels.
+ *   breath    how much bigger the glasses are at the far side of each sway.
+ *   opening   "dissolve" (the glasses fade into the black, then the app at once), "fade" (the whole curtain fades
+ *             onto the app) or "cut" (the app at once).
+ *   blackMs   the black alone after a dissolve, before the app.
+ *   enterMs   the glasses fading in where the native splash did not have them (Android; and any art of the server's,
+ *             which the native splash cannot have).
+ *   off       no launch at all: the native splash simply goes when the app is ready.
+ * The beats (app.splash.holdMs, moveMs, openMs, maxHoldMs) stay knobs of their own.
+ */
+export type Box = { x: number; y: number; w: number; h: number };
+export type Rig = {
+  size: number; points: number; box: Box; light: Box;
+  sway: { from: number; by: number };
+  glass: Box & { rTop: number; rBottom: number };
+};
+export type Art = { glass: string; light: string; frame: string };
+export type Opening = "dissolve" | "fade" | "cut";
+export type Look = { art: Art | null; rig: Rig; breath: number; opening: Opening; blackMs: number; enterMs: number; off: boolean };
+
+/** The knob's fallback: the build's own launch. The app's knob manifest lists it from here (an object knob). */
+export const LOOK_KNOB = {
+  art: { glass: "", light: "", frame: "" },
+  rig: {},
+  sway: {},
+  breath: 1.022,
+  opening: "dissolve",
+  blackMs: 120,
+  enterMs: 420,
+  off: false,
+};
+
+/** The largest image of the server's the app will keep, bytes. */
+export const ART_MAX_BYTES = 2 * 1024 * 1024;
+
+/** An image URL the app will fetch: https, or a path on the app's own server; no spaces, not long. */
+export function artUrl(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const u = v.trim();
+  return u.length > 0 && u.length <= 512 && !/\s/.test(u) && (/^https:\/\/[^/]+\//i.test(u) || /^\/[^/]/.test(u)) ? u : null;
+}
+
+const finite = (v: unknown, lo: number, hi: number): number | null => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
+const within = (v: unknown, lo: number, hi: number, d: number): number => finite(v, lo, hi) ?? d;
+
+/** A box of the picture, every number inside it; else null. */
+function boxIn(v: unknown, size: number): Box | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>, x = finite(o.x, -size, size), y = finite(o.y, -size, size), w = finite(o.w, 1, 2 * size), h = finite(o.h, 1, 2 * size);
+  return x === null || y === null || w === null || h === null ? null : { x, y, w, h };
+}
+
+/** The server's rig, whole and sane, or null (then the build's is used, and the build's art with it). */
+export function rigOf(v: unknown): Rig | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>, size = finite(o.size, 16, 8192), points = finite(o.points, 16, 2000);
+  if (size === null || points === null) return null;
+  const box = boxIn(o.box, size), light = boxIn(o.light, size), g = boxIn(o.glass, size), sw = o.sway as Record<string, unknown> | undefined;
+  if (!box || !light || !g || !sw || typeof sw !== "object") return null;
+  const gr = o.glass as Record<string, unknown>, rTop = finite(gr.rTop, 0, size), rBottom = finite(gr.rBottom, 0, size);
+  const from = finite(sw.from, -size, size), by = finite(sw.by, 0, size);
+  if (rTop === null || rBottom === null || from === null || by === null) return null;
+  return { size, points, box, light, sway: { from, by }, glass: { ...g, rTop, rBottom } };
+}
+
+/**
+ * The look, from the knob's value (anything) and the build's own rig: every field held to its bounds, anything
+ * unreadable the build's. Art is used only whole (three usable URLs) and only with a whole rig of its own.
+ */
+export function readLook(raw: unknown, build: Rig): Look {
+  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const a = o.art && typeof o.art === "object" ? (o.art as Record<string, unknown>) : {};
+  const urls = { glass: artUrl(a.glass), light: artUrl(a.light), frame: artUrl(a.frame) };
+  const theirs = rigOf(o.rig);
+  const art = urls.glass && urls.light && urls.frame && theirs ? (urls as Art) : null;
+  const base = art && theirs ? theirs : build;
+  const sw = o.sway && typeof o.sway === "object" ? (o.sway as Record<string, unknown>) : {};
+  const rig: Rig = {
+    ...base, box: { ...base.box }, light: { ...base.light }, glass: { ...base.glass },
+    sway: { from: within(sw.from, -base.size, base.size, base.sway.from), by: within(sw.by, 0, base.size, base.sway.by) },
+  };
+  const opening: Opening = o.opening === "fade" || o.opening === "cut" ? o.opening : "dissolve";
+  return {
+    art, rig, opening,
+    breath: within(o.breath, 1, 1.1, LOOK_KNOB.breath),
+    blackMs: Math.round(within(o.blackMs, 0, 1000, LOOK_KNOB.blackMs)),
+    enterMs: Math.round(within(o.enterMs, 0, 2000, LOOK_KNOB.enterMs)),
+    off: o.off === true,
+  };
+}
+
+/** Where a picture's box lands in a view: the picture `rig.points` wide in the view's middle, as iOS's native splash puts it. */
+export function placeIn(v: { w: number; h: number }, rig: Rig, b: Box): { left: number; top: number; width: number; height: number } {
+  const k = rig.points / rig.size;
+  return { left: (v.w - rig.points) / 2 + b.x * k, top: (v.h - rig.points) / 2 + b.y * k, width: b.w * k, height: b.h * k };
+}
+
+/** The file name an image URL is kept under on the phone: the same URL, the same file (FNV-1a, 52 bits, hex). */
+export function artFile(url: string): string {
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < url.length; i++) { const c = url.charCodeAt(i); h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0; h2 = Math.imul(h2 ^ c, 0x5bd1e995) >>> 0; }
+  return `launch-${h1.toString(16).padStart(8, "0")}${(h2 & 0xfffff).toString(16).padStart(5, "0")}.png`;
+}
+
+/** Whether bytes are a PNG (its eight-byte signature). */
+export const isPng = (b: Uint8Array): boolean => b.length > 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => b[i] === v);
+
 // --- what it opens onto -------------------------------------------------------------------------------------------
 
 /**

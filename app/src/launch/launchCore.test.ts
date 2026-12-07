@@ -11,6 +11,7 @@ import zlib from "node:zlib";
 import {
   BEATS, BEAT_MAX_MS, BLACK_MS, DARK, GROUND, SWAY_MIN_MS, beatTimes, firstMs, groundOf, isUp, isUpAgain,
   launchOnto, liftLaunch, openKeys, opensOnto, raiseLaunch, releaseLaunch, swayKeys, watchLaunch, type Keys,
+  ART_MAX_BYTES, BREATH, LOOK_KNOB, artFile, artUrl, isPng, placeIn, readLook, rigOf, type Rig,
 } from "./launchCore.ts";
 import { RIG } from "./launchRig.ts";
 
@@ -66,8 +67,11 @@ test("the native splash is the curtain's first frame: the glasses in the middle,
   assert.ok(px.every((v, i) => i % 4 !== 3 || v === 0), "Android's splash icon is nothing at all");
   // The curtain (and the boot view) put the picture the same way: RIG.points wide, in the middle.
   const src = curtain();
-  assert.match(src, /const K = RIG\.points \/ RIG\.size;/);
-  assert.match(src, /left: \(v\.w - RIG\.points\) \/ 2 \+ b\.x \* K, top: \(v\.h - RIG\.points\) \/ 2 \+ b\.y \* K, width: b\.w \* K, height: b\.h \* K/);
+  assert.match(src, /placeIn\(view, rig, b\)/);
+  for (const v of [{ w: 375, h: 812 }, { w: 430, h: 932 }, { w: 1024, h: 1366 }]) {
+    const at = placeIn(v, RIG as unknown as Rig, { x: 0, y: 0, w: RIG.size, h: RIG.size });
+    assert.deepEqual([at.left, at.top, at.width, at.height], [(v.w - RIG.points) / 2, (v.h - RIG.points) / 2, RIG.points, RIG.points], `${v.w}x${v.h}`);
+  }
 });
 
 test("the splash art: a square, nothing in it but the glass and the black round its corners, across its middle", () => {
@@ -192,6 +196,56 @@ test("the opening: the glasses dissolve into the black, eased at both ends, and 
   for (const d of [RIG.glass.x - RIG.box.x, RIG.glass.y - RIG.box.y, RIG.box.x + RIG.box.w - RIG.glass.x - RIG.glass.w, RIG.box.y + RIG.box.h - RIG.glass.y - RIG.glass.h]) assert.ok(d >= 6, `${d} px of frame`);
 });
 
+test("the look is the server's: every field held to its bounds, the build's wherever it says nothing usable", () => {
+  const build = RIG as unknown as Rig;
+  const own = readLook(null, build);
+  assert.deepEqual(own, { art: null, rig: { ...build, box: { ...build.box }, light: { ...build.light }, glass: { ...build.glass }, sway: { ...build.sway } },
+    opening: "dissolve", breath: LOOK_KNOB.breath, blackMs: LOOK_KNOB.blackMs, enterMs: LOOK_KNOB.enterMs, off: false });
+  assert.deepEqual(readLook(LOOK_KNOB, build), own, "the knob's own fallback is the build's launch");
+  assert.equal(LOOK_KNOB.breath, BREATH);
+  assert.equal(LOOK_KNOB.blackMs, BLACK_MS);
+  const theirs = readLook({ opening: "fade", breath: 1.05, blackMs: 300, enterMs: 0, off: true, sway: { by: 40, from: 10 } }, build);
+  assert.deepEqual([theirs.opening, theirs.breath, theirs.blackMs, theirs.enterMs, theirs.off, theirs.rig.sway.by, theirs.rig.sway.from], ["fade", 1.05, 300, 0, true, 40, 10]);
+  const wild = readLook({ opening: "explode", breath: 9, blackMs: -5, enterMs: 1e9, off: "yes", sway: { by: NaN } }, build);
+  assert.deepEqual([wild.opening, wild.breath, wild.blackMs, wild.enterMs, wild.off, wild.rig.sway.by], ["dissolve", LOOK_KNOB.breath, LOOK_KNOB.blackMs, LOOK_KNOB.enterMs, false, build.sway.by]);
+  for (const junk of [undefined, 3, "x", [], { art: 5, rig: "no" }]) assert.deepEqual(readLook(junk, build), own, JSON.stringify(junk));
+  // Art only whole, and only with a whole rig of its own: the build's geometry never draws the server's pictures.
+  const art = { glass: "https://cdn.example.com/a/glass.png", light: "/v1/launch/art/streaks.png", frame: "https://cdn.example.com/a/frame.png" };
+  const rig = { ...build, size: 600, points: 200 };
+  assert.equal(readLook({ art }, build).art, null, "no rig: no art");
+  assert.equal(readLook({ art: { ...art, frame: "" }, rig }, build).art, null, "two of three: no art");
+  const drawn = readLook({ art, rig }, build);
+  assert.deepEqual(drawn.art, art);
+  assert.equal(drawn.rig.size, 600);
+  assert.equal(rigOf({ ...rig, box: { x: 0, y: 0, w: 0, h: 10 } }), null, "a box with no width is no rig");
+  assert.equal(rigOf({ ...rig, sway: undefined }), null);
+  // URLs: https or our own path; nothing else is fetched.
+  for (const ok of ["https://a.b/c.png", "/v1/x.png"]) assert.equal(artUrl(ok), ok);
+  for (const bad of ["http://a.b/c.png", "file:///etc/passwd", "//evil.com/x.png", "https://a.b", "javascript:alert(1)", "/a b.png", "", "/" + "x".repeat(600), 7]) assert.equal(artUrl(bad), null, String(bad));
+  // Kept by URL: the same URL the same file, another URL another; and only a PNG, not too big.
+  assert.equal(artFile(art.glass), artFile(art.glass));
+  assert.notEqual(artFile(art.glass), artFile(art.frame));
+  assert.match(artFile(art.glass), /^launch-[0-9a-f]{13}\.png$/);
+  assert.ok(isPng(new Uint8Array(read("../../assets/launch/frame.png"))));
+  assert.ok(!isPng(new TextEncoder().encode("<html>not found</html>")));
+  assert.ok(ART_MAX_BYTES >= 1024 * 1024 && ART_MAX_BYTES <= 8 * 1024 * 1024);
+});
+
+test("the curtain draws the server's look, from the phone, and falls back to the build's", () => {
+  const src = curtain();
+  assert.match(src, /readLook\(obj\("app\.splash\.look", LOOK_KNOB\), RIG as unknown as Rig\)/, "the look is the knob, read through readLook");
+  assert.match(src, /const art = artNow\(look\);/, "the server's art only when every image is on the phone");
+  assert.match(src, /onError=\{onFail\}/, "an image that will not draw puts the build's back");
+  assert.match(src, /void fetchArt\(/, "the next launch's art is fetched after this one");
+  assert.match(src, /Platform\.OS === "ios" && !drawn\.theirs \? 1 : 0/, "the server's art fades in: the native splash cannot have it");
+  assert.match(src, /look\.opening === "cut"/);
+  assert.match(src, /if \(drawnNow\.current\.look\.off\) \{ hideNativeSplash\(\);/, "off: the native splash goes when the app is ready, nothing more");
+  const art = read("./launchArt.ts").toString();
+  assert.match(art, /isPng\(await got\.bytes\(\)\)/, "only a PNG is kept");
+  assert.match(art, /got\.size <= ART_MAX_BYTES/);
+  assert.match(art, /Paths\.document/, "kept where the system does not clear it");
+});
+
 test("what it opens onto: a plain opaque colour that is not as dark as the launch itself; else a fade", () => {
   assert.equal(opensOnto("#FFFFFF"), "#FFFFFF");
   assert.equal(opensOnto(" #fff "), "#FFFFFF");
@@ -282,11 +336,11 @@ test("the curtain: on the native driver, the light in a loop, the opening a diss
   assert.match(body, /Animated\.loop\(Animated\.timing\(sway, \{ toValue: 1, duration: 2 \* beats\.moveMs, easing: Easing\.linear, useNativeDriver: true \}\)\)/, "one linear run, looped: a native loop cannot hold a sequence");
   assert.doesNotMatch(body, /Animated\.loop\(\s*Animated\.sequence/);
   assert.match(body, /isReduceMotionEnabled\(\)[\s\S]{0,120}setStill\(true\)/, "Reduce Motion: nothing sways");
-  assert.match(src, /const PARTS = Object\.keys\(ART\)\.length/, "the native splash goes once every part is in");
+  assert.match(src, /const PARTS = Object\.keys\(BUILD_ART\)\.length/, "the native splash goes once every part is in");
   assert.equal((src.match(/onLoad=\{onPart\}/g)?.length ?? 0) + (src.match(/onLoad=\{part\}/g)?.length ?? 0), 3, "the glass, the light and the frame say when they are in");
   assert.equal(src.match(/fadeDuration=\{0\}/g)?.length, 3, "and are there at once: Android would fade each in on its own");
   const glasses = src.slice(src.indexOf("function Glasses("), src.indexOf("export function LaunchWait"));
-  assert.ok(glasses.indexOf("ART.glass") < glasses.indexOf("ART.light") && glasses.indexOf("ART.light") < glasses.indexOf("ART.frame"), "the paint, the light over it, the frame over both");
+  assert.ok(glasses.indexOf("src.glass") < glasses.indexOf("src.light") && glasses.indexOf("src.light") < glasses.indexOf("src.frame"), "the paint, the light over it, the frame over both");
   // Every image has its own width and height: one placed only by its edges is drawn at its pixel size on a phone.
   assert.equal(glasses.match(/<(Animated\.)?Image\b/g)?.length, 3);
   assert.doesNotMatch(glasses, /<(Animated\.)?Image[^>]*styles\.fill/, "no image is sized by top/left/right/bottom alone");
@@ -294,20 +348,22 @@ test("the curtain: on the native driver, the light in a loop, the opening a diss
   assert.match(glasses, /const whole = \{ position: "absolute" as const, left: 0, top: 0, width: w, height: h \}/);
   assert.doesNotMatch(glasses, /[bB]order\w*Radius/, "the glass's shape is the frame's: no rounded clip, which Android would leave jagged");
   // The opening: the glasses' opacity and nothing else; then a beat of black and the curtain is gone at once, not faded.
-  assert.match(body, /opacity: play\.out, transform: still \? \[\] : \[\{ scale: play\.breath \}\]/);
-  assert.match(body, /Animated\.timing\(open, \{ toValue: 1, duration: beats\.openMs, easing: Easing\.linear, useNativeDriver: true \}\)\.start\(\(\{ finished \}\) => \{ if \(finished\) later\(gone, BLACK_MS\); \}\)/);
+  assert.match(body, /opacity: fades \? 1 : play\.out, transform: still \? \[\] : \[\{ scale: play\.breath \}\]/, "dissolve: the glasses go");
+  assert.match(body, /styles\.ground, fades \? \{ opacity: play\.out \} : null/, "fade: the whole curtain goes");
+  assert.match(body, /const after = look\.opening === "dissolve" \? look\.blackMs : 0;/, "the beat of black only after a dissolve");
+  assert.match(body, /Animated\.timing\(open, \{ toValue: 1, duration: beats\.openMs, easing: Easing\.linear, useNativeDriver: true \}\)\.start\(\(\{ finished \}\) => \{ if \(finished\) later\(gone, after\); \}\)/);
   assert.doesNotMatch(src, /tintColor|bloom|play\.(grow|wash|spread|fill)|launchOnto/i);
-  assert.doesNotMatch(body, /opacity: fade/);
+  assert.doesNotMatch(body, /opacity: fade\b(?!s)/, "no fade of its own: the look says how it goes");
   // It can never stay up: the cap lifts it, and a going that never reports its end is ended.
   assert.match(body, /later\(\(\) => \{ life\.ready = true; liftLaunch\(\); go\(\); \}, capMs\)/);
-  assert.match(body, /later\(gone, beats\.openMs \+ BLACK_MS \+ 600\)/);
+  assert.match(body, /later\(gone, beats\.openMs \+ after \+ 600\)/);
 });
 
 test("the boot view is the launch standing still, and brings the curtain back for its wait", () => {
   const src = curtain();
   const wait = src.slice(src.indexOf("export function LaunchWait"), src.indexOf("function Curtain()"));
   assert.match(wait, /raiseLaunch\(\);\s*return \(\) => releaseLaunch\(onto\?\.current\);/);
-  assert.match(wait, /styles\.ground[\s\S]*<Glasses view=\{view\} light=\{REST\} \/>/, "the glasses on the launch's black, the light where the splash has it");
+  assert.match(wait, /styles\.ground[\s\S]*<Glasses view=\{view\} rig=\{drawn\.look\.rig\} src=\{drawn\.src\} light=\{restOf\(drawn\.look\.rig\)\}/, "the glasses on the launch's black, the light where the splash has it");
   assert.match(src, /ground: \{ \.\.\.fill, backgroundColor: GROUND \}/);
   const app = read("../sdui/SduiApp.tsx").toString();
   assert.match(app, /launchOnto\.current = groundOf\(shown \?\? screen, boot\?\.theme\);/);
