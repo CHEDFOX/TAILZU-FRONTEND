@@ -9,7 +9,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import zlib from "node:zlib";
 import {
-  BEATS, BEAT_MAX_MS, DARK, FADE_MS, GROUND, SPREAD, SWAY_MIN_MS, WASHED, beatTimes, coverScale, firstMs, groundOf, isUp, isUpAgain,
+  BEATS, BEAT_MAX_MS, BLACK_MS, DARK, GROUND, SWAY_MIN_MS, beatTimes, firstMs, groundOf, isUp, isUpAgain,
   launchOnto, liftLaunch, openKeys, opensOnto, raiseLaunch, releaseLaunch, swayKeys, watchLaunch, type Keys,
 } from "./launchCore.ts";
 import { RIG } from "./launchRig.ts";
@@ -135,7 +135,7 @@ test("the beats: the build's own, the server's where it set them, and never past
   assert.deepEqual(beatTimes({ holdMs: 200, moveMs: 900.4, openMs: 0 }), { holdMs: 200, moveMs: 900, openMs: 0 });
   assert.deepEqual(beatTimes({ holdMs: -50, moveMs: 1e9, openMs: NaN }), { holdMs: 0, moveMs: BEAT_MAX_MS, openMs: BEATS.openMs });
   const most = beatTimes({ holdMs: 1e9, moveMs: 1e9, openMs: 1e9 });
-  assert.ok(firstMs(most) + most.openMs + FADE_MS < 7000, "always inside the cap's default");
+  assert.ok(firstMs(most) + most.openMs + BLACK_MS < 7000, "always inside the cap's default");
   assert.equal(firstMs(BEATS), BEATS.holdMs + BEATS.moveMs, "a cold start shows the hold and one pass of the light");
   assert.ok(BEATS.moveMs >= SWAY_MIN_MS);
   // The curtain reads each knob with BEATS's own value as its fallback, written out so the knob manifest lists it.
@@ -177,39 +177,17 @@ test("the sway: from where the splash has the light, across and back, eased at b
   assert.ok(RIG.sway.by / RIG.glass.w > 0.05 && RIG.sway.by / RIG.glass.w < 0.2, "the light moves a little");
 });
 
-test("the opening: the glass floods with the app's colour while it grows, every curve eased at both ends", () => {
-  for (const cover of [8.9, 3, 25, 1, 0, NaN]) {
-    const k = openKeys(cover), to = Number.isFinite(cover) && cover > 1 ? cover : 1, what = `cover ${cover}`;
-    assert.deepEqual(Object.keys(k).sort(), ["fill", "grow", "spread", "wash"], "the glass changes; nothing is laid over it but the last frame's colour");
-    for (const [name, keys] of Object.entries(k)) wellFormed(keys, `${what} ${name}`);
-    assert.deepEqual([at(k.wash, 0), at(k.wash, 1), at(k.fill, 0), at(k.fill, 1), at(k.spread, 0), at(k.spread, 1)].map((v) => +v.toFixed(9)), [0, 1, 0, 1, 1, SPREAD], what);
-    assert.equal(k.grow.outputRange[0], 1, `${what}: the glasses start as the splash has them`);
-    assert.equal(k.grow.outputRange[k.grow.outputRange.length - 1], to, `${what}: and end with the glass over the whole screen, exactly`);
-    for (const [name, keys] of Object.entries(k)) {
-      const o = keys.outputRange, d = o.slice(1).map((v, i) => v - o[i]!);
-      d.forEach((v) => assert.ok(v >= -1e-12, `${what} ${name}: one way only`));
-      // no speed at either end: the first and last steps are nothing beside the biggest
-      const top = Math.max(...d.map(Math.abs));
-      if (top > 0) assert.ok(Math.abs(d[0]!) < top / 8 && Math.abs(d[d.length - 1]!) < top / 2, `${what} ${name}: it starts from rest and lands softly`);
-    }
-    // Slowly: the glass is still part red a third of the way in, and all the app's colour before the fill comes over it.
-    assert.ok(at(k.wash, 0.3) > 0.2 && at(k.wash, 0.3) < 0.8, `${what}: the red pales slowly`);
-    assert.ok(at(k.wash, WASHED + 0.03) === 1 && at(k.fill, WASHED + 0.03) === 0, `${what}: the glass is the colour before anything covers it`);
-    if (to > 2) assert.ok(at(k.grow, WASHED) > 1.5 && at(k.grow, WASHED) < to, `${what}: and it is growing all the while`);
-  }
-});
-
-test("the opening covers the screen, whatever its shape: the glass grows past every edge", () => {
-  const K = RIG.points / RIG.size, g = { w: RIG.glass.w * K, h: RIG.glass.h * K, rBottom: RIG.glass.rBottom * K };
-  for (const [w, h] of [[375, 667], [393, 852], [430, 932], [360, 800], [820, 1180], [1366, 1024], [932, 430], [320, 480]] as const) {
-    const s = coverScale(w, h, g);
-    assert.ok(g.h * s > h && (g.w - 2 * g.rBottom) * s > w, `${w}x${h}: its height, and its width between its round corners`);
-    assert.ok(s < 30, `${w}x${h}: ${s.toFixed(1)} times, no more than it needs`);
-  }
-  assert.ok(coverScale(1, 1, g) >= 1);
-  // The glasses sit in the picture's middle, so growing them about the screen's middle keeps the glass there.
-  assert.ok(Math.abs(RIG.box.x + RIG.box.w / 2 - RIG.size / 2) <= 1 && Math.abs(RIG.box.y + RIG.box.h / 2 - RIG.size / 2) <= 1);
-  // And the frame is black well past the glass on every side: nothing under it shows at its edge however big it is.
+test("the opening: the glasses dissolve into the black, eased at both ends, and the black stands only a beat", () => {
+  const k = openKeys();
+  assert.deepEqual(Object.keys(k), ["out"], "nothing grows and no colour comes: the glasses go, that is all");
+  wellFormed(k.out, "out");
+  assert.deepEqual([at(k.out, 0), at(k.out, 1)], [1, 0]);
+  const o = k.out.outputRange, d = o.slice(1).map((v, i) => o[i]! - v), top = Math.max(...d);
+  d.forEach((v) => assert.ok(v >= -1e-12, "only ever fainter"));
+  assert.ok(d[0]! < top / 8 && d[d.length - 1]! < top / 8, "it starts from rest and lands softly");
+  assert.ok(Math.abs(at(k.out, 0.5) - 0.5) < 1e-9, "half gone half-way");
+  assert.ok(BLACK_MS > 0 && BLACK_MS <= 250, "a beat of black, not a wait");
+  // The frame is black well past the glass on every side: no line of the paint under it at its edge.
   for (const d of [RIG.glass.x - RIG.box.x, RIG.glass.y - RIG.box.y, RIG.box.x + RIG.box.w - RIG.glass.x - RIG.glass.w, RIG.box.y + RIG.box.h - RIG.glass.y - RIG.glass.h]) assert.ok(d >= 6, `${d} px of frame`);
 });
 
@@ -294,32 +272,29 @@ test("the curtain's parts, at rest on the black, are the native splash on the bl
   assert.ok(off < 500 && worst < 40, `${off} pixels differ (worst by ${worst.toFixed(1)})`);
 });
 
-test("the curtain: on the native driver, the light in a loop, the opening a shape that stays sharp, Reduce Motion still", () => {
+test("the curtain: on the native driver, the light in a loop, the opening a dissolve and then gone at once, Reduce Motion still", () => {
   const src = curtain();
   const body = src.slice(src.indexOf("function Curtain()"), src.indexOf("export default class"));
-  assert.equal(body.match(/useNativeDriver: true/g)?.length, 4, "the glasses coming in, the sway, the opening and the fade");
+  assert.equal(body.match(/useNativeDriver: true/g)?.length, 3, "the glasses coming in, the sway and the opening");
   assert.doesNotMatch(src, /useNativeDriver: false/);
   assert.doesNotMatch(src, /interpolate(<\w+>)?\(\{[^}]*easing/, "the native driver throws on an easing inside an interpolation");
   assert.match(body, /Animated\.loop\(Animated\.timing\(sway, \{ toValue: 1, duration: 2 \* beats\.moveMs, easing: Easing\.linear, useNativeDriver: true \}\)\)/, "one linear run, looped: a native loop cannot hold a sequence");
   assert.doesNotMatch(body, /Animated\.loop\(\s*Animated\.sequence/);
   assert.match(body, /isReduceMotionEnabled\(\)[\s\S]{0,120}setStill\(true\)/, "Reduce Motion: nothing sways");
-  assert.match(body, /stillNow\.current \? null : launchOnto\(\)/, "and nothing opens: it fades");
   assert.match(src, /const PARTS = Object\.keys\(ART\)\.length/, "the native splash goes once every part is in");
   assert.equal((src.match(/onLoad=\{onPart\}/g)?.length ?? 0) + (src.match(/onLoad=\{part\}/g)?.length ?? 0), 3, "the glass, the light and the frame say when they are in");
   assert.equal(src.match(/fadeDuration=\{0\}/g)?.length, 3, "and are there at once: Android would fade each in on its own");
   const glasses = src.slice(src.indexOf("function Glasses("), src.indexOf("export function LaunchWait"));
   assert.ok(glasses.indexOf("ART.glass") < glasses.indexOf("ART.light") && glasses.indexOf("ART.light") < glasses.indexOf("ART.frame"), "the paint, the light over it, the frame over both");
   assert.doesNotMatch(glasses, /[bB]order\w*Radius/, "the glass's shape is the frame's: no rounded clip, which Android would leave jagged");
-  // The opening is the glasses themselves: the app's colour up inside the glass under a widening light, all of it
-  // growing; nothing is laid over them but that colour at the very end.
-  assert.match(glasses, /ART\.glass[\s\S]*backgroundColor: color, opacity: wash[\s\S]*ART\.light[\s\S]*transform: \[\{ translateX: light \}, \{ scaleX: spread \}\][\s\S]*ART\.frame/);
-  assert.match(body, /transform: still \? \[\] : \[\{ scale: play\.breath \}, \{ scale: play\.grow \}\]/);
-  assert.match(body, /<Glasses view=\{view\} light=\{still \? REST : play\.light\} spread=\{play\.spread\} wash=\{play\.wash\} color=\{onto\} onPart=\{part\} \/>/);
-  assert.match(body, /backgroundColor: onto, opacity: play\.fill/);
-  assert.doesNotMatch(src, /tintColor|bloom/i);
+  // The opening: the glasses' opacity and nothing else; then a beat of black and the curtain is gone at once, not faded.
+  assert.match(body, /opacity: play\.out, transform: still \? \[\] : \[\{ scale: play\.breath \}\]/);
+  assert.match(body, /Animated\.timing\(open, \{ toValue: 1, duration: beats\.openMs, easing: Easing\.linear, useNativeDriver: true \}\)\.start\(\(\{ finished \}\) => \{ if \(finished\) later\(gone, BLACK_MS\); \}\)/);
+  assert.doesNotMatch(src, /tintColor|bloom|play\.(grow|wash|spread|fill)|launchOnto/i);
+  assert.doesNotMatch(body, /opacity: fade/);
   // It can never stay up: the cap lifts it, and a going that never reports its end is ended.
   assert.match(body, /later\(\(\) => \{ life\.ready = true; liftLaunch\(\); go\(\); \}, capMs\)/);
-  assert.match(body, /later\(gone, beats\.openMs \+ FADE_MS \+ 600\)/);
+  assert.match(body, /later\(gone, beats\.openMs \+ BLACK_MS \+ 600\)/);
 });
 
 test("the boot view is the launch standing still, and brings the curtain back for its wait", () => {

@@ -194,10 +194,9 @@ export function useSplashGate({
       if (done) return;
       done = true;
       if (timer) clearTimeout(timer);
-      // The launch opens onto the first screen's own ground: its colour comes
-      // on in the launch's glass and grows to the whole screen, so the black
-      // launch reaches a white screen through white (src/launch/launchCore).
-      // The sign-in, the offline card and an error say none: there it fades.
+      // The lift says the first screen's own ground (src/launch/launchCore
+      // keeps it; this build's opening, the glasses dissolving into the black
+      // and then the screen at once, does not read it).
       liftLaunch(groundOf(screen, boot?.theme));
     };
     // The media wait belongs to the SCREEN path only. On every other path

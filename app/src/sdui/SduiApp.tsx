@@ -464,10 +464,10 @@ export default function SduiApp() {
   if (phase === "loading" || !theme || (!shown && !screenError)) {
     // THE BOOT VIEW IS THE LAUNCH, STANDING STILL: the glasses on black, exactly
     // where the native splash and the launch curtain put them (src/launch). At
-    // a cold start the curtain is over this, and opens onto the screen when the
+    // a cold start the curtain is over this, and opens when the
     // splash gate lifts it. After signing in this is the whole wait: it brings
     // the curtain back up over itself, and when the screen is here the curtain
-    // opens onto that screen's own ground, so black never cuts to white. No
+    // opens as the launch did (the glasses dissolve, then the screen). No
     // spinner, and no theme colour.
     return <LaunchWait onto={launchOnto} />;
   }

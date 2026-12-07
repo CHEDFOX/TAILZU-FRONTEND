@@ -9,13 +9,10 @@
  * (launchRig.ts), the same size in the same place on the same black, lifts the native splash from under it, and plays:
  * the light sways inside the glass, across and back, for as long as the app needs.
  *
- * THE OPENING is how black becomes the app without a cut. The app says what its first screen's ground is when it lifts
- * the launch (liftLaunch(ground); groundOf reads it from the screen). The glass itself turns that colour, as glass does when
- * light floods it: the light on it widens across it and its red pales, through rose, to the app's colour, while the
- * glasses grow, smoothly, until the glass is the whole screen; then the curtain fades, and under it is a screen of that
- * very colour. A white screen is reached through white, a cream one through cream. Where the first
- * screen is as dark as the launch (the sign-in), or says no colour, there is nothing to open onto and the curtain
- * simply fades (opensOnto).
+ * THE OPENING is the plainest one: the glasses dissolve into the black, smoothly; the black stands alone for a beat
+ * (BLACK_MS); and then the curtain is gone at once and the app is there. No colour is opened onto and nothing grows.
+ * (The app still says what its first screen's ground is when it lifts the launch, liftLaunch(ground), groundOf,
+ * opensOnto: earlier openings went through that colour, and a later one may again; this one does not read it.)
  *
  * The curtain comes up again for a later wait (raiseLaunch: the boot view after signing in) and opens the same way
  * when that wait is over (releaseLaunch).
@@ -32,14 +29,14 @@
 /** The ground: black. The NATIVE splash's colour (app.config.ts), so it is a constant: a server value could only break the join. */
 export const GROUND = "#000000";
 
-/** How long the curtain takes to fade onto the app once it has opened (or, with nothing to open onto, at once), ms. */
-export const FADE_MS = 320;
+/** How long the black stands alone, the glasses gone, before the app is there, ms. */
+export const BLACK_MS = 120;
 
 /**
  * The beats, ms: the glasses still, as the splash had them (hold); the light's pass across the glass, and each pass
- * back and across again while the app is not ready (move); the glass opening onto the app (open).
+ * back and across again while the app is not ready (move); the glasses dissolving into the black (open).
  */
-export const BEATS = { holdMs: 200, moveMs: 1400, openMs: 1100 } as const;
+export const BEATS = { holdMs: 200, moveMs: 1400, openMs: 700 } as const;
 export type Beats = { holdMs: number; moveMs: number; openMs: number };
 
 /** The longest any one beat may be, ms: a server value past it is cut to it. */
@@ -86,46 +83,14 @@ export const ease = (x: number): number => { const u = Math.max(0, Math.min(1, x
 /** How much bigger the glasses are at the far side of each sway: the picture breathes toward you, barely. */
 export const BREATH = 1.022;
 
-/** How many times wider the light on the glass gets as the glass floods: its streaks spread until they are all of it. */
-export const SPREAD = 5;
-
-/** The glass is all the app's colour this far through the opening; the rest is the glass still growing. */
-export const WASHED = 0.62;
-
 /**
- * THE OPENING, on u from 0 to 1. One thing happens: the glass floods with light and grows. Nothing is laid over the
- * glasses and nothing starts or stops at speed:
- *   `spread`  the light on the glass widening, from its own width to SPREAD times it;
- *   `wash`    the app's colour coming up inside the glass, under that light (its opacity): red, rose, the colour;
- *   `grow`    the glasses growing, by a ratio, eased at both ends, from their own size to `cover`, where the glass is
- *             over the whole screen (coverScale);
- *   `fill`    the app's colour over everything at the very end, so the last frame is that colour exactly.
+ * THE OPENING, on u from 0 to 1: `out`, how much of the glasses is left (their opacity), from all to none, with no
+ * speed at either end. After it the black stands for BLACK_MS and the curtain is gone at once.
  */
-export function openKeys(cover: number, steps = 40): Record<"spread" | "wash" | "grow" | "fill", Keys> {
-  const to = Number.isFinite(cover) && cover > 1 ? cover : 1, n = Math.max(4, Math.round(steps));
-  const make = (f: (u: number) => number): Keys => {
-    const k: Keys = { inputRange: [], outputRange: [] };
-    for (let i = 0; i <= n; i++) { k.inputRange.push(i / n); k.outputRange.push(f(i / n)); }
-    return k;
-  };
-  return {
-    spread: make((u) => 1 + (SPREAD - 1) * ease(u / WASHED)),
-    wash: make((u) => ease(u / WASHED)),
-    grow: make((u) => (u === 1 ? to : Math.pow(to, ease((u - 0.1) / 0.9)))),
-    fill: make((u) => ease((u - 0.8) / 0.2)),
-  };
-}
-
-/** The glass, in points: its width, its height, and how round its bottom corners are. */
-export type Shape = { w: number; h: number; rBottom: number };
-
-/**
- * How many times their drawn size the glasses must be, in the middle of a w x h screen, for the glass to be over all
- * of it, and a little over: its height past the screen's, and the part of its width between its round bottom corners
- * past the screen's width.
- */
-export function coverScale(w: number, h: number, glass: Shape): number {
-  return 1.06 * Math.max(1, w / Math.max(1, glass.w - 2 * glass.rBottom), h / Math.max(1, glass.h));
+export function openKeys(steps = 40): Record<"out", Keys> {
+  const n = Math.max(4, Math.round(steps)), out: Keys = { inputRange: [], outputRange: [] };
+  for (let i = 0; i <= n; i++) { out.inputRange.push(i / n); out.outputRange.push(1 - ease(i / n)); }
+  return { out };
 }
 
 // --- what it opens onto -------------------------------------------------------------------------------------------

@@ -19,25 +19,24 @@ the light, frame.png the ground's black with the glass's shape cut out, which is
 src/launch/launchRig.ts, generated), the same size in the same place, lifts the native splash, and sways the light
 across the glass and back: one linear run looped on the native driver, read through cosine keys (launchCore swayKeys).
 
-THE OPENING is how black becomes the app with no cut. The splash gate lifts the launch with the first screen's own
-ground (liftLaunch(groundOf(screen, boot?.theme)): the Screen node's background, through the theme's names, else the
-theme's bg). The glass itself turns that colour, as glass flooded with light does: the light on it widens across it
-(SPREAD) and that colour comes up inside it under the light (a plain layer between the paint and the light, inside the
-frame's cut-out), red through rose to the colour, while the glasses grow until the glass is the whole screen; then that
-colour is over everything, the curtain fades, and the screen under it is that same colour. Nothing is laid over the
-glasses and every curve is a smootherstep (launchCore ease, openKeys, coverScale): earlier tries grew a hard-edged
-white shape (looked cheap) and then a soft round light over the glass (not the glass changing). The frame has 8 px of
-black round the glass (gen.mjs BOX_PAD) and the paint stops half-way into it, so no line shows at its edge however big
-it grows. While waiting, the glasses also breathe a little with the sway
-(BREATH). A ground as dark as the launch (the sign-in, the app's black theme) or none said: a plain fade (opensOnto).
-Reduce Motion: nothing sways, nothing opens, it fades.
+THE OPENING (the user's choice after seeing three): the glasses dissolve into the black (their opacity, a
+smootherstep over openMs, launchCore openKeys), the black stands a beat (BLACK_MS 120), and the curtain is gone at once:
+an instant change to the app, no fade and nothing growing. Tried and dropped: a hard white shape growing (cheap), a
+soft round light over the glass, the glass turning red to white while growing. The splash gate still lifts with the
+first screen's ground (liftLaunch(groundOf(...)), opensOnto); this opening does not read it. While waiting, the glasses
+breathe a little with the sway (BREATH). Reduce Motion: nothing sways; the dissolve is the same. The frame has 8 px of
+black round the glass (gen.mjs BOX_PAD) and the paint stops half-way into it.
+
+IN STEP WITH THE NATIVE SPLASH: iOS draws splash.png 300 pt wide in the screen's middle; the curtain draws the same
+three layers the same size in the middle of the whole window on the same black and lifts the native splash only once
+all three have loaded (launchCore.test.ts composites them against splash.png). Android's native splash is black alone
+(API 31+ can only show a small icon), so there is nothing to line up: the glasses fade in on the curtain (420 ms).
 
 The boot view (SduiApp, LaunchWait) is the glasses on black standing still. After signing in it brings the curtain
-back up over itself (raiseLaunch) and, when the screen is here, the curtain opens onto that screen's ground
-(releaseLaunch): so the wait after sign-in no longer cuts from black to a white screen. At a cold start those two
+back up over itself (raiseLaunch) and, when the screen is here, the curtain opens the same way (releaseLaunch). At a cold start those two
 calls do nothing; that lift is the splash gate's.
 
-The beats are knobs (app.splash.holdMs 200, moveMs 1400, openMs 1100; visorMs is gone), held to 0..2000; maxHoldMs still opens the
+The beats are knobs (app.splash.holdMs 200, moveMs 1400, openMs 700; visorMs is gone), held to 0..2000; maxHoldMs still opens the
 app whatever happens. Everything is drawn by tools/media/brand/visor-icon/gen.mjs (README there). launchCore.test.ts
 reads the shipped art, composites the three layers on black and checks they are the splash, checks the sway loops with
 no step, the opening starts as the glass and covers every screen shape, and what each ground opens onto.

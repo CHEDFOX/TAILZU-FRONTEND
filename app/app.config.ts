@@ -926,8 +926,8 @@ const config: ExpoConfig = {
     //
     // THE LAUNCH STARTS FROM THIS FRAME. src/launch/LaunchCurtain draws the same
     // glasses the same size in the same place on the same black, lifts this
-    // splash from under it, sways the light on the glass, and then opens
-    // through the glass onto the app's first screen. backgroundColor here is
+    // splash from under it, sways the light on the glass, and then dissolves
+    // the glasses into the black and is gone, the app there at once. backgroundColor here is
     // GROUND in src/launch/launchCore.ts and imageWidth is RIG.points in
     // src/launch/launchRig.ts (launchCore.test.ts holds them together): change
     // one, change both, and a change here needs a new native build.

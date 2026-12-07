@@ -214,8 +214,8 @@ export default function App() {
         {BlipHost ? <BlipHost /> : null}
         {/* The launch: the splash's own picture over everything (the glasses on
             black, the light on the glass swaying), until the app has a screen;
-            then the glass opens onto that screen's own colour and the curtain
-            is gone (src/launch). It comes back only for a later boot wait. */}
+            then the glasses dissolve into the black and the curtain
+            is gone at once (src/launch). It comes back only for a later boot wait. */}
         <LaunchCurtain />
       </SafeAreaProvider>
     );
