@@ -44,7 +44,7 @@ Every layer is centred on the head's own middle (x = 1000.5), so the antennas ne
 
 ## The splash on each platform
 
-iOS's native splash draws `splash.png` `SPLASH.points` (300) points wide in the middle of the screen, on black (`app.config.ts`: `imageWidth`). It is not the full-screen image: that one is scaled to cover the screen, so the glasses would be a different size on every phone and the launch could not draw them to match. The glass is `SPLASH.glass` (280) points across on every phone.
+The native splash is plain black on both platforms (`app.config.ts`): no picture of the glasses ships in the binary, so the launch can be anything the server says. The launch draws the glasses `SPLASH.points` (180) points wide in the middle of the screen; the glass is `SPLASH.glass` (168) points across.
 
 Android's splash, from API 31, is the system one: a colour and a small icon cut to a circle, too small for the glasses. So there the native splash is the black alone (`blank.png`), and the glasses fade in with the launch.
 
@@ -60,7 +60,7 @@ The frame is what gives the glass its shape. React Native can only clip to circu
 
 `splash.svg` is those same three layers, so the launch's drawing of them is the splash. The launch test composites them on black and compares; the only differences are along the soft edge of the round corners, where two renderings of one curve land up to a sixth of a pixel apart.
 
-`--app` also writes `app/src/launch/launchRig.ts`: the box, the light's place and its sway (`SPLASH.from`, `SPLASH.by`, in picture px), and the glass as a rounded rectangle, which is the shape the launch opens through. Change the visor or `SPLASH`, re-run with `--app`, and the rig follows. `SPLASH.points` must stay the `imageWidth` in `app.config.ts` (the test holds them together).
+`--app` also writes `app/src/launch/launchRig.ts`: the box, the light's place and its sway (`SPLASH.from`, `SPLASH.by`, in picture px), and the glass as a rounded rectangle, which is the shape the launch opens through. Change the visor or `SPLASH`, re-run with `--app`, and the rig follows.
 
 ## Regenerating
 
@@ -73,7 +73,7 @@ The frame is what gives the glass its shape. React Native can only clip to circu
 - `adaptive-icon.png`
 - `adaptive-icon-background.png`
 - `adaptive-icon-monochrome.png`
-- `launch/splash.png`, `launch/blank.png`
+- `launch/blank.png` (the native splash's icon on both platforms: nothing)
 - `launch/glass.png`, `launch/streaks.png`, `launch/frame.png`
 
 The icon and the splash are native assets: a change to either needs a new native build.

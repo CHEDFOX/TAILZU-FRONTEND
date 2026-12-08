@@ -5,7 +5,7 @@
 // `by` px and back); and the glass as a rounded rectangle (glass: the shape the launch opens through).
 export const RIG = {
   size: 1200,
-  points: 300,
+  points: 180,
   box: { x: 32, y: 378, w: 1136, h: 444 },
   light: { x: 48, y: 339, w: 797, h: 518 },
   sway: { from: -44, by: 120 },

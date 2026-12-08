@@ -204,8 +204,9 @@ const config: ExpoConfig = {
   // Reminders, Focus, motion, sleep, arrival reminders and attestation (perms2/SPEC.md). The
   // lookup only sees the LIVE version, never an approved one not yet released: check App
   // Store Connect too. 8.9.1 was approved and its train closed the same way (7 Dec 2026, errors
-  // 90186 / 90062), so 8.9.2 is this one: the visor icon and the glasses launch.
-  version: "8.9.2",
+  // 90186 / 90062), so 8.9.2 was the visor icon and the glasses launch. 8.9.3 is this one:
+  // the native splash plain black on both platforms, and the launch's motion from the server.
+  version: "8.9.3",
   orientation: "portrait",
   // TWO SCHEMES, and the second one is why Google sign-in returns to the app.
   //
@@ -914,24 +915,15 @@ const config: ExpoConfig = {
     //    module (perms2/SPEC.md 8.5). No npm package: @expo/app-integrity has no
     //    DeviceCheck, no config plugin, and pins an older Play Integrity.
     "expo-video",
-    // Splash / launch screen: the glasses. The bot's red visor alone, in the
-    // middle of a black screen (assets/launch/splash.png: tools/media/brand/
-    // visor-icon/gen.mjs; a square, transparent where the black shows).
-    //
-    // iOS draws it imageWidth points wide in the middle of the screen (NOT the
-    // full-screen image: that one is scaled to cover, so the glasses would be
-    // a different size on every phone). Android's splash, from API 31, is the
-    // SYSTEM one: a colour and a small icon cut to a circle, too small for the
-    // glasses, so there it is the black alone (assets/launch/blank.png, a
-    // transparent icon) and the glasses fade in with the launch curtain.
-    //
-    // THE LAUNCH STARTS FROM THIS FRAME. src/launch/LaunchCurtain draws the same
-    // glasses the same size in the same place on the same black, lifts this
-    // splash from under it, sways the light on the glass, and then dissolves
-    // the glasses into the black and is gone, the app there at once. backgroundColor here is
-    // GROUND in src/launch/launchCore.ts and imageWidth is RIG.points in
-    // src/launch/launchRig.ts (launchCore.test.ts holds them together): change
-    // one, change both, and a change here needs a new native build.
+    // Splash / launch screen: PLAIN BLACK, on both platforms, and nothing on it.
+    // The launch itself is the server's (src/launch/LaunchCurtain plays
+    // "app.splash.look"): it starts from black and draws whatever it says, so
+    // a new launch never needs a store build. A picture here would be in the
+    // binary, and every launch would have to start from it. iOS and Android
+    // both get assets/launch/blank.png, a transparent icon: the black alone.
+    // backgroundColor is GROUND in src/launch/launchCore.ts
+    // (launchCore.test.ts holds them together), and a change here needs a new
+    // native build.
     //
     // Light mode gets the same: the black is the launch's ground, not a theme.
     [
@@ -939,7 +931,7 @@ const config: ExpoConfig = {
       {
         backgroundColor: "#000000",
         dark: { backgroundColor: "#000000" },
-        ios: { image: "./assets/launch/splash.png", imageWidth: 300 },
+        ios: { image: "./assets/launch/blank.png", imageWidth: 64 },
         android: { image: "./assets/launch/blank.png", imageWidth: 64 },
       },
     ],
