@@ -1,5 +1,11 @@
 # Being built right now (read before you start)
 
+## 8 Dec: A SITE'S SIGN-IN BELONGS TO THE ACCOUNT (SiteView `session`, capability `SiteViewSession`)
+
+Holds: `sdui/components/SiteView.tsx`, `siteViewCore.ts` (+ test), `siteCookies.ts`, `siteSession.ts`, the `SiteViewSession` name in
+`sdui/registry.ts` and its filter in `sdui/client/capabilities.ts`, and `@preeternal/react-native-cookie-manager` in package.json
+(a native module: a store build, then the capability turns itself on). Remove this item when it lands.
+
 ## 6 Dec: THE VISOR ICON, AND A LAUNCH THAT IS ONLY THE GLASSES
 
 The app icon is the bot's head in deep black with its red visor, on a lighter black (#1F1F1F;

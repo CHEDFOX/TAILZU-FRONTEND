@@ -5,8 +5,10 @@
 import test from "node:test";
 import assert from "node:assert";
 import {
-  CLEAR_LOOKS, freshSignIn, hostAllowed, parseSiteMessage, pressed, readOf, signInStep, siteViewOf, wrapScript,
-  type PageShape, type SignInState,
+  CLEAR_LOOKS, cookieBelongs, cookieUrl, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, hostAllowed, mayPut, mergeStorage,
+  parseSiteMessage, pressed, probeHosts, readOf, rowsForOrigin, sessionAtOf, sessionOf, signInStep, siteHostsOf, siteViewOf,
+  storageReadScript, storageRowsOf, storageWriteScript, toLibCookie, wrapScript,
+  type PageShape, type SignInState, type SiteCookie, type StorageRow,
 } from "./siteViewCore.ts";
 
 const SCRIPTS = { shape: "({signIn:false})", findLogin: "({clicked:null})", read: "({text:''})" };
@@ -157,4 +159,196 @@ test("a read that says the page has not drawn yet is a wait, not an empty read (
   assert.deepStrictEqual(parseSiteMessage(JSON.stringify({ k: "read", v: { wait: true } })), { k: "wait" });
   const r = parseSiteMessage(JSON.stringify({ k: "read", v: { url: "https://www.swiggy.com/my-account/orders", title: "t", text: "₹240 Reorder" } }));
   assert.strictEqual(r?.k, "read");
+});
+
+
+// ------------------------------------------------------------------ the account's session
+
+const NOW = 1_800_000_000;
+const SITE = ["swiggy.com"];
+const ck = (o: Partial<SiteCookie> = {}): SiteCookie => ({ name: "sid", value: "abc", domain: ".swiggy.com", path: "/", ...o });
+
+test("session.at: a path on our API and nothing else", () => {
+  assert.strictEqual(sessionAtOf({ at: "/v1/sites/swiggy.com/session" }), "/v1/sites/swiggy.com/session");
+  assert.strictEqual(siteViewOf({ ...PROPS, session: { at: "/v1/sites/x/session" } })?.session?.at, "/v1/sites/x/session");
+  for (const bad of ["https://evil.example/v1/x", "//evil.example/v1/x", "/v2/x", "v1/x", "/v1/../admin", "/v1/a//b", "/v1/%2e%2e/x", "/v1/a%2Fb", "/v1/a\\b", "/v1/a b", "/v1/a@b", "/v1/a\n", "", 7, null, undefined]) {
+    assert.strictEqual(sessionAtOf({ at: bad }), undefined, String(bad));
+  }
+  assert.strictEqual(sessionAtOf(undefined), undefined);
+  assert.strictEqual(siteViewOf({ ...PROPS, session: { at: "https://evil.example/" } })?.session, undefined, "a bad path is no session, the SiteView still draws");
+  assert.strictEqual(siteViewOf(PROPS)?.session, undefined);
+});
+
+test("the hand-offs are not the site: Google's and Apple's cookies are never kept or sent", () => {
+  assert.deepStrictEqual(siteHostsOf({ hosts: ["swiggy.com", "accounts.google.com", "appleid.apple.com"] }), ["swiggy.com"]);
+});
+
+test("a cookie belongs to the site, a subdomain of it, or the parent the site owns, and nothing else", () => {
+  assert.ok(cookieBelongs(".swiggy.com", SITE));
+  assert.ok(cookieBelongs("www.swiggy.com", SITE));
+  assert.ok(cookieBelongs("swiggy.com", ["www.swiggy.com"]), "the parent a site owns");
+  assert.ok(!cookieBelongs(".com", ["swiggy.com"]), "a public suffix is nobody's");
+  assert.ok(!cookieBelongs(".co.in", ["flipkart.co.in"]));
+  assert.ok(!cookieBelongs("evilswiggy.com", SITE));
+  assert.ok(!cookieBelongs("swiggy.com.evil.example", SITE));
+  assert.ok(!cookieBelongs(".google.com", SITE));
+  assert.ok(!cookieBelongs("", SITE));
+  assert.ok(!cookieBelongs(undefined, SITE));
+});
+
+test("probe hosts: the site's, the page's, where it went, and www. of each, shortest first, only under the site", () => {
+  assert.deepStrictEqual(probeHosts(SITE, "https://www.swiggy.com/auth"), ["swiggy.com", "www.swiggy.com"]);
+  assert.deepStrictEqual(probeHosts(SITE, "https://www.swiggy.com/", ["api.swiggy.com", "evil.example"]), ["swiggy.com", "api.swiggy.com", "www.swiggy.com", "www.api.swiggy.com"]);
+  assert.deepStrictEqual(probeHosts(["flipkart.co.in"], "https://www.flipkart.co.in/"), ["flipkart.co.in", "www.flipkart.co.in"]);
+  assert.deepStrictEqual(probeHosts(SITE, "not a url"), ["swiggy.com", "www.swiggy.com"]);
+});
+
+test("a cookie from the library, as the server keeps it: expires in seconds, session cookies stay session, expired ones are skipped", () => {
+  const lib = { name: "sid", value: "abc", domain: ".swiggy.com", path: "/a", secure: true, httpOnly: true, sameSite: "lax", expires: "2027-06-15T08:00:00.000Z" };
+  assert.deepStrictEqual(fromLibCookie(lib, "swiggy.com", NOW), { name: "sid", value: "abc", domain: ".swiggy.com", path: "/a", secure: true, httpOnly: true, sameSite: "lax", expires: Date.parse("2027-06-15T08:00:00.000Z") / 1000 });
+  const session = fromLibCookie({ name: "s", value: "1", domain: "www.swiggy.com", path: "/" }, "x.com", NOW);
+  assert.strictEqual(session?.expires, undefined, "no expiry = a session cookie");
+  assert.strictEqual(fromLibCookie({ ...lib, expires: "2020-01-01T00:00:00.000Z" }, "swiggy.com", NOW), null, "already expired");
+  assert.strictEqual(fromLibCookie({ ...lib, expires: "not a date" }, "swiggy.com", NOW)?.expires, undefined, "an unreadable date is a session cookie");
+  // Android's store may give name and value alone: the address it was asked at labels it.
+  assert.deepStrictEqual(fromLibCookie({ name: "a", value: "b" }, "www.swiggy.com", NOW), { name: "a", value: "b", domain: "www.swiggy.com", path: "/" });
+  for (const bad of [null, "x", { value: "v" }, { name: "bad name", value: "v" }, { name: "n", value: "a;b" }, { name: "n", value: "a\nb" }, { name: "n", value: 4 }, { name: "n", value: "v", domain: "<x>" }]) {
+    assert.strictEqual(fromLibCookie(bad, "swiggy.com", NOW), null, JSON.stringify(bad));
+  }
+});
+
+test("a cookie to the library: the url is https://domain+path, the domain keeps its dot, expires is an ISO string, expired is skipped", () => {
+  const m = toLibCookie(ck({ path: "/app", expires: 1_900_000_000, secure: true, httpOnly: true, sameSite: "strict" }), NOW);
+  assert.strictEqual(m?.url, "https://swiggy.com/app");
+  assert.deepStrictEqual(m?.cookie, { name: "sid", value: "abc", domain: ".swiggy.com", path: "/app", expires: "2030-03-17T17:46:40.000Z", secure: true, httpOnly: true, sameSite: "strict" });
+  assert.strictEqual(cookieUrl({ domain: ".swiggy.com", path: "/" }), "https://swiggy.com/");
+  assert.strictEqual(toLibCookie(ck(), NOW)?.cookie.expires, undefined, "a session cookie has no expires");
+  assert.strictEqual(toLibCookie(ck({ expires: NOW - 1 }), NOW), null);
+  assert.strictEqual(toLibCookie(ck({ expires: NOW }), NOW), null);
+  assert.strictEqual(toLibCookie(ck({ expires: 1e15 }), NOW)?.cookie.expires, "9999-12-31T23:59:59.000Z", "clamped to a date a store can write");
+  assert.strictEqual(toLibCookie(ck({ sameSite: "none" }), NOW)?.cookie.sameSite, undefined, "none without secure would be refused");
+  assert.strictEqual(toLibCookie(ck({ sameSite: "none", secure: true }), NOW)?.cookie.sameSite, "none");
+  for (const bad of [ck({ name: "a b" }), ck({ value: "a;b" }), ck({ path: "x" }), ck({ domain: "" }), ck({ domain: "a b.com" }), ck({ expires: Number.NaN })]) {
+    assert.strictEqual(toLibCookie(bad, NOW), null, JSON.stringify(bad));
+  }
+});
+
+test("a cookie goes both ways without changing", () => {
+  const c = ck({ expires: 1_900_000_000, secure: true, httpOnly: true, sameSite: "lax", path: "/x" });
+  const m = toLibCookie(c, NOW)!;
+  assert.deepStrictEqual(fromLibCookie(m.cookie, "swiggy.com", NOW), c);
+});
+
+test("one cookie per name, domain and path", () => {
+  const list = [ck(), ck({ value: "second" }), ck({ path: "/a" }), ck({ domain: "www.swiggy.com" }), ck({ domain: "SWIGGY.com" })];
+  assert.deepStrictEqual(dedupeCookies(list).map((c) => `${c.domain}${c.path}`), [".swiggy.com/", ".swiggy.com/a", "www.swiggy.com/"].map((x) => x), "the leading dot and case do not make a second cookie");
+});
+
+test("deleting a cookie by overwriting it: host-only and each domain level the site could own, never a public suffix", () => {
+  const h = expiryHeaders("www.swiggy.com", "sid");
+  assert.strictEqual(h[0], "sid=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/");
+  assert.deepStrictEqual(h.slice(1).map((x) => x.split("Domain=")[1]), ["www.swiggy.com", "swiggy.com"]);
+  assert.ok(expiryHeaders("shop.flipkart.co.in", "a").every((x) => !/Domain=(co\.in|in)$/.test(x)));
+  assert.deepStrictEqual(expiryHeaders("swiggy.com", "bad name"), []);
+});
+
+test("the server's answer: only this site's cookies are kept, a refused list is a bad answer, and storage is held to the site's origins", () => {
+  const good = ck({ name: "a" });
+  const other = ck({ name: "b", domain: ".bank.example" });
+  const s = sessionOf({ cookies: [good, other], storage: [["https://www.swiggy.com", "k", "v"], ["https://bank.example", "k", "v"]] }, SITE, NOW);
+  assert.deepStrictEqual(s?.cookies.map((c) => c.name), ["a"], "a cookie for another site is never set");
+  assert.deepStrictEqual(s?.storage, [["https://www.swiggy.com", "k", "v"]]);
+  assert.strictEqual(sessionOf({ cookies: [other], storage: [] }, SITE, NOW), null, "all refused is not an empty account");
+  assert.deepStrictEqual(sessionOf({ cookies: [], storage: [] }, SITE, NOW), { cookies: [], storage: [] }, "an empty one is empty");
+  assert.strictEqual(sessionOf({ storage: [] }, SITE, NOW), null);
+  assert.strictEqual(sessionOf("oops", SITE, NOW), null);
+  assert.strictEqual(sessionOf(null, SITE, NOW), null);
+  assert.deepStrictEqual(sessionOf({ cookies: [ck({ expires: NOW - 5 })].concat(good), storage: [] }, SITE, NOW)?.cookies.length, 1, "an expired cookie is dropped");
+  assert.strictEqual(sessionOf({ cookies: new Array(1000).fill(good), storage: [] }, SITE, NOW)?.cookies.length, 300, "capped");
+});
+
+test("storage rows: https origins of the site only, exact origin form, sizes held", () => {
+  const rows = storageRowsOf([
+    ["https://www.swiggy.com", "k", "v"], ["http://www.swiggy.com", "k", "v"], ["https://www.swiggy.com/path", "k", "v"],
+    ["https://evil.example", "k", "v"], ["https://www.swiggy.com", "", "v"], ["https://www.swiggy.com", "k", "x".repeat(8193)],
+    ["https://www.swiggy.com", "k", "x".repeat(8192)], ["https://www.swiggy.com", "k"], "no", ["https://www.swiggy.com", 1, 2],
+  ], SITE);
+  assert.strictEqual(rows.length, 2);
+  assert.strictEqual(rows[1][2].length, 8192);
+  assert.deepStrictEqual(storageRowsOf("nope", SITE), []);
+});
+
+test("only the loaded page's own origin gets its rows", () => {
+  const rows: StorageRow[] = [["https://www.swiggy.com", "a", "1"], ["https://swiggy.com", "b", "2"], ["https://www.swiggy.com", "c", "3"]];
+  assert.deepStrictEqual(rowsForOrigin(rows, "https://www.swiggy.com/some/page?x=1").map((r) => r[1]), ["a", "c"]);
+  assert.deepStrictEqual(rowsForOrigin(rows, "https://swiggy.com/").map((r) => r[1]), ["b"]);
+  assert.deepStrictEqual(rowsForOrigin(rows, "http://www.swiggy.com/"), [], "another scheme is another origin");
+  assert.deepStrictEqual(rowsForOrigin(rows, "https://www.swiggy.com.evil.example/"), []);
+  assert.deepStrictEqual(rowsForOrigin(rows, "about:blank"), []);
+  assert.deepStrictEqual(rowsForOrigin(rows, "garbage"), []);
+});
+
+test("the storage scripts: valid JavaScript, the write checks the origin itself, the read is capped, and a hostile value cannot break out", () => {
+  const evil = "\"});alert(1);({\"";
+  const w = storageWriteScript("https://www.swiggy.com", [["k", evil], ["a\u2028b", "line\nbreak"]]);
+  new Function(w);
+  assert.ok(w.includes('"https://www.swiggy.com"') && w.includes("location.origin===o"));
+  assert.ok(w.includes('"stored"') && w.endsWith("true;"));
+  assert.ok(!w.includes("\n"), "one line");
+  const r = storageReadScript();
+  new Function(r);
+  assert.ok(r.includes("rows.length<200") && r.includes("<=8192") && r.includes("<=256") && r.endsWith("true;"));
+  // Run the write against a stand-in page and see what lands.
+  const stored: Record<string, string> = {};
+  const posts: string[] = [];
+  const page = (origin: string) => new Function("location", "localStorage", "window", w)({ origin }, { setItem: (k: string, v: string) => { stored[k] = v; } }, { ReactNativeWebView: { postMessage: (m: string) => posts.push(m) } });
+  page("https://other.example");
+  assert.deepStrictEqual(Object.keys(stored), [], "the page moved: nothing is written into another origin");
+  assert.strictEqual(parseSiteMessage(posts[0]) && (parseSiteMessage(posts[0]) as { n: number }).n, 0);
+  page("https://www.swiggy.com");
+  assert.strictEqual(stored.k, evil);
+  assert.strictEqual((parseSiteMessage(posts[1]) as { n: number }).n, 2);
+});
+
+test("the storage read, run on a stand-in page: its rows, the origin, and nothing over the caps", () => {
+  const data: Record<string, string> = { a: "1", big: "x".repeat(8193), ok: "y".repeat(8192) };
+  for (let i = 0; i < 300; i++) data[`k${i}`] = "v";
+  const keys = Object.keys(data);
+  const ls = { get length() { return keys.length; }, key: (i: number) => keys[i] ?? null, getItem: (k: string) => data[k] ?? null };
+  const posts: string[] = [];
+  new Function("window", "location", storageReadScript().replace("window.localStorage", "window.localStorage"))({ localStorage: ls, ReactNativeWebView: { postMessage: (m: string) => posts.push(m) } }, { origin: "https://www.swiggy.com" });
+  const m = parseSiteMessage(posts[0]);
+  assert.strictEqual(m?.k, "store");
+  if (m?.k !== "store") return;
+  assert.strictEqual(m.v.origin, "https://www.swiggy.com");
+  assert.strictEqual(m.v.rows.length, 200);
+  assert.ok(!m.v.rows.some((r) => r[0] === "big"), "a value over 8192 is left out");
+  assert.ok(m.v.rows.some((r) => r[0] === "ok"));
+});
+
+test("a long storage dump is accepted, but only as a storage dump; a page cannot send another kind that long", () => {
+  const rows = Array.from({ length: 75 }, (_, i) => [`k${i}`, "z".repeat(5000)]);
+  const dump = JSON.stringify({ k: "store", v: { origin: "https://www.swiggy.com", rows } });
+  assert.ok(dump.length > 120_000);
+  const m = parseSiteMessage(dump);
+  assert.strictEqual(m?.k === "store" && m.v.rows.length, 75);
+  assert.strictEqual(parseSiteMessage(JSON.stringify({ k: "read", v: { text: "z".repeat(130_000) } })), null);
+  assert.strictEqual(parseSiteMessage("x".repeat(1_300_000)), null);
+  const huge = parseSiteMessage(JSON.stringify({ k: "store", v: { origin: "https://a.example", rows: Array.from({ length: 140 }, (_, i) => [`k${i}`, "z".repeat(8000)]) } }));
+  assert.ok(huge?.k === "store" && huge.v.rows.length === 49, "capped by the total, 400 000 characters");
+  assert.deepStrictEqual(parseSiteMessage(JSON.stringify({ k: "stored", v: { n: 3 } })), { k: "stored", n: 3 });
+  assert.deepStrictEqual(parseSiteMessage(JSON.stringify({ k: "stored", v: { n: "x" } })), { k: "stored", n: 0 });
+});
+
+test("what is sent as storage: the account's other origins stay, this origin is replaced, and a dump that failed changes nothing", () => {
+  const had: StorageRow[] = [["https://www.swiggy.com", "old", "1"], ["https://swiggy.com", "other", "2"]];
+  assert.deepStrictEqual(mergeStorage(had, null, SITE), had, "the page did not answer: the account's rows go back as they were");
+  assert.deepStrictEqual(mergeStorage(had, { origin: "https://www.swiggy.com", rows: [["new", "9"]] }, SITE), [["https://swiggy.com", "other", "2"], ["https://www.swiggy.com", "new", "9"]]);
+  assert.deepStrictEqual(mergeStorage(had, { origin: "https://www.swiggy.com", rows: [] }, SITE), [["https://swiggy.com", "other", "2"]], "an origin that now holds nothing is emptied");
+  assert.deepStrictEqual(mergeStorage(had, { origin: "https://evil.example", rows: [["x", "y"]] }, SITE), had, "an origin that is not the site's is not sent");
+});
+
+test("a PUT is never an empty cookie list", () => {
+  assert.strictEqual(mayPut([]), false);
+  assert.strictEqual(mayPut([ck()]), true);
 });

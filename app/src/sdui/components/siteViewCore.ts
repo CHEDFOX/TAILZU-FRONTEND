@@ -4,7 +4,7 @@
  *
  * A SiteView is a REAL site in a real, persistent WebView: the person signs in to Swiggy or Amazon on the site's own
  * page, full size, with their own keyboard and the SMS code filling itself in, and stays signed in there the way any
- * browser does. Nothing of that session ever leaves the phone. What leaves is what a page said — read here, sent as
+ * browser does. Without a `session` prop (below) nothing of that session leaves the phone. What leaves is what a page said — read here, sent as
  * words — which the server turns into a card. (The server's docs/sites.md, "Signed in on the phone".)
  *
  * The scripts it runs come FROM the server (src/sites/phone.ts there), each an expression that evaluates to a plain
@@ -17,6 +17,20 @@
  *   parseSiteMessage(d)   what came back, size-capped and shaped — every message is untrusted
  *   signInStep / pressed  the walk to the sign-in page, and noticing when they are through it
  *   readOf(v)             a read, trimmed to what the server's route accepts
+ *
+ * THE ACCOUNT'S SESSION (a build that declares SiteViewSession; siteSession.ts does it, this decides): the server keeps each
+ * site's cookies and localStorage for the account, encrypted, and every device loads them before the site opens and sends them
+ * back after. Only what a page said used to leave the phone; with a `session` prop the session does too, to our own API and
+ * nowhere else. Everything below that is about it is a pure rule so it runs under `node --test`:
+ *
+ *   sessionAtOf(v)        the path on our API, or nothing (starts /v1/, no scheme, no //, no ..)
+ *   siteHostsOf(p)        the site's own hosts; the Google / Apple hand-offs are not the site's session and never leave
+ *   probeHosts(...)       the host names to ask a store that can only be asked by address
+ *   cookieBelongs / fromLibCookie / toLibCookie   a cookie between the cookie library's shape and the server's, both ways
+ *   expiryHeaders(h, n)   the "delete this cookie" Set-Cookie lines, for an Android WebView that cannot clear one by name
+ *   sessionOf(raw, hosts) the server's answer, checked: a cookie for any other site is dropped, never set
+ *   storageRowsOf / rowsForOrigin / storageWriteScript / storageReadScript / mergeStorage   localStorage in and out
+ *   mayPut(cookies)       never an empty cookie list: it would wipe the account's session
  */
 
 export type SiteMode = "signin" | "read";
@@ -34,6 +48,8 @@ export interface SiteViewProps {
   /** Host names the page itself may go to: the site's, and a social sign-in's. */
   hosts: string[];
   scripts: SiteScripts;
+  /** The account's session for this site: a checked path on our API, the same for GET and PUT (see sessionAtOf). */
+  session?: { at: string };
 }
 
 const MAX_SCRIPT = 20_000;
@@ -85,7 +101,8 @@ export function siteViewOf(p: Record<string, unknown> | null | undefined): SiteV
   if (!hosts.every((h) => sameSite(h, pageHost) || (mode === "signin" && SIGN_IN_HANDOFFS.includes(h)))) return null;
   if (!hosts.some((h) => sameSite(h, pageHost)) || !hostAllowed(url, hosts)) return null;
   const home = typeof p.home === "string" && isHttps(p.home) && hostAllowed(p.home, hosts) && sameSite(hostOfUrl(p.home), pageHost) ? p.home : undefined;
-  return { mode, url, site, hosts, scripts: { shape: s.shape, findLogin: s.findLogin, read: s.read }, ...(home ? { home } : {}) };
+  const at = sessionAtOf((p as { session?: unknown }).session);
+  return { mode, url, site, hosts, scripts: { shape: s.shape, findLogin: s.findLogin, read: s.read }, ...(home ? { home } : {}), ...(at ? { session: { at } } : {}) };
 }
 
 /**
@@ -122,14 +139,22 @@ export type SiteMessage =
   | { k: "read"; v: PageRead }
   /** A read script that says the page has not drawn what it reads yet: ask again shortly (SiteViewWait). */
   | { k: "wait" }
+  /** This origin's localStorage, as storageReadScript saw it (asked for by the phone, so only taken when it asked). */
+  | { k: "store"; v: { origin: string; rows: Array<[string, string]> } }
+  /** How many rows storageWriteScript wrote. */
+  | { k: "stored"; n: number }
   | { k: "error"; kind: string; message: string };
 
 const MAX_MESSAGE = 120_000;
+/** A page's localStorage dump is far bigger than a read: 200 rows of up to 8192 characters, itself held to STORE_TOTAL. */
+const MAX_STORE_MESSAGE = 1_200_000;
 const str = (v: unknown, max: number): string => (typeof v === "string" ? v.slice(0, max) : "");
 
 /** What came back from the page, or null. Untrusted: the page's own scripts can post here too, so it is checked. */
 export function parseSiteMessage(data: unknown): SiteMessage | null {
-  if (typeof data !== "string" || !data || data.length > MAX_MESSAGE) return null;
+  if (typeof data !== "string" || !data || data.length > MAX_STORE_MESSAGE) return null;
+  // Only a storage dump may be long (our script writes the kind first), so a page cannot spend the room on anything else.
+  if (data.length > MAX_MESSAGE && !data.startsWith('{"k":"store"')) return null;
   let m: Record<string, unknown>;
   try { m = JSON.parse(data) as Record<string, unknown>; } catch { return null; }
   if (!m || typeof m !== "object") return null;
@@ -138,6 +163,8 @@ export function parseSiteMessage(data: unknown): SiteMessage | null {
   const v = (m.v ?? {}) as Record<string, unknown>;
   if (k === "shape") return { k, v: { url: str(v.url, 2000), title: str(v.title, 200), signIn: v.signIn === true, loginLink: v.loginLink === true } };
   if (k === "login") return { k, v: { clicked: typeof v.clicked === "string" ? v.clicked.slice(0, 80) : null } };
+  if (k === "store") return { k, v: { origin: str(v.origin, 300), rows: storeRowsOf(v.rows) } };
+  if (k === "stored") return { k, n: typeof v.n === "number" && v.n >= 0 && v.n <= STORE_MAX_ROWS ? Math.floor(v.n) : 0 };
   if (k === "read") return v.wait === true ? { k: "wait" } : { k, v: readOf(v) };
   return null;
 }
@@ -211,3 +238,251 @@ export function pressed(st: SignInState, clicked: string | null, url: string, ho
   if (!st.wentHome && home && pageOf(url) !== pageOf(home)) return { st: { ...st, wentHome: true }, next: "goHome" };
   return { st, next: "wait" };
 }
+
+// ------------------------------------------------------------------ the account's session: cookies and localStorage
+
+/** A cookie as the server keeps it (shared/types/sdui.ts SiteCookie). `expires` is seconds since the epoch; none = a session cookie. */
+export interface SiteCookie {
+  name: string; value: string; domain: string; path: string;
+  expires?: number; secure?: boolean; httpOnly?: boolean; sameSite?: "lax" | "strict" | "none";
+}
+/** One localStorage entry with the origin it belongs to. */
+export type StorageRow = [origin: string, key: string, value: string];
+
+/** A cookie as @preeternal/react-native-cookie-manager reads and writes it (`expires` an ISO string). */
+export interface LibCookie {
+  name: string; value: string; domain?: string; path?: string;
+  expires?: string; secure?: boolean; httpOnly?: boolean; sameSite?: "lax" | "strict" | "none";
+}
+
+/** The wait for the server, in either direction: a slow account must never hold a sign-in or an open page for long. */
+export const SESSION_WAIT_MS = 5000;
+/** Held to what a browser itself would keep, so a lying page or server cannot make this phone carry more. */
+export const MAX_COOKIES = 300;
+const MAX_COOKIE_VALUE = 8192;
+/** 31 December 9999: a date a cookie library can write. */
+const MAX_EXPIRES = 253_402_300_799;
+export const STORE_MAX_ROWS = 200;
+const STORE_MAX_KEY = 256;
+const STORE_MAX_VALUE = 8192;
+/** The most characters of localStorage one dump may hold, however many rows. */
+const STORE_TOTAL = 400_000;
+
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f]/;
+const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]{1,256}$/;
+const HOSTNAME = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/;
+
+/**
+ * Where the account's session lives on our API: the path the server sent, or nothing. It must start /v1/ and be a path and
+ * nothing else — no scheme, no "//", no "..", no backslash, "@" or space, and no encoded dot or slash — because the phone's
+ * login goes with the request, so a path that could leave /v1/ (or our server) must never be called.
+ */
+export function sessionAtOf(v: unknown): string | undefined {
+  const at = (v as { at?: unknown } | null | undefined)?.at;
+  if (typeof at !== "string" || at.length > 300 || !at.startsWith("/v1/")) return undefined;
+  if (/[\\@\s]|\/\/|\.\.|:\/|%2e|%2f|%5c/i.test(at) || CONTROL.test(at)) return undefined;
+  return at;
+}
+
+/** The hosts that are the site itself: a sign-in's hand-offs (Google, Apple) are other sites' sessions and are never kept or sent. */
+export const siteHostsOf = (p: { hosts: string[] }): string[] => p.hosts.filter((h) => !SIGN_IN_HANDOFFS.includes(h));
+
+/** The domain a cookie names, lowercased and without the leading dot a domain cookie carries; "" when it is not a host name. */
+export function bareDomain(d: unknown): string {
+  if (typeof d !== "string") return "";
+  const h = d.trim().toLowerCase().replace(/^\./, "");
+  return h.length <= 253 && HOSTNAME.test(h) && !h.includes("..") ? h : "";
+}
+
+/** Does a cookie for this domain belong to the site (its host, a subdomain of it, or the parent the site owns)? */
+export function cookieBelongs(domain: unknown, hosts: string[]): boolean {
+  const d = bareDomain(domain);
+  return !!d && hosts.some((h) => sameSite(d, h));
+}
+
+/**
+ * The host names to ask a store that answers only for an address (Android's, and iOS's per-address reads): each of the
+ * site's hosts, the page's own host, any host the page has been on, and "www." of each (a cookie for www.site.com is not
+ * seen from site.com). Shortest first, so a cookie both can see is named for the broader. Only hosts under `hosts`.
+ */
+export function probeHosts(hosts: string[], pageUrl: string, seen: string[] = []): string[] {
+  const out = new Set<string>();
+  for (const raw of [...hosts, hostOfUrl(pageUrl), ...seen]) {
+    const h = bareDomain(raw);
+    if (!h) continue;
+    out.add(h);
+    if (!h.startsWith("www.")) out.add(`www.${h}`);
+  }
+  return [...out].filter((h) => h.includes(".") && hosts.some((a) => h === a || h.endsWith(`.${a}`))).sort((a, b) => a.length - b.length || a.localeCompare(b));
+}
+
+/**
+ * A cookie the cookie library read, as the server keeps it. `fallbackHost` is the address it was asked at: Android's store
+ * can give back a cookie's name and value alone, with no domain, and the address it was asked at is the honest label.
+ * null for anything malformed, empty-named or already expired.
+ */
+export function fromLibCookie(c: unknown, fallbackHost: string, nowSec: number): SiteCookie | null {
+  if (!c || typeof c !== "object") return null;
+  const r = c as Record<string, unknown>;
+  const name = typeof r.name === "string" && TOKEN.test(r.name) ? r.name : "";
+  const value = typeof r.value === "string" && r.value.length <= MAX_COOKIE_VALUE && !CONTROL.test(r.value) && !r.value.includes(";") ? r.value : null;
+  if (!name || value === null) return null;
+  const rawDomain = typeof r.domain === "string" && r.domain ? r.domain.trim().toLowerCase() : fallbackHost;
+  if (!bareDomain(rawDomain)) return null;
+  const path = typeof r.path === "string" && /^\/[^\s;]*$/.test(r.path) ? r.path : "/";
+  const out: SiteCookie = { name, value, domain: rawDomain, path };
+  if (typeof r.expires === "string" && r.expires) {
+    const ms = Date.parse(r.expires);
+    if (Number.isFinite(ms)) {
+      const sec = Math.floor(ms / 1000);
+      if (sec <= nowSec) return null;
+      out.expires = sec;
+    }
+  }
+  if (typeof r.secure === "boolean") out.secure = r.secure;
+  if (typeof r.httpOnly === "boolean") out.httpOnly = r.httpOnly;
+  if (r.sameSite === "lax" || r.sameSite === "strict" || r.sameSite === "none") out.sameSite = r.sameSite;
+  return out;
+}
+
+/** The address a cookie is set at (and cleared at): https://<domain without the dot><path>. */
+export function cookieUrl(c: { domain: string; path: string }): string {
+  return `https://${bareDomain(c.domain)}${c.path}`;
+}
+
+/**
+ * A server's cookie, as the cookie library wants it: { url, cookie }. null when it cannot be set — malformed, or already
+ * expired (a cookie the account kept past its date is not brought back to life). The domain keeps its leading dot, because
+ * that is what tells a domain cookie from a host-only one. `sameSite: "none"` without `secure` is dropped to unspecified,
+ * which the library would refuse outright.
+ */
+export function toLibCookie(c: SiteCookie, nowSec: number): { url: string; cookie: LibCookie } | null {
+  if (!c || typeof c !== "object") return null;
+  const domain = typeof c.domain === "string" ? c.domain.trim().toLowerCase() : "";
+  if (!bareDomain(domain) || typeof c.path !== "string" || !/^\/[^\s;]*$/.test(c.path)) return null;
+  if (typeof c.name !== "string" || !TOKEN.test(c.name)) return null;
+  if (typeof c.value !== "string" || c.value.length > MAX_COOKIE_VALUE || CONTROL.test(c.value) || c.value.includes(";")) return null;
+  const cookie: LibCookie = { name: c.name, value: c.value, domain, path: c.path };
+  if (c.expires !== undefined) {
+    if (typeof c.expires !== "number" || !Number.isFinite(c.expires) || c.expires <= nowSec) return null;
+    const d = new Date(Math.min(c.expires, MAX_EXPIRES) * 1000);
+    if (Number.isNaN(d.getTime())) return null;
+    cookie.expires = d.toISOString();
+  }
+  if (c.secure === true) cookie.secure = true;
+  if (c.httpOnly === true) cookie.httpOnly = true;
+  if ((c.sameSite === "lax" || c.sameSite === "strict") || (c.sameSite === "none" && c.secure === true)) cookie.sameSite = c.sameSite;
+  return { url: cookieUrl({ domain, path: c.path }), cookie };
+}
+
+/** One cookie per name, domain and path, the first one seen kept. */
+export function dedupeCookies(list: SiteCookie[]): SiteCookie[] {
+  const seen = new Set<string>();
+  return list.filter((c) => {
+    const k = `${c.name}\n${bareDomain(c.domain)}\n${c.path}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/**
+ * The Set-Cookie lines that delete a cookie called `name` that an address under `host` can see: one for a host-only cookie
+ * and one for a domain cookie at each level of the host the site could own. For a store that cannot clear by name (an old
+ * Android WebView provider); the path is "/", the one a site almost always uses.
+ */
+export function expiryHeaders(host: string, name: string): string[] {
+  const h = bareDomain(host);
+  if (!h || !TOKEN.test(name)) return [];
+  const gone = `${name}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/`;
+  const labels = h.split(".");
+  const out = [gone];
+  for (let i = 0; i < labels.length - 1; i++) {
+    const d = labels.slice(i).join(".");
+    if (ownable(d)) out.push(`${gone}; Domain=${d}`);
+  }
+  return out;
+}
+
+/** The server's localStorage rows, checked: https origins of the site's own hosts, and the size a browser's would be. */
+export function storageRowsOf(v: unknown, hosts: string[]): StorageRow[] {
+  if (!Array.isArray(v)) return [];
+  const out: StorageRow[] = [];
+  for (const r of v.slice(0, STORE_MAX_ROWS * 10)) {
+    if (!Array.isArray(r) || r.length !== 3) continue;
+    const [o, k, val] = r as unknown[];
+    if (typeof o !== "string" || typeof k !== "string" || typeof val !== "string") continue;
+    if (!k || k.length > STORE_MAX_KEY || val.length > STORE_MAX_VALUE) continue;
+    let origin = "";
+    try { origin = new URL(o).origin; } catch { continue; }
+    if (origin !== o || !hostAllowed(o, hosts)) continue;
+    out.push([o, k, val]);
+  }
+  return out;
+}
+
+/** A dump from the page: at most 200 rows, short keys, values up to 8192 characters, and a total that fits a message. */
+function storeRowsOf(v: unknown): Array<[string, string]> {
+  if (!Array.isArray(v)) return [];
+  const out: Array<[string, string]> = [];
+  let total = 0;
+  for (const r of v) {
+    if (out.length >= STORE_MAX_ROWS) break;
+    if (!Array.isArray(r) || typeof r[0] !== "string" || typeof r[1] !== "string") continue;
+    if (!r[0] || r[0].length > STORE_MAX_KEY || r[1].length > STORE_MAX_VALUE) continue;
+    total += r[0].length + r[1].length;
+    if (total > STORE_TOTAL) break;
+    out.push([r[0], r[1]]);
+  }
+  return out;
+}
+
+/** The server's answer to the GET, or null when it is not one (a cookie list that is all refused is a bad answer, not an empty account). */
+export function sessionOf(raw: unknown, hosts: string[], nowSec: number): { cookies: SiteCookie[]; storage: StorageRow[] } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.cookies)) return null;
+  const cookies: SiteCookie[] = [];
+  for (const c of r.cookies.slice(0, MAX_COOKIES * 2)) {
+    const x = c as SiteCookie;
+    if (cookieBelongs(x?.domain, hosts) && toLibCookie(x, nowSec)) cookies.push(x);
+    if (cookies.length >= MAX_COOKIES) break;
+  }
+  if (r.cookies.length > 0 && cookies.length === 0) return null;
+  return { cookies, storage: storageRowsOf(r.storage, hosts) };
+}
+
+/** The rows of a loaded page's own origin, and only that exact origin: another origin's storage is never written into it. */
+export function rowsForOrigin(rows: StorageRow[], pageUrl: string): StorageRow[] {
+  let origin = "";
+  try { origin = new URL(pageUrl).origin; } catch { return []; }
+  return rows.filter((r) => r[0] === origin);
+}
+
+/**
+ * Writes the rows into localStorage and says how many went in. It checks the page's origin itself, because the page may
+ * have moved between the load and the script: a row for any other origin is not written.
+ */
+export function storageWriteScript(origin: string, rows: Array<[string, string]>): string {
+  return `(function(){var n=0;try{var o=${JSON.stringify(origin)},r=${JSON.stringify(rows)};if(location.origin===o){for(var i=0;i<r.length;i++){try{localStorage.setItem(r[i][0],r[i][1]);n++;}catch(e){}}}}catch(e){}window.ReactNativeWebView.postMessage(JSON.stringify({k:"stored",v:{n:n}}));})();true;`;
+}
+
+/** Reads this origin's localStorage: at most 200 rows, keys up to 256 characters, values up to 8192, 400 000 in all. */
+export function storageReadScript(): string {
+  return `(function(){var rows=[],t=0;try{var s=window.localStorage;for(var i=0;i<s.length&&rows.length<${STORE_MAX_ROWS};i++){var k=s.key(i),v=k===null?null:s.getItem(k);if(k&&v!==null&&k.length<=${STORE_MAX_KEY}&&v.length<=${STORE_MAX_VALUE}&&t+k.length+v.length<=${STORE_TOTAL}){t+=k.length+v.length;rows.push([k,v]);}}}catch(e){}window.ReactNativeWebView.postMessage(JSON.stringify({k:"store",v:{origin:location.origin,rows:rows}}));})();true;`;
+}
+
+/**
+ * What to send as `storage`: the rows the account already had, with the page's origin replaced by what the page holds now.
+ * `dump` null means the page could not be asked (it was gone, or did not answer): the account's rows go back as they were,
+ * so a failed read never wipes what the account kept.
+ */
+export function mergeStorage(had: StorageRow[], dump: { origin: string; rows: Array<[string, string]> } | null, hosts: string[]): StorageRow[] {
+  if (!dump) return had;
+  const fresh = storageRowsOf(dump.rows.map(([k, v]) => [dump.origin, k, v]), hosts);
+  return [...had.filter((r) => r[0] !== dump.origin), ...fresh];
+}
+
+/** May this be sent? Never without a cookie: an empty list would replace the account's session with nothing. */
+export const mayPut = (cookies: SiteCookie[]): boolean => cookies.length > 0;

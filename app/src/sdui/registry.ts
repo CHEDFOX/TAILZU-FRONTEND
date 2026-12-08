@@ -160,6 +160,12 @@ export const CORE_COMPONENTS = [
   /** A SiteView read that can wait: a script that answers { wait: true } is asked again two seconds on (SiteView.tsx). */
   "SiteViewWait",
   /**
+   * The account's session for a SiteView (siteSession.ts): a site's cookies and localStorage held by the server for the account,
+   * loaded before the site opens and sent back after. NOT A COMPONENT, and not backed by JavaScript alone: it needs the native cookie
+   * module (siteCookies.ts), which only a store build has, so capabilities.ts says it only when the module is really there.
+   */
+  "SiteViewSession",
+  /**
    * NOT A COMPONENT — pull to refresh with a bot in it (types.ts PULL_BOT_CAPABILITY): a screen's `pullBot` turns it on
    * for the top, the bottom or both of its Screen (PullBot.tsx, pullBotCore.ts). The server sends it only to a bundle
    * that says this.
