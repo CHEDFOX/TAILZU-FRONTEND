@@ -17,6 +17,14 @@
  * Each field is sampled into keys once, when the launch is compiled, and played on the native driver: a busy
  * JavaScript thread at start-up cannot stutter it.
  *
+ * FORMAT 3 (builds that say LaunchFace, TAILZU-BACKEND phone/launchFace.ts, docs/launch.md "Format 3") ENDS ON THE BOT'S FACE.
+ * `open` then also moves the glasses to where Xobe's header draws the face, as `fly` (0 to 1 of the way), shrinks glasses and
+ * head together (`size`), lifts the black (`ground`) and grows the head round the glasses (`face`, `faceScale`), and its
+ * formulas read `end`, the size they end at. `land` says where, in points from the left of the screen and the safe area's
+ * top, so the same numbers are right under any notch (flightTo). `calm` is format 2's dissolve, played instead of the flight
+ * when Reduce Motion is on or the screen under the launch has no face (hasLaunchFace says whether it has). A format 2 look
+ * plays as it always did: no flight, and `calm` is its `open`.
+ *
  * The art is the build's own (tools/media/brand/visor-icon/gen.mjs: assets/launch/glass.png, streaks.png,
  * frame.png, launchRig.ts), unless the launch names three PNGs of the server's (art, with their rig); the app keeps
  * those on the phone (launchArt.ts) and draws them from the launch after the one that fetched them. The native splash
@@ -26,6 +34,8 @@
  * Nothing here imports React Native, so it is tested on its own (launchCore.test.ts).
  */
 import { compileWith } from "../botTiles/core.ts";
+import { cmpVersion } from "../sdui/shell/cmpVersion.ts";
+import { RIG } from "./launchRig.ts";
 
 /** The ground: black. The NATIVE splash's colour (app.config.ts), so it is a constant: a server value could only break the join. */
 export const GROUND = "#000000";
@@ -38,17 +48,30 @@ export type Rig = {
   size: number; points: number; box: Box; light: Box;
   sway?: { from: number; by: number };
   glass: Box & { rTop: number; rBottom: number };
+  /** The head's square in the same pixels (head.png): the build's own art only. */
+  head?: Box;
 };
 export type Art = { glass: string; light: string; frame: string };
 
 /** A phase, compiled: its timings, and each field sampled over it (input 0 to 1: the phase from start to end). */
 export type WaitPhase = { length: number; hold: number; first: number; light: Keys; scale: Keys; shown: Keys };
-export type OpenPhase = { length: number; after: number; light: Keys; scale: Keys; shown: Keys; curtain: Keys };
-export type Motion = { wait: WaitPhase; open: OpenPhase };
+/**
+ * An opening: light (added px), scale (the glasses', times), shown (theirs, times), curtain (the whole launch's opacity), and
+ * the flight's: fly (0 to 1 of the way to the landing), size (glasses and head together), ground (the black's opacity), face
+ * and faceScale (the head's opacity and size). `handAt`: the ms at which the app's own face may show under the launch's.
+ */
+export type OpenPhase = {
+  length: number; after: number; handAt: number;
+  light: Keys; scale: Keys; shown: Keys; curtain: Keys; fly: Keys; size: Keys; ground: Keys; face: Keys; faceScale: Keys;
+};
+/** Where a flight ends: the glasses' middle, in points from the left of the screen and from the safe area's top, and the glass's width. */
+export type Land = { x: number; y: number; width: number };
+/** `calm` is the dissolve (format 2's whole opening); `land` is null for format 2, which has no flight; `end` is the size a flight ends at. */
+export type Motion = { wait: WaitPhase; open: OpenPhase; calm: OpenPhase; land: Land | null; end: number };
 export type Look = { art: Art | null; rig: Rig; enterMs: number; off: boolean; motion: Motion; theirs: boolean };
 
-/** The launch format this build plays. */
-export const LAUNCH_FORMAT = 2;
+/** The newest launch format this build plays (3: ends on the bot's face); format 2 plays as it always did. */
+export const LAUNCH_FORMAT = 3;
 /** How many keys a field is sampled into, per phase. */
 export const SAMPLES = 96;
 /** At most this many lets in a phase (the server's checkLets, MAX_LETS). */
@@ -56,7 +79,10 @@ const MAX_LETS = 16;
 /** Bounds on what a field may say: anything past them is held to them, anything not a number is its rest. */
 const FIELD: Record<string, { rest: number; lo: number; hi: number }> = {
   light: { rest: 0, lo: -4096, hi: 4096 }, scale: { rest: 1, lo: 0.05, hi: 20 }, shown: { rest: 1, lo: 0, hi: 1 }, curtain: { rest: 1, lo: 0, hi: 1 },
+  // The flight (format 3): not flown, the black all there, no head.
+  fly: { rest: 0, lo: 0, hi: 1 }, size: { rest: 1, lo: 0.02, hi: 20 }, ground: { rest: 1, lo: 0, hi: 1 }, face: { rest: 0, lo: 0, hi: 1 }, faceScale: { rest: 1, lo: 0.05, hi: 20 },
 };
+const FLIGHT_FIELDS = ["fly", "size", "ground", "face", "faceScale"] as const;
 const NAME = /^[a-z][a-zA-Z0-9_]{0,23}$/;
 /** Names the formulas already mean something by (pi, tau, and e = 2.718…): a let may not take them. */
 const RESERVED = ["pi", "tau", "e"];
@@ -68,8 +94,8 @@ const finite = (v: unknown, lo: number, hi: number): number | null => (typeof v 
  * One phase's fields as keys. Throws on anything it cannot compile (a name it does not know, a function, a let that
  * is not one): the caller then plays the build's own launch, never a half-compiled one.
  */
-function phaseKeys(spec: Record<string, unknown>, length: number, fields: readonly string[], where: string): Record<string, Keys> {
-  const names = ["t", "L"], lets: Array<(v: Float64Array) => number> = [];
+function phaseKeys(spec: Record<string, unknown>, length: number, fields: readonly string[], where: string, extra: ReadonlyArray<readonly [string, number]> = []): Record<string, Keys> {
+  const names = ["t", "L", ...extra.map((e) => e[0])], lets: Array<(v: Float64Array) => number> = [];
   const letSpec = spec.let ?? [];
   if (!Array.isArray(letSpec) || letSpec.length > MAX_LETS) throw new Error(`${where}.let: at most ${MAX_LETS} [name, formula] pairs`);
   for (const pair of letSpec) {
@@ -86,7 +112,8 @@ function phaseKeys(spec: Record<string, unknown>, length: number, fields: readon
     for (let i = 0; i <= n; i++) {
       const u = i / n;
       vals[0] = u * length; vals[1] = length;
-      for (let j = 0; j < lets.length; j++) vals[2 + j] = lets[j]!(vals);
+      extra.forEach((e, j) => { vals[2 + j] = e[1]; });
+      for (let j = 0; j < lets.length; j++) vals[2 + extra.length + j] = lets[j]!(vals);
       const v = fn(vals);
       k.inputRange.push(u);
       // A sample that is not a finite number is the field's rest: Animated throws on a key it cannot read.
@@ -104,21 +131,52 @@ function formula(x: unknown, names: readonly string[], where: string): (v: Float
   try { return compileWith(x, names); } catch (e) { throw new Error(`${where}: ${(e as Error).message}`); }
 }
 
-/** A launch's motion, compiled whole. Throws on anything it will not play. */
-export function compileMotion(spec: unknown): Motion {
+/**
+ * An opening, compiled: format 2's `open` and `calm` (no flight fields: they are at rest), or format 3's `open` with the flight's.
+ * `end` is a name its formulas read (format 3's `open` only).
+ */
+function openPhase(o: Record<string, unknown>, where: string, flight: boolean, end: number): OpenPhase {
+  const ol = finite(o.length, flight ? 200 : 0, flight ? 8000 : 5000), after = finite(o.after ?? 0, 0, 2000);
+  if (ol === null || after === null) throw new Error(`${where}: length ${flight ? "200..8000" : "0..5000"} ms, after 0..2000`);
+  const handAt = finite(o.handAt ?? ol, 0, ol);
+  if (handAt === null) throw new Error(`${where}: handAt 0..length ms`);
+  const fields = ["light", "scale", "shown", "curtain", ...(flight ? FLIGHT_FIELDS : [])];
+  const k = phaseKeys(o, Math.max(1, ol), fields, where, flight ? [["end", end]] : []);
+  const rest = (f: string): Keys => ({ inputRange: [0, 1], outputRange: [FIELD[f]!.rest, FIELD[f]!.rest] });
+  return {
+    length: Math.round(ol), after: Math.round(after), handAt: Math.round(handAt),
+    light: k.light!, scale: k.scale!, shown: k.shown!, curtain: k.curtain!,
+    fly: k.fly ?? rest("fly"), size: k.size ?? rest("size"), ground: k.ground ?? rest("ground"), face: k.face ?? rest("face"), faceScale: k.faceScale ?? rest("faceScale"),
+  };
+}
+
+/** The size a flight ends at, as a multiple of the size the glasses are drawn at: the landing's glass width over the drawn glass's. */
+export const endSize = (land: Land, rig: Rig): number => land.width / (rig.glass.w * (rig.points / rig.size));
+
+/**
+ * A launch's motion, compiled whole. Throws on anything it will not play. Format 3's landing is for the BUILD's art (`build`: the
+ * head and the header's face are the build's own, drawn round the build's own glasses), so `end` is read off it.
+ */
+export function compileMotion(spec: unknown, build: Rig = RIG as unknown as Rig): Motion {
   if (!isObj(spec)) throw new Error("a launch is an object");
-  if ((spec.format ?? LAUNCH_FORMAT) !== LAUNCH_FORMAT) throw new Error(`format: ${LAUNCH_FORMAT}`);
+  const format = spec.format ?? 2;
+  if (format !== 2 && format !== 3) throw new Error("format: 2 or 3");
   const w = spec.wait, o = spec.open;
   if (!isObj(w) || !isObj(o)) throw new Error("wait and open: each an object");
   const wl = finite(w.length, 120, 20000), hold = finite(w.hold ?? 0, 0, 5000), first = finite(w.first ?? 0, 0, 10000);
-  const ol = finite(o.length, 0, 5000), after = finite(o.after ?? 0, 0, 2000);
   if (wl === null || hold === null || first === null) throw new Error("wait: length 120..20000 ms, hold 0..5000, first 0..10000");
-  if (ol === null || after === null) throw new Error("open: length 0..5000 ms, after 0..2000");
-  const wk = phaseKeys(w, wl, ["light", "scale", "shown"], "wait"), ok = phaseKeys(o, Math.max(1, ol), ["light", "scale", "shown", "curtain"], "open");
-  return {
-    wait: { length: wl, hold: Math.round(hold), first: Math.round(first), light: wk.light!, scale: wk.scale!, shown: wk.shown! },
-    open: { length: Math.round(ol), after: Math.round(after), light: ok.light!, scale: ok.scale!, shown: ok.shown!, curtain: ok.curtain! },
-  };
+  const wk = phaseKeys(w, wl, ["light", "scale", "shown"], "wait");
+  const wait: WaitPhase = { length: wl, hold: Math.round(hold), first: Math.round(first), light: wk.light!, scale: wk.scale!, shown: wk.shown! };
+  if (format === 2) {
+    const open = openPhase(o, "open", false, 1);
+    return { wait, open, calm: open, land: null, end: 1 };
+  }
+  const l = spec.land, c = spec.calm;
+  if (!isObj(l) || !isObj(c)) throw new Error("land and calm: each an object");
+  const x = finite(l.x, 0, 400), y = finite(l.y, 0, 400), width = finite(l.width, 8, 120);
+  if (x === null || y === null || width === null) throw new Error("land: x 0..400, y 0..400, width 8..120 pt");
+  const land = { x, y, width }, end = endSize(land, build);
+  return { wait, open: openPhase(o, "open", true, end), calm: openPhase(c, "calm", false, 1), land, end };
 }
 
 /** The largest image of the server's the app will keep, bytes. */
@@ -156,16 +214,17 @@ export function rigOf(v: unknown): Rig | null {
  */
 export function readLook(kept: unknown, starter: unknown, build: Rig): Look {
   let spec: Record<string, unknown> = {}, motion: Motion, theirs = false;
-  try { motion = compileMotion(kept); spec = kept as Record<string, unknown>; theirs = true; } catch {
-    motion = compileMotion(starter);
+  try { motion = compileMotion(kept, build); spec = kept as Record<string, unknown>; theirs = true; } catch {
+    motion = compileMotion(starter, build);
     spec = isObj(starter) ? starter : {};
   }
   const a = isObj(spec.art) ? spec.art : {};
   const urls = { glass: artUrl(a.glass), light: artUrl(a.light), frame: artUrl(a.frame) }, rig = rigOf(spec.rig);
-  const art = urls.glass && urls.light && urls.frame && rig ? (urls as Art) : null;
+  // A look that ends on the face (format 3) draws the build's own art: the head is drawn round the build's own glasses.
+  const art = !motion.land && urls.glass && urls.light && urls.frame && rig ? (urls as Art) : null;
   return {
     art, motion, theirs,
-    rig: art && rig ? rig : { ...build, box: { ...build.box }, light: { ...build.light }, glass: { ...build.glass } },
+    rig: art && rig ? rig : { ...build, box: { ...build.box }, light: { ...build.light }, glass: { ...build.glass }, ...(build.head ? { head: { ...build.head } } : {}) },
     enterMs: Math.round(finite(spec.enterMs, 0, 2000) ?? 420),
     off: spec.off === true,
   };
@@ -176,6 +235,77 @@ export function placeIn(v: { w: number; h: number }, rig: Rig, b: Box): { left: 
   const k = rig.points / rig.size;
   return { left: (v.w - rig.points) / 2 + b.x * k, top: (v.h - rig.points) / 2 + b.y * k, width: b.w * k, height: b.h * k };
 }
+
+// --- the flight: where the glasses end, on any screen ------------------------------------------------------------------
+
+/**
+ * WHERE THE FLIGHT ENDS, as the translation (points) the glasses and head make by the end of it, for this view and this
+ * safe-area top; `end` is the size they end at.
+ *
+ * The launch is drawn in the view that fills the app, the glasses' middle in the middle of it (placeIn). The header's face is
+ * drawn in the same window by the app's own screen, at `land.x` from the screen's left and `land.y` under the safe area's top
+ * (TAILZU-BACKEND modeHead.ts HEAD, faceMark): so the target is `land` with the safe-area top added, and nothing about the
+ * phone (its width, its height, a notch, a Dynamic Island, an Android status bar) is in the look. The size is scaled about the
+ * view's middle, so the glass's own small offset from the picture's middle (a hair) is taken off the translation: the glasses'
+ * middle ends exactly on the target, not near it.
+ */
+export function flightTo(view: { w: number; h: number }, top: number, land: Land, rig: Rig): { dx: number; dy: number; end: number } {
+  const K = rig.points / rig.size, end = endSize(land, rig);
+  const mx = (rig.glass.x + rig.glass.w / 2 - rig.size / 2) * K, my = (rig.glass.y + rig.glass.h / 2 - rig.size / 2) * K;
+  return { dx: land.x - view.w / 2 - end * mx, dy: top + land.y - view.h / 2 - end * my, end };
+}
+
+/**
+ * Where the glasses' middle is, in the view, `fly` of the way along with the glasses and head at `size`: for the tests, and the
+ * one place that says how the curtain's transform (translate, then scale about the view's middle) lands the glasses.
+ */
+export function glassesAt(view: { w: number; h: number }, top: number, land: Land, rig: Rig, fly: number, size: number): { x: number; y: number } {
+  const K = rig.points / rig.size, f = flightTo(view, top, land, rig);
+  const mx = (rig.glass.x + rig.glass.w / 2 - rig.size / 2) * K, my = (rig.glass.y + rig.glass.h / 2 - rig.size / 2) * K;
+  return { x: view.w / 2 + size * mx + fly * f.dx, y: view.h / 2 + size * my + fly * f.dy };
+}
+
+/**
+ * Where the head grows from, relative to the head's own middle (points): scaling a picture about ITS middle by `s` and then
+ * moving it by `(1 - s)` times this is scaling it about the glasses' middle, which is what the head grows round.
+ */
+export function headPivot(rig: Rig): { x: number; y: number } {
+  const K = rig.points / rig.size, h = rig.head ?? { x: 0, y: 0, w: rig.size, h: rig.size };
+  return { x: (rig.glass.x + rig.glass.w / 2 - (h.x + h.w / 2)) * K, y: (rig.glass.y + rig.glass.h / 2 - (h.y + h.h / 2)) * K };
+}
+
+// --- the face: what is under the launch, and when the app's own may show ----------------------------------------------
+
+/** The bundled picture of the bot's face (resolveMedia.ts BUNDLED_ASSETS), by the name the server's Image node gives it. */
+export const FACE_ASSET = "LaunchFace";
+
+/** Whether a node's picture source is the bot's face: `{ asset: "LaunchFace" }` or the string forms. */
+export function isFaceSource(src: unknown): boolean {
+  return typeof src === "string" ? src === `asset:${FACE_ASSET}` || src === FACE_ASSET : isObj(src) && src.asset === FACE_ASSET;
+}
+
+/**
+ * Whether the first screen has the bot's face in it (an Image whose source is the bundled face): the one thing that makes the
+ * launch fly to the header. Anything else under it (the sign-in, a language pick, a deep link's page, the welcome that fades
+ * its head in, a screen the phone kept from before this build) has no face to land on, and the launch dissolves as it did.
+ * Looked for through at most 600 nodes, breadth first; a node that is not an object is passed over.
+ */
+export function hasLaunchFace(root: unknown): boolean {
+  const queue: unknown[] = [root];
+  for (let seen = 0; queue.length > 0 && seen < 600; seen++) {
+    const n = queue.shift();
+    if (!isObj(n)) continue;
+    if (n.type === "Image" && isObj(n.props) && isFaceSource(n.props.source)) return true;
+    if (Array.isArray(n.children)) queue.push(...n.children);
+  }
+  return false;
+}
+
+/** The first store build whose native splash is plain black, so a launch can be anything: the face needs it (the glasses fly from black). */
+export const FACE_FROM = "8.9.3";
+
+/** Whether this binary can play the launch that ends on the face (declared as "LaunchFace"): its version is FACE_FROM or later. */
+export const faceBuild = (version: string): boolean => cmpVersion(version, FACE_FROM) >= 0;
 
 /** The file name an image URL is kept under on the phone: the same URL, the same file (FNV-1a, 52 bits, hex). */
 export function artFile(url: string): string {
@@ -238,6 +368,9 @@ export function groundOf(screen: { readonly root?: unknown; readonly theme?: Nam
 // --- up and down --------------------------------------------------------------------------------------------------
 
 let up = true;                    // the curtain is up from the app's first render
+let faceUnder = false;            // the screen the last lift opens onto has the bot's face in it (hasLaunchFace)
+let faceHeld = true;              // the app's own face (Xobe's header) is held back, while the launch is yet to fly to it
+const faceWatching = new Set<() => void>();
 let again = false;                // it has come up again since its first lift: a later wait
 let onto: string | null = null;   // what it opens onto, said at the lift
 const watching = new Set<() => void>();
@@ -248,11 +381,14 @@ const tell = () => { for (const f of Array.from(watching)) f(); };
  * colour of what is under it (groundOf), or fades where there is none to open onto. Once: a lift while it is down
  * does nothing.
  */
-export function liftLaunch(ground?: string | null): void {
+export function liftLaunch(ground?: string | null, face?: boolean): void {
   hideNativeSplash();
   if (!up) return;
   up = false;
   onto = opensOnto(ground);
+  faceUnder = face === true;
+  // No face under it (the cap, an error, the sign-in): nothing is flying to one, so nothing holds the app's own back.
+  if (!faceUnder) releaseFace();
   tell();
 }
 
@@ -261,6 +397,8 @@ export function raiseLaunch(): void {
   if (up) return;
   up = true;
   again = true;
+  faceUnder = false;
+  holdFace();
   tell();
 }
 
@@ -271,6 +409,24 @@ export function raiseLaunch(): void {
 export function releaseLaunch(ground?: string | null): void {
   if (again) liftLaunch(ground);
 }
+
+/**
+ * THE APP'S OWN FACE IS HELD BACK while the launch is up and until it is meant to show (`handAt`, under the launch's identical
+ * one), so it is not seen under the lifting black before the glasses arrive: it comes from the head growing round them. Held
+ * from the first render; let go at the lift when nothing flies to it, by the curtain at `handAt` or when it dissolves instead,
+ * and by the curtain going. Image.tsx draws a bundled face at opacity 0 while this is held (useFaceHeld).
+ */
+export const isFaceHeld = (): boolean => faceHeld;
+export function holdFace(): void { if (!faceHeld) { faceHeld = true; for (const f of Array.from(faceWatching)) f(); } }
+export function releaseFace(): void { if (faceHeld) { faceHeld = false; for (const f of Array.from(faceWatching)) f(); } }
+/** Calls `f` when the face is held or let go. Returns the unsubscribe. */
+export function watchFace(f: () => void): () => void {
+  faceWatching.add(f);
+  return () => { faceWatching.delete(f); };
+}
+
+/** Whether the first screen had the face under the launch when it lifted: the opening is the flight to it, else the dissolve. */
+export const launchFaceUnder = (): boolean => faceUnder;
 
 /** Calls `f` each time the launch goes up or down. Returns the unsubscribe. */
 export function watchLaunch(f: () => void): () => void {

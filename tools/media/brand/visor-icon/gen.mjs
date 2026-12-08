@@ -5,7 +5,7 @@
 // edge of light on each antenna and a glint on each knob). Nothing lightens the black itself.
 // The splash is the glasses alone: the red visor, on black, with nothing of the head. The launch plays the light on the
 // glass swaying a little, then opens through the glass into the app (app/src/launch/LaunchCurtain.tsx).
-//   node gen.mjs [--app <app dir>]
+//   node gen.mjs [--app <app dir>] [--server <backend dir>]
 // Writes here (all from outline.d, the head's outline traced from the design, in a 2000 frame; its top made round):
 //   face.svg          the lit head and visor alone, on transparent, in the 2000 frame (the master)
 //   icon.svg          1024, the face bigger than the icon on the lighter black: its sides, ears and chin off the edges
@@ -24,15 +24,20 @@
 //                     two, it is what gives the glass its shape
 //   blank.svg         64, nothing: Android's native splash, which can only be a small icon in a circle, is the black alone
 //   head.svg          the icon's deep matt head without its glass, in the splash picture's pixels: under the glasses, their head
+//   header-face.svg   the head and the glasses together, the light at rest, in head.svg's box: the bot's face as Xobe's header
+//                     draws it in place of the dotted mark, and as the launch's last frame (glasses and head) draws it
 // and, with --app, the PNGs the app ships: <app>/assets/{icon,adaptive-icon,adaptive-icon-background,
-// adaptive-icon-monochrome}.png and <app>/assets/launch/{glass,streaks,frame,blank}.png (../blip-icon/kit/png.mjs;
-// icon.png then flattened to RGB, as the App Store wants no alpha), and <app>/src/launch/launchRig.ts.
+// adaptive-icon-monochrome}.png and <app>/assets/launch/{glass,streaks,frame,head,blank}.png and face.png (with @2x, @3x, @4x:
+// the header's face) (../blip-icon/kit/png.mjs; icon.png then flattened to RGB, as the App Store wants no alpha), and
+// <app>/src/launch/launchRig.ts. With --server, the same geometry for the server, which draws the header's face to it:
+// <backend>/shared/launch/face-rig.json.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 const here = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2);
 const APP = args.includes("--app") ? path.resolve(args[args.indexOf("--app") + 1]) : null;
+const SERVER = args.includes("--server") ? path.resolve(args[args.indexOf("--server") + 1]) : null;
 
 export const FACE = "#000000";   // the head, and the splash's ground (launchCore.ts GROUND)
 export const GROUND = "#1F1F1F"; // the icon's lighter black (app.config.ts adaptiveIcon.backgroundColor)
@@ -233,24 +238,11 @@ const inIcon = ([x, y]) => { const cx = Math.min(Math.max(x, R_ICON), 1024 - R_I
   return (x < R_ICON || x > 1024 - R_ICON) && (y < R_ICON || y > 1024 - R_ICON) ? R_ICON - Math.hypot(x - cx, y - cy) : Math.min(x, 1024 - x, y, 1024 - y); };
 const leftRoom = Math.min(...ANT_PTS.L.map(([x, y]) => inIcon([512 + (x - CX) * ICON.scale, ICON.top + (y - antTop) * ICON.scale])));
 if (leftRoom < 24) throw new Error(`the icon cuts the left antenna (${leftRoom.toFixed(1)} px of room): make the face smaller or lower (ICON)`);
-// ANDROID shows only the middle 72 of its 108, and most launchers cut that to a circle, which takes far more off the top
-// corners than iOS's square. So there the face is as big as it can be with the left antenna inside that circle (24 px
-// in) and the visor's corners inside it too, the visor as near its middle as that allows; the right antenna runs off
-// the circle as it runs off the icon's edge.
-const ANDROID = (() => { const r = 1024 * 72 / 108 / 2, c = 512, glass = [[V.cx - V.hw, V.top], [V.cx + V.hw, V.top], [V.cx - V.hw + 60, V.bottom], [V.cx + V.hw - 60, V.bottom]];
-  for (let s = ICON.scale * 72 / 108; s > 0.3; s -= 0.0025) {
-    let best = null;
-    for (let top = c - r; top < c; top += 2) {
-      const sc = ([x, y]) => [c + (x - V.cx) * s, top + (y - antTop) * s];
-      const room = Math.min(...ANT_PTS.L.map((p) => r - Math.hypot(...sc(p).map((v) => v - c))));
-      const glassRoom = Math.min(...glass.map((p) => r - Math.hypot(...sc(p).map((v) => v - c))));
-      if (room < 24 || glassRoom < 12) continue;
-      const off = Math.abs(sc([V.cx, (V.top + V.bottom) / 2])[1] - c);
-      if (!best || off < best.off) best = { s, top, off };
-    }
-    if (best) return best;
-  }
-  throw new Error("no size fits Android's circle"); })();
+// ANDROID shows only the middle 72 of its 108. The face sits in that middle exactly as it sits in the icon: the same size
+// against what is seen, its sides and ears off both edges and its chin off the bottom, so the Android icon is the one every
+// other device shows (it was drawn smaller once, to keep the left antenna inside a launcher's circle, and the ears showed).
+// A launcher that cuts a circle takes the top corners, and with them part of the left antenna; a rounded square keeps it.
+const ANDROID = { s: ICON.scale * 72 / 108, top: 1024 * 18 / 108 + ICON.top * 72 / 108 };
 
 // THE LAUNCH'S GLASSES: a square picture the launch draws `points` pt wide in the middle of the screen, with the glass
 // across it, `glass` pt wide. The native splash is plain black on both platforms (app.config.ts), so these numbers are
@@ -279,6 +271,7 @@ const box = (() => { const x0 = Math.floor(splashX(V.cx - V.hw)) - BOX_PAD, y0 =
 const lightBox = (() => { const k = Math.tan(SLANT * Math.PI / 180), xs = STREAKS.flatMap((t) => STREAK_Y.flatMap((y) => [t.x - t.w / 2, t.x + t.w / 2].map((x) => x + k * (y - 1100))));
   const x0 = Math.floor(splashX(Math.min(...xs))), x1 = Math.ceil(splashX(Math.max(...xs))), y0 = Math.floor(splashY(STREAK_Y[0])), y1 = Math.ceil(splashY(STREAK_Y[1]));
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; })();
+// The head's square comes after the rig is made (it needs r1 and the splash's frame): `RIG.head` is set below.
 const RIG = {
   size: SPLASH.size,       // the picture: a square, this many px
   points: SPLASH.points,   // and this many points wide on screen (iOS's native splash: app.config.ts imageWidth)
@@ -302,7 +295,16 @@ const frame = `<path fill="${FACE}" fill-rule="evenodd" d="M${f1(unX(box.x) - 4)
 // The head round the glasses (the icon's deep, matt head, without its glass), in the splash picture's pixels: its
 // circle's square, so the glasses drawn over it (splash.svg's place) are its visor exactly.
 const headBox = { x: r1(splashX(RING.c[0] - RING.r)), y: r1(splashY(RING.c[1] - RING.r)), w: r1(2 * RING.r * sG), h: r1(2 * RING.r * sG) };
+RIG.head = headBox;   // head.png: the head's square in the same pixels; the glasses' middle is the picture's middle
 const boxSvg = (b, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><g transform="${splashAt}">${body}</g></svg>\n`;
+
+// THE FACE AS ONE PICTURE: the head with the glasses over it (the three parts as the splash has them, the light where
+// its sway starts and ends), in the head's own square. Xobe's header draws this where the dotted mark was, and it is the
+// launch's last frame, so the glasses flying in and the head growing round them land on exactly this.
+const headerFace = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${headBox.x} ${headBox.y} ${headBox.w} ${headBox.h}">` +
+  `<defs><clipPath id="vfbox"><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}"/></clipPath></defs>` +
+  `<g transform="${splashAt}">${paints("vfh", "deep") + head(FACE) + light("vfh", DEEP)}</g>` +
+  `<g clip-path="url(#vfbox)"><g transform="${splashAt}">${paints("vfs")}${glass("vfs", { shift: SPLASH.from / sG, cut: false })}${frame}</g></g></svg>\n`;
 
 const out = {
   "face.svg": svg(2000, 2000, face("vf")),
@@ -320,17 +322,34 @@ const out = {
   "frame.svg": boxSvg(box, frame),
   "blank.svg": svg(64, 64, ""),
   "head.svg": boxSvg(headBox, paints("vh", "deep") + head(FACE) + light("vh", DEEP)),
+  "header-face.svg": headerFace,
 };
 for (const [name, text] of Object.entries(out)) fs.writeFileSync(path.join(here, name), text);
 console.log("icon: left antenna", leftRoom.toFixed(1), "px inside; android: face at", ANDROID.s.toFixed(4), "tips at", f1(ANDROID.top),
   "; splash: glass", f1(splashX(V.cx - V.hw)), "-", f1(splashX(V.cx + V.hw)), "across,", f1(splashY(V.top)), "-", f1(splashY(V.bottom)), "down; wrote", Object.keys(out).join(" "));
 
+/** The face's picture: how many points square at 1x (the head's square, drawn where the launch lands it), and the head's px. */
+const FACE_PT = 44, HEAD_PX = 512;
+if (SERVER) {
+  // What the server needs to draw the header's face where the launch lands: the picture's frame, the glass and the head's
+  // square in it (the glass's middle is the picture's middle). TAILZU-BACKEND shared/launch/face-rig.json, tested against this.
+  fs.writeFileSync(path.join(SERVER, "shared/launch/face-rig.json"), JSON.stringify({
+    note: "GENERATED by TAILZU-FRONTEND tools/media/brand/visor-icon/gen.mjs --server: do not edit. The art's geometry in the splash picture's pixels (size, drawn `points` pt wide): the glass and the head's square round it (face.png is that square).",
+    size: RIG.size, points: RIG.points, glass: RIG.glass, head: RIG.head,
+  }, null, 2) + "\n");
+}
 if (APP) {
   const png = path.join(here, "../blip-icon/kit/png.mjs"), A = path.join(APP, "assets");
   const jobs = [["icon.svg", "icon.png", 1024], ["adaptive-fg.svg", "adaptive-icon.png", 1024], ["adaptive-bg.svg", "adaptive-icon-background.png", 1024],
     ["mono.svg", "adaptive-icon-monochrome.png", 1024], ["blank.svg", "launch/blank.png", 64],
     ["glass.svg", "launch/glass.png", `${box.w}x${box.h}`], ["streaks.svg", "launch/streaks.png", `${lightBox.w}x${lightBox.h}`],
-    ["frame.svg", "launch/frame.png", `${box.w}x${box.h}`]];
+    ["frame.svg", "launch/frame.png", `${box.w}x${box.h}`],
+    // The head the launch grows round the glasses: 4 px for each point it ends up drawn at (the face lands about 43 pt
+    // wide, 3x phones draw 130 px of it), so the launch's shrinking never takes more than a quarter of it away.
+    ["head.svg", "launch/head.png", HEAD_PX],
+    // The header's face, at the sizes a phone asks for (Metro picks face.png, face@2x.png ... by the screen's density):
+    // FACE_PT points square at 1x.
+    ...[1, 2, 3, 4].map((k) => ["header-face.svg", `launch/face${k === 1 ? "" : `@${k}x`}.png`, FACE_PT * k])];
   for (const [src, dst, n] of jobs) execFileSync("node", [png, path.join(here, src), path.join(A, dst), String(n)], { stdio: "inherit" });
   fs.writeFileSync(path.join(APP, "src/launch/launchRig.ts"),
     "// GENERATED by tools/media/brand/visor-icon/gen.mjs --app: do not edit. The splash's glasses in the splash picture's\n" +

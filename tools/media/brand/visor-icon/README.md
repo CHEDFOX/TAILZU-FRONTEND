@@ -77,3 +77,10 @@ The frame is what gives the glass its shape. React Native can only clip to circu
 - `launch/glass.png`, `launch/streaks.png`, `launch/frame.png`
 
 The icon and the splash are native assets: a change to either needs a new native build.
+
+## The launch's head and the header face
+
+`gen.mjs --app app --server <backend>` also writes the head alone (`app/assets/launch/head.png`, 512 px), the header face (the head with the
+glasses and the light at rest, `header-face.svg`, `app/assets/launch/face.png` and `@2x/@3x/@4x` at 44 pt) and the backend's
+`shared/launch/face-rig.json`. The launch grows the head round the flying glasses; the app's header draws `face.png` in the same place
+and size. The generator is the one source of that geometry (`launchRig.ts` `head`).

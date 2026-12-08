@@ -8,6 +8,13 @@
  * one over the other (the glass's paint, its light, and a black frame with the glass's shape cut out of it, which is
  * what gives the glass its shape), rig.points wide in the middle of the screen.
  *
+ * A look of format 3 ENDS ON THE BOT'S FACE (launchCore.ts): once the app is ready, when the screen under the launch has the face
+ * in its header (hasLaunchFace, said at the lift) and Reduce Motion is off, the wait finishes the swing it is in, and then the
+ * glasses and the head fly to where the header draws the face (flightTo: the look's `land`, under the phone's safe-area top),
+ * the black lifts, the head grows round them, one glint crosses the glass, and the app's own face (held back until `handAt`,
+ * Image.tsx) is under the launch's identical one when it goes. With Reduce Motion, or any other screen underneath, it plays the
+ * look's `calm` instead: the dissolve, as before.
+ *
  * The wait is a loop on the native driver (a busy JavaScript thread at start-up cannot stutter it): one linear run of
  * the phase, the fields read through their keys. It opens once `first` ms have passed and the app has lifted it
  * (liftLaunch, from the splash gate), whichever is later: the opening runs on top of where the wait was, then `after`
@@ -19,10 +26,11 @@
  */
 import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { num, obj } from "../sdui/knobs";
 import {
-  GROUND, hideNativeSplash, isUp, isUpAgain, liftLaunch, placeIn, raiseLaunch, readLook, releaseLaunch, watchLaunch,
-  type Keys, type Look, type Rig,
+  GROUND, flightTo, headPivot, hideNativeSplash, isUp, isUpAgain, launchFaceUnder, liftLaunch, placeIn, raiseLaunch, readLook, releaseFace, releaseLaunch,
+  watchLaunch, type Keys, type Look, type Rig,
 } from "./launchCore";
 import { artNow, fetchArt } from "./launchArt";
 import { RIG } from "./launchRig";
@@ -30,6 +38,9 @@ import { LAUNCH_STARTER } from "./launchStarter";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const BUILD_ART = { glass: require("../../assets/launch/glass.png"), light: require("../../assets/launch/streaks.png"), frame: require("../../assets/launch/frame.png") };
+// The head the flight grows round the glasses (format 3): the build's own, never the server's, and not one of the parts the
+// native splash waits for (it is drawn at nothing until the head grows).
+const BUILD_HEAD = require("../../assets/launch/head.png");
 /* eslint-enable @typescript-eslint/no-require-imports */
 type Source = number | { uri: string };
 type Sources = { glass: Source; light: Source; frame: Source };
@@ -120,7 +131,9 @@ function Curtain() {
   // What it draws and how it moves: the server's launch, read again each time it comes up.
   const [drawn, setDrawn] = useState(drawnNow);
   const now = useRef(drawn);
-  const [going, setGoing] = useState(false);
+  // Going: how it opens. "fly": the flight to the header's face. "calm": the dissolve.
+  const [going, setGoing] = useState<false | "fly" | "calm">(false);
+  const insets = useSafeAreaInsets();
   // When the app opens whatever the launch is doing.
   const capMs = num("app.splash.maxHoldMs", 7000);
   const wait = useRef(new Animated.Value(0)).current;   // the wait's loop, 0 to 1, over and over
@@ -141,8 +154,11 @@ function Curtain() {
   const go = useRef(() => {
     if (!life.ready || !life.down || life.going) return;
     life.going = true;
-    if (now.current.look.off) { hideNativeSplash(); fetchNext(); return; }
-    setGoing(true);
+    if (now.current.look.off) { hideNativeSplash(); releaseFace(); fetchNext(); return; }
+    // The flight needs a look that has one, a face under it to land on, and Reduce Motion off; else the dissolve, and the app's own face shows at once.
+    const flies = !stillNow.current && now.current.look.motion.land !== null && launchFaceUnder();
+    if (!flies) releaseFace();
+    setGoing(flies ? "fly" : "calm");
   }).current;
 
   // Every part is on screen: the native splash can go, and the launch can play.
@@ -209,36 +225,69 @@ function Curtain() {
     return () => { off(); clear(); life.id += 1; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Going: the opening, on top of where the wait was; then its black; then nothing is drawn at all.
+  // Going: the opening, on top of where the wait was; then its black; then nothing is drawn at all. A flight first lets the wait
+  // finish the swing it is in, so the light is at rest as the glasses leave, and lets the app's own face show at `handAt`.
   useEffect(() => {
     if (!going) return;
-    const id = life.id, o = now.current.look.motion.open;
-    const gone = () => { if (id !== life.id) return; clear(); life.parts = 0; setShown(false); setGoing(false); fetchNext(); };
-    if (o.length === 0) { later(gone, o.after); return; }
-    Animated.timing(open, { toValue: 1, duration: o.length, easing: Easing.linear, useNativeDriver: true }).start(({ finished }) => { if (finished) later(gone, o.after); });
-    later(gone, o.length + o.after + 600);   // should the animation never say it ended
+    const id = life.id, l = now.current.look, o = going === "fly" ? l.motion.open : l.motion.calm, m = l.motion.wait;
+    const gone = () => { if (id !== life.id) return; clear(); releaseFace(); life.parts = 0; setShown(false); setGoing(false); fetchNext(); };
+    let ran = false;
+    const run = () => {
+      if (ran || id !== life.id) return;
+      ran = true;
+      if (going === "fly") later(releaseFace, o.handAt);
+      if (o.length === 0) { later(gone, o.after); return; }
+      Animated.timing(open, { toValue: 1, duration: o.length, easing: Easing.linear, useNativeDriver: true }).start(({ finished }) => { if (finished) later(gone, o.after); });
+      later(gone, o.length + o.after + 600);   // should the animation never say it ended
+    };
+    if (going !== "fly") { run(); return; }
+    loop.current?.stop();
+    loop.current = null;
+    // The wait's own progress (0 to 1 over one swing), read back from the native driver: 0 is the light at rest, and so is 1.
+    wait.stopAnimation((p) => {
+      if (id !== life.id) return;
+      const left = Math.round(m.length * (1 - p));
+      if (p < 0.005 || left < 30) run();
+      else Animated.timing(wait, { toValue: 1, duration: left, easing: Easing.linear, useNativeDriver: true }).start(run);
+    });
+    later(run, m.length + 300);   // should the driver never answer
   }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every field, read through its keys: the wait's on the loop, the opening's on the opening.
-  const look = drawn.look, rig = look.rig, K = rig.points / rig.size;
+  const look = drawn.look, rig = look.rig, K = rig.points / rig.size, land = look.motion.land;
+  const phase = going === "fly" ? look.motion.open : look.motion.calm;
+  const top = insets.top;
   const play = useMemo(() => {
     const on = (v: Animated.Value, k: Keys, times = 1) => v.interpolate<number>({ inputRange: k.inputRange, outputRange: k.outputRange.map((x) => x * times), extrapolate: "clamp" });
-    const w = look.motion.wait, o = look.motion.open;
+    const from = (v: Animated.Value, k: Keys, f: (x: number) => number) => v.interpolate<number>({ inputRange: k.inputRange, outputRange: k.outputRange.map(f), extrapolate: "clamp" });
+    const w = look.motion.wait, o = phase;
+    // The flight's way: the whole translation to the landing, and how the head grows about the glasses' middle, not its own.
+    const fl = land && view ? flightTo(view, top, land, rig) : { dx: 0, dy: 0, end: 1 }, hp = headPivot(rig);
     return {
       waitLight: on(wait, w.light, K), waitScale: on(wait, w.scale), waitShown: on(wait, w.shown),
       openLight: on(open, o.light, K), openScale: on(open, o.scale), openShown: on(open, o.shown), curtain: on(open, o.curtain),
+      ground: on(open, o.ground), flyX: on(open, o.fly, fl.dx), flyY: on(open, o.fly, fl.dy), size: on(open, o.size),
+      face: on(open, o.face), faceScale: on(open, o.faceScale), faceX: from(open, o.faceScale, (s) => (1 - s) * hp.x), faceY: from(open, o.faceScale, (s) => (1 - s) * hp.y),
     };
-  }, [wait, open, look, K]);
+  }, [wait, open, look, K, phase, view, top, land, rig]);
   const w0 = look.motion.wait;
+  const headAt = land && rig.head && view ? placeIn(view, rig, rig.head) : null;
 
   if (!shown) return null;
   return (
-    <Animated.View style={[styles.ground, { opacity: play.curtain }]} pointerEvents="none" onLayout={(e) => setView(sizeOf(e))}>
+    <Animated.View style={[styles.fill, { opacity: play.curtain }]} pointerEvents="none" onLayout={(e) => setView(sizeOf(e))}>
+      <Animated.View style={[styles.ground, { opacity: play.ground }]} />
       {view ? (
         <Animated.View style={[styles.fill, { opacity: enter }]}>
-          <Animated.View style={[styles.fill, { opacity: play.openShown, transform: [{ scale: play.openScale }] }]}>
-            <Animated.View style={[styles.fill, { opacity: still ? firstOf(w0.shown) : play.waitShown, transform: [{ scale: still ? firstOf(w0.scale) : play.waitScale }] }]}>
-              <Glasses view={view} rig={rig} src={drawn.src} light={[still ? firstOf(w0.light) * K : play.waitLight, play.openLight]} onPart={part} onFail={fail} />
+          <Animated.View style={[styles.fill, { transform: [{ translateX: play.flyX }, { translateY: play.flyY }, { scale: play.size }] }]}>
+            {headAt ? (
+              <Animated.Image source={BUILD_HEAD} resizeMode="stretch" fadeDuration={0}
+                style={{ position: "absolute", ...headAt, opacity: play.face, transform: [{ translateX: play.faceX }, { translateY: play.faceY }, { scale: play.faceScale }] }} />
+            ) : null}
+            <Animated.View style={[styles.fill, { opacity: play.openShown, transform: [{ scale: play.openScale }] }]}>
+              <Animated.View style={[styles.fill, { opacity: still ? firstOf(w0.shown) : play.waitShown, transform: [{ scale: still ? firstOf(w0.scale) : play.waitScale }] }]}>
+                <Glasses view={view} rig={rig} src={drawn.src} light={[still ? firstOf(w0.light) * K : play.waitLight, play.openLight]} onPart={part} onFail={fail} />
+              </Animated.View>
             </Animated.View>
           </Animated.View>
         </Animated.View>

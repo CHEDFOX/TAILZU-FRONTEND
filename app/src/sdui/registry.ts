@@ -274,6 +274,14 @@ export const CORE_COMPONENTS = [
    */
   "BotCall",
   /**
+   * NOT A COMPONENT — the launch ends on the bot's face. This bundle carries the head's art (assets/launch/head.png) and the header's
+   * face (assets/launch/face.png, an Image `source: { asset: "LaunchFace" }`, media/resolveMedia.ts) and plays look format 3
+   * (launch/launchCore.ts): the glasses fly to where Xobe's header draws the face and the head grows round them. The server then
+   * draws that face in the header in place of the dotted mark and serves format 3 as "app.splash.look". Said only by a binary whose
+   * native splash is plain black (8.9.3 on, launchCore faceBuild; client/capabilities.ts), because the glasses fly out of black.
+   */
+  "LaunchFace",
+  /**
    * NOT HERE, ON PURPOSE — `VoiceRealtime` (Nudj's call as a live conversation: the voiceCall and voiceCallSet actions,
    * voice/callRealtime.ts). The live client is native code (react-native-webrtc, tulmi-stream's callAudio), so the name is not
    * this bundle's to promise: it comes from the bridge's `binaryFeatures` ("realtimeCall" → device/binaryCore.ts) and is added

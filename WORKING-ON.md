@@ -1,5 +1,12 @@
 # Being built right now (read before you start)
 
+## 8 Dec (later): THE LAUNCH FLIES TO XOBE'S FACE (format 3, capability `LaunchFace`)
+
+Holds: `src/launch/` (`launchCore.ts` format 3, `flightTo`, `LaunchCurtain.tsx`, `useFaceHeld.ts`, `launchStarter.ts`, `launchRig.ts`),
+`assets/launch/{head,face}*.png`, `tools/media/brand/visor-icon/gen.mjs` (+ `header-face.svg`), `media/resolveMedia.ts`,
+`sdui/components/Image.tsx`, `sdui/registry.ts`, `sdui/client/capabilities.ts`, `useSplashGate.ts`. JS and PNGs only: version 8.9.3 and the
+runtime label stay. Server first (TAILZU-BACKEND). Remove this item when it lands.
+
 ## 8 Dec: A SITE'S SIGN-IN BELONGS TO THE ACCOUNT (SiteView `session`, capability `SiteViewSession`)
 
 Holds: `sdui/components/SiteView.tsx`, `siteViewCore.ts` (+ test), `siteCookies.ts`, `siteSession.ts`, the `SiteViewSession` name in

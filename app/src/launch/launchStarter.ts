@@ -1,15 +1,16 @@
-// THE COPY OF THE LAUNCH THIS BUILD CARRIES: TAILZU-BACKEND shared/launch/glasses.json as it was at release, played on
-// a first start, offline, and whenever the server's will not compile. launchCore.test.ts holds the two together when
-// the repos sit side by side. Edit the server's file, then copy it here: the app plays what the server sends.
+// THE COPY OF THE LAUNCH THIS BUILD CARRIES: TAILZU-BACKEND shared/launch/face.json (look format 3, the launch that ends on the bot's
+// face) as it was at release, played on a first start, offline, and whenever the server's will not compile. launchCore.test.ts holds
+// the two together when the repos sit side by side. Edit the server's file, then copy it here: the app plays what the server sends.
+// (The server's glasses.json, format 2, is what builds without LaunchFace are sent; this build plays it too, as launchCore compiles both.)
 export const LAUNCH_STARTER: unknown = {
-  "v": 2,
-  "format": 2,
-  "note": "The visor builds' launch, played by the app (TAILZU-FRONTEND app/src/launch). wait: while the app gets ready, a loop `length` ms long, after `hold` ms still; the app opens no sooner than `first` ms. open: the opening, `length` ms, then `after` ms of black. Every field is a number or a formula of t (ms into the phase) and L (the phase's length). docs/launch.md.",
+  "v": 1,
+  "format": 3,
+  "note": "The launch that ends on the bot's face (TAILZU-FRONTEND app/src/launch, builds that say LaunchFace; others get glasses.json). wait: the glasses and the light on the glass while the app gets ready, a loop `length` ms long after `hold` ms still, one sway in all; the app opens no sooner than `first` ms. open: the glasses fly to land (points from the screen's left and the safe area's top: the glasses' middle x, y and the glass's width) and shrink to `end` times their size while the black lifts (ground) and the head grows round them (face, faceScale); the app's own face shows from handAt, under the launch's identical one; `length` ms, then `after` ms. calm: the dissolve, for Reduce Motion and a first screen that has no face under it. Every field is a number or a formula of t (ms into the phase) and L (its length), open also of end. docs/launch.md.",
   "enterMs": 420,
   "wait": {
-    "length": 2800,
+    "length": 1300,
     "hold": 200,
-    "first": 1600,
+    "first": 1500,
     "let": [
       [
         "s",
@@ -21,6 +22,54 @@ export const LAUNCH_STARTER: unknown = {
     "shown": 1
   },
   "open": {
+    "length": 2900,
+    "after": 0,
+    "handAt": 1700,
+    "let": [
+      [
+        "gu",
+        "clamp(t/850, 0, 1)"
+      ],
+      [
+        "go",
+        "gu*gu*gu*(gu*(gu*6 - 15) + 10)"
+      ],
+      [
+        "wu",
+        "clamp((t - 250)/700, 0, 1)"
+      ],
+      [
+        "wh",
+        "wu*wu*wu*(wu*(wu*6 - 15) + 10)"
+      ],
+      [
+        "fu",
+        "clamp((t - 850)/750, 0, 1)"
+      ],
+      [
+        "fo",
+        "1 - pow(1 - fu, 3)"
+      ],
+      [
+        "bk",
+        "1 + 2.7*pow(fo - 1, 3) + 1.7*pow(fo - 1, 2)"
+      ],
+      [
+        "lu",
+        "clamp((t - 1700)/800, 0, 1)"
+      ]
+    ],
+    "fly": "go",
+    "size": "lerp(1, end, go)",
+    "ground": "1 - wh",
+    "face": "clamp(fu*3, 0, 1)",
+    "faceScale": "0.5 + 0.5*bk",
+    "scale": "1 + 0.05*sin(pi*fu)",
+    "light": "120*(1 - cos(tau*lu))/2",
+    "shown": 1,
+    "curtain": 1
+  },
+  "calm": {
     "length": 700,
     "after": 120,
     "let": [
@@ -37,5 +86,10 @@ export const LAUNCH_STARTER: unknown = {
     "scale": 1,
     "light": 0,
     "curtain": 1
+  },
+  "land": {
+    "x": 35,
+    "y": 30,
+    "width": 23.5
   }
 };
