@@ -2,6 +2,8 @@
 import { StyleSheet, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { resolveMedia } from "../../media/resolveMedia";
+import { isFaceSource } from "../../launch/launchCore";
+import { useFaceHeld } from "../../launch/useFaceHeld";
 import { useFocusFill } from "../../media/focusFill";
 import * as K from "../knobs";
 import type { CompProps } from "./props";
@@ -18,6 +20,9 @@ export const ImageC = ({ props, style }: CompProps) => {
   // Called unconditionally — it is a hook, and the early return for a missing
   // source is below it for that reason.
   const placed = useFocusFill(props);
+  // The bot's face in Xobe's header is held back (drawn at nothing) while the launch is still flying to it, and is shown under
+  // the launch's own identical one (launch/useFaceHeld.ts); every other picture is drawn at once.
+  const held = useFaceHeld(isFaceSource(props.source));
   // Defaults, and ONLY where the caller left a gap.
   //
   // These used to be unconditional and merged UNDER the incoming style, which
@@ -39,6 +44,7 @@ export const ImageC = ({ props, style }: CompProps) => {
   }
   if (s.borderRadius == null) base.borderRadius = Number(props.radius ?? K.num("ui.Image.radius", 10));
   if (!src) return <View style={[base, style] as any} />;
+  const hold = held ? { opacity: 0 } : null;
   // FOCUS PLACEMENT, the same as Video. When the backend says where the
   // subject sits in the art and where it should land, the still is sized and
   // slid here rather than handed to `cover` and centred. Whether a subject
@@ -58,5 +64,5 @@ export const ImageC = ({ props, style }: CompProps) => {
       </View>
     );
   }
-  return <ExpoImage source={src as any} contentFit={props.contentFit ?? K.str("ui.Image.contentFit", "cover")} style={[base, style] as any} />;
+  return <ExpoImage source={src as any} contentFit={props.contentFit ?? K.str("ui.Image.contentFit", "cover")} style={[base, style, hold] as any} />;
 };

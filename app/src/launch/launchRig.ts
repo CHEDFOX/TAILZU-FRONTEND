@@ -10,4 +10,5 @@ export const RIG = {
   light: { x: 48, y: 339, w: 797, h: 518 },
   sway: { from: -44, by: 120 },
   glass: { x: 40, y: 387, w: 1120, h: 426.1, rTop: 36.6, rBottom: 206.6 },
+  head: { x: -436.9, y: -725.6, w: 2073.7, h: 2073.7 },
 } as const;

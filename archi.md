@@ -91,7 +91,7 @@ src/
 ├─ onboard/               Blip, the onboarding's character: stage, spots, figure, motion, the Skia overlay
 ├─ botTiles/              the living bot tiles' engine (core.ts, shared with the desktop), looks catalog, Skia surface
 ├─ media/                 media player and registry, uploads / audio / voice recording actions, the bots' sounds
-├─ launch/                the launch curtain (the splash's art, animated) and its timing
+├─ launch/                the launch curtain (glasses, the head, the flight to Xobe's header: launchCore.ts has the maths), the face hold (useFaceHeld) and its timing
 ├─ billing/               RevenueCat purchases, store prices, managing a subscription bought elsewhere
 ├─ notifications/         push token, notification categories and buttons, the background task for them, Plan Ease's calls
 ├─ widgets/               what the app hands the widgets: glance, now, quick access, Flow copy, theme

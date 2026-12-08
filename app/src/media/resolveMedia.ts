@@ -21,14 +21,20 @@
 // Bundled asset registry. Add new entries here for any asset that MUST ship
 // with the binary (splash graphics, App Store icon, keyboard extension mark).
 // Every other asset should come from the backend media registry instead.
+/* eslint-disable @typescript-eslint/no-require-imports */
 const BUNDLED_ASSETS: Record<string, number> = {
+  // The bot's face (assets/launch/face.png, with @2x to @4x), the picture Xobe's header draws where the dotted mark was
+  // (the server names it { asset: "LaunchFace" }, TAILZU-BACKEND modeHead.ts faceMark). It is in the binary so it is there on
+  // the first paint, which the launch flies to. launchCore.ts FACE_ASSET is this name.
+  LaunchFace: require("../../assets/launch/face.png"),
   // The TailzuMark that ships inside the keyboard extension bundle is
   // referenced by name from Swift; the RN main app can use it via require()
   // if it needs the same graphic.
   //   TailzuMark: require("../../assets/tailzu-mark.png"),
   //
-  // Populate as needed; kept empty by default so no unused-require warnings.
+  // Populate as needed; kept to what must ship with the binary.
 };
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 export type MediaSpec =
   | string

@@ -3,7 +3,7 @@ import { fetchScreen } from "../../client";
 import type { BootstrapResponse, ScreenResponse } from "../../types";
 import { num, bool, str } from "../../knobs";
 import { getOnboarded, setOnboarded } from "../../../storage";
-import { groundOf, liftLaunch } from "../../../launch/launchCore";
+import { groundOf, hasLaunchFace, liftLaunch } from "../../../launch/launchCore";
 import type { Phase } from "../types";
 
 /**
@@ -195,9 +195,10 @@ export function useSplashGate({
       done = true;
       if (timer) clearTimeout(timer);
       // The lift says the first screen's own ground (src/launch/launchCore
-      // keeps it; this build's opening, the glasses dissolving into the black
-      // and then the screen at once, does not read it).
-      liftLaunch(groundOf(screen, boot?.theme));
+      // keeps it; the dissolve does not read it) and whether the bot's face is
+      // in it: a launch that ends on the face flies to it only when it is
+      // there (Xobe's header), and dissolves for any other screen.
+      liftLaunch(groundOf(screen, boot?.theme), hasLaunchFace(screen?.root));
     };
     // The media wait belongs to the SCREEN path only. On every other path
     // there is no opening picture to wait for, and waiting for one that will
