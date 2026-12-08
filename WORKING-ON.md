@@ -1,5 +1,29 @@
 # Being built right now (read before you start)
 
+## 8 Dec: A SITE'S SIGN-IN BELONGS TO THE ACCOUNT (SiteView `session`, capability `SiteViewSession`)
+
+Holds: `sdui/components/SiteView.tsx`, `siteViewCore.ts` (+ test), `siteCookies.ts`, `siteSession.ts`, the `SiteViewSession` name in
+`sdui/registry.ts` and its filter in `sdui/client/capabilities.ts`, and `@preeternal/react-native-cookie-manager` in package.json
+(a native module: a store build, then the capability turns itself on). Remove this item when it lands.
+## 7 Dec (later): THE NATIVE SPLASH IS PLAIN BLACK
+
+app.config.ts: iOS and Android both blank.png on #000000. No picture of the glasses ships in the binary
+(assets/launch/splash.png is gone), so the launch is free to be anything the server says: the curtain lifts the
+native splash (black on black) and fades its picture in from black (enterMs) on both platforms. Being previewed next
+(scratchpad only, nothing built): the glass coming close out of the dark with only a faint edge of the head, then
+springing up to Home's mark, white, the app. Home's mark as a 3D head is not decided.
+
+## 7 Dec: THE LAUNCH'S MOTION IS THE SERVER'S; THE GLASSES SMALLER (8.9.3)
+
+The app no longer holds any motion of its own. app.splash.look (TAILZU-BACKEND shared/launch/glasses.json, format 2)
+is two phases, wait (a loop while the app gets ready) and open (the opening), each field a number or a formula in the
+bots' motion language of t and L with lets (launchCore compileMotion: sampled into SAMPLES keys, played on the native
+driver). LaunchCurtain is a generic player; launchStarter.ts is a copy of glasses.json for a first start or a look that
+does not compile (a test holds them equal). A let may not be called pi, tau or e (e is 2.718…). The knobs
+app.splash.holdMs/moveMs/openMs are gone (maxHoldMs stays). The glasses are 180 pt wide on screen, not 300 (gen.mjs
+SPLASH.points 180, app.config.ts imageWidth 180): the pictures are the same pixels, only drawn smaller, so the native
+splash change needs a store build (8.9.3). Everything below about BEATS, swayKeys, openKeys, BREATH, BLACK_MS is history.
+
 ## 6 Dec: THE VISOR ICON, AND A LAUNCH THAT IS ONLY THE GLASSES
 
 The app icon is the bot's head in deep black with its red visor, on a lighter black (#1F1F1F;
@@ -26,6 +50,13 @@ soft round light over the glass, the glass turning red to white while growing. T
 first screen's ground (liftLaunch(groundOf(...)), opensOnto); this opening does not read it. While waiting, the glasses
 breathe a little with the sway (BREATH). Reduce Motion: nothing sways; the dissolve is the same. The frame has 8 px of
 black round the glass (gen.mjs BOX_PAD) and the paint stops half-way into it.
+
+THE LOOK IS THE SERVER'S (app.splash.look, launchCore readLook): art (three PNG URLs, downloaded after a launch and
+drawn from the phone from the next one, launchArt.ts), its rig, the sway, breath, opening (dissolve, fade, cut),
+blackMs, enterMs, or off. Served on the backend's launch path (phone/launch.ts, shared/launch/glasses.json, PUT
+/v1/admin/launch/glasses, art at /v1/launch/art; backend docs/launch.md). Server art fades in; the native splash is
+the binary's. Every image of the glasses has its own width and height: on a phone an image placed only by
+top/left/right/bottom 0 is drawn at its pixel size (the glass came out four times too big; seen on an iPhone).
 
 IN STEP WITH THE NATIVE SPLASH: iOS draws splash.png 300 pt wide in the screen's middle; the curtain draws the same
 three layers the same size in the middle of the whole window on the same black and lifts the native splash only once

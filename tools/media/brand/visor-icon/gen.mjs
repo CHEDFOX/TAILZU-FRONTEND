@@ -16,14 +16,16 @@
 //   mono.svg          1024, Android's themed icon: the whole head in white, the visor cut out of it, smaller
 //   splash.svg        a square (SPLASH.size), the glasses across it, the light on the glass where its sway starts, on
 //                     transparent but for the black round the glass's corners (the three parts below, one over the
-//                     other): iOS's native splash draws it SPLASH.points wide in the middle of the screen, on black
+//                     other): the launch draws them SPLASH.points wide in the middle of the screen, on black (the
+//                     native splash itself is plain black: app.config.ts)
 //   glass.svg         the glass's paint without its light, filling its box (not cut to the glass's shape)
 //   streaks.svg       the light alone, in its own box: the launch sways it over the glass
 //   frame.svg         the ground's black all over the glass's box with the glass's shape cut out of it: over the other
 //                     two, it is what gives the glass its shape
 //   blank.svg         64, nothing: Android's native splash, which can only be a small icon in a circle, is the black alone
+//   head.svg          the icon's deep matt head without its glass, in the splash picture's pixels: under the glasses, their head
 // and, with --app, the PNGs the app ships: <app>/assets/{icon,adaptive-icon,adaptive-icon-background,
-// adaptive-icon-monochrome}.png and <app>/assets/launch/{splash,glass,streaks,frame,blank}.png (../blip-icon/kit/png.mjs;
+// adaptive-icon-monochrome}.png and <app>/assets/launch/{glass,streaks,frame,blank}.png (../blip-icon/kit/png.mjs;
 // icon.png then flattened to RGB, as the App Store wants no alpha), and <app>/src/launch/launchRig.ts.
 import fs from "node:fs";
 import path from "node:path";
@@ -250,12 +252,10 @@ const ANDROID = (() => { const r = 1024 * 72 / 108 / 2, c = 512, glass = [[V.cx 
   }
   throw new Error("no size fits Android's circle"); })();
 
-// THE SPLASH: the glasses alone. A square picture (iOS's native splash draws its image in a square in the middle of the
-// screen, `points` pt wide: app.config.ts imageWidth) with the glass across it, `glass` pt wide, in the middle. The
-// black is the splash's ground: the picture is transparent but for the glass's box. The light on the glass is drawn where its sway starts (`from` picture
-// px off its drawn place; the launch moves it `by` px and back: launchCore.ts). Android's native splash can only be a
-// small icon in a circle, so there it is the black alone and the glasses come in with the launch.
-export const SPLASH = { size: 1200, points: 300, glass: 280, from: -44, by: 120 };
+// THE LAUNCH'S GLASSES: a square picture the launch draws `points` pt wide in the middle of the screen, with the glass
+// across it, `glass` pt wide. The native splash is plain black on both platforms (app.config.ts), so these numbers are
+// the launch's alone. The light on the glass is drawn where its sway starts (`from` picture px off its drawn place).
+export const SPLASH = { size: 1200, points: 180, glass: 168, from: -44, by: 120 };
 const sG = (SPLASH.glass / SPLASH.points) * SPLASH.size / (2 * V.hw), V_MID = (V.top + V.bottom) / 2;   // picture px for each unit of the 2000 frame
 const splashAt = `translate(${SPLASH.size / 2} ${SPLASH.size / 2}) scale(${sG.toFixed(5)}) translate(${f1(-CX)} ${f1(-V_MID)})`;
 const splashX = (x) => SPLASH.size / 2 + (x - CX) * sG, splashY = (y) => SPLASH.size / 2 + (y - V_MID) * sG;
@@ -267,7 +267,8 @@ if (SPLASH.glass > SPLASH.points || (V.bottom - V.top) * sG > SPLASH.size) throw
 // same picture's pixels: glass.png, the glass's paint without its light, filling the box; streaks.png, the light alone
 // (it moves; the box cuts it off square); and frame.png, the ground's black all over the box with the glass's shape cut
 // out of it. So the glass's shape is the frame's, exact and smooth at every corner, and the three on the black ground
-// are splash.png (the launch test composites them and compares). launchRig.ts says where each goes.
+// are splash.svg. launchRig.ts says where each goes. (The app's native splash is plain black: splash.svg is a picture of
+// the glasses for this folder, not shipped.)
 const r1 = (v) => Math.round(v * 10) / 10;
 // BOX_PAD px of the frame's black all round the glass: the launch grows the glasses many times over, and a thinner
 // edge would let a line of the paint under it show there.
@@ -298,6 +299,9 @@ const tsOf = (v, pad = "") => {
 // The frame: one path, the box (and a little over: the picture's edge cuts it) with the glass in it, filled by the
 // even-odd rule: the box less the glass, in the ground's black.
 const frame = `<path fill="${FACE}" fill-rule="evenodd" d="M${f1(unX(box.x) - 4)} ${f1(unY(box.y) - 4)}H${f1(unX(box.x + box.w) + 4)}V${f1(unY(box.y + box.h) + 4)}H${f1(unX(box.x) - 4)}Z${visorD}"/>`;
+// The head round the glasses (the icon's deep, matt head, without its glass), in the splash picture's pixels: its
+// circle's square, so the glasses drawn over it (splash.svg's place) are its visor exactly.
+const headBox = { x: r1(splashX(RING.c[0] - RING.r)), y: r1(splashY(RING.c[1] - RING.r)), w: r1(2 * RING.r * sG), h: r1(2 * RING.r * sG) };
 const boxSvg = (b, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><g transform="${splashAt}">${body}</g></svg>\n`;
 
 const out = {
@@ -315,6 +319,7 @@ const out = {
   "streaks.svg": boxSvg(lightBox, paints("vl") + streaks("vl")),
   "frame.svg": boxSvg(box, frame),
   "blank.svg": svg(64, 64, ""),
+  "head.svg": boxSvg(headBox, paints("vh", "deep") + head(FACE) + light("vh", DEEP)),
 };
 for (const [name, text] of Object.entries(out)) fs.writeFileSync(path.join(here, name), text);
 console.log("icon: left antenna", leftRoom.toFixed(1), "px inside; android: face at", ANDROID.s.toFixed(4), "tips at", f1(ANDROID.top),
@@ -323,7 +328,7 @@ console.log("icon: left antenna", leftRoom.toFixed(1), "px inside; android: face
 if (APP) {
   const png = path.join(here, "../blip-icon/kit/png.mjs"), A = path.join(APP, "assets");
   const jobs = [["icon.svg", "icon.png", 1024], ["adaptive-fg.svg", "adaptive-icon.png", 1024], ["adaptive-bg.svg", "adaptive-icon-background.png", 1024],
-    ["mono.svg", "adaptive-icon-monochrome.png", 1024], ["splash.svg", "launch/splash.png", SPLASH.size], ["blank.svg", "launch/blank.png", 64],
+    ["mono.svg", "adaptive-icon-monochrome.png", 1024], ["blank.svg", "launch/blank.png", 64],
     ["glass.svg", "launch/glass.png", `${box.w}x${box.h}`], ["streaks.svg", "launch/streaks.png", `${lightBox.w}x${lightBox.h}`],
     ["frame.svg", "launch/frame.png", `${box.w}x${box.h}`]];
   for (const [src, dst, n] of jobs) execFileSync("node", [png, path.join(here, src), path.join(A, dst), String(n)], { stdio: "inherit" });

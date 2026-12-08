@@ -257,3 +257,21 @@ export function healthConnect(platform: string): HealthConnectNative | null {
   );
   return connect;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// The WebView's cookies (sdui/components/siteCookies.ts): how a site sign-in travels with the account. Added after the running
+// build, so the package is asked for here and nowhere else, and only when this binary has its native half.
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/** The cookie manager package as it exports itself, or null when this binary does not have it. Never throws. */
+export function siteCookieModule(): unknown | null {
+  try {
+    // The package's own import throws without its native half, so ask for the native half first.
+    if (!TurboModuleRegistry.get("CookieManager")) return null;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const m = require("@preeternal/react-native-cookie-manager") as { default?: unknown };
+    return m.default ?? m;
+  } catch {
+    return null;
+  }
+}
