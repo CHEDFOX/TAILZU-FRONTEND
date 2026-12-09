@@ -2561,6 +2561,10 @@
       "kind": "list",
       "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1987"
     },
+    "desktop.draft.quietMs": {
+      "kind": "num",
+      "at": "../TAILZU-DESKTOP/src/app/sdui/draftKeep.js:110"
+    },
     "desktop.guide.spotKeep": {
       "kind": "num",
       "at": "../TAILZU-DESKTOP/src/agent/ask.js:341"
