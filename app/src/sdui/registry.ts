@@ -288,6 +288,14 @@ export const CORE_COMPONENTS = [
    */
   "LaunchFace",
   /**
+   * NOT A COMPONENT — THE TYPE BOX REMEMBERS: a TextField's or MentionField's `keep: { box, path }` (drafts/draftKeep.ts, the
+   * rules in draftKeepCore.ts). What was typed and not sent is kept on the phone for the account, comes back after the app is
+   * killed or the screen is fetched again, and is saved to `path` (GET / PUT) so the person's other devices show it too; a
+   * live `draft:<box>` event says another device wrote. JavaScript alone, so said by every bundle that has it. The server
+   * sends `keep` only to a build that says this; others keep the box as it always was.
+   */
+  "DraftKeep",
+  /**
    * NOT HERE, ON PURPOSE — `VoiceRealtime` (Nudj's call as a live conversation: the voiceCall and voiceCallSet actions,
    * voice/callRealtime.ts). The live client is native code (react-native-webrtc, tulmi-stream's callAudio), so the name is not
    * this bundle's to promise: it comes from the bridge's `binaryFeatures` ("realtimeCall" → device/binaryCore.ts) and is added

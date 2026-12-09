@@ -1881,6 +1881,8 @@
     "device.signalsPollMs": 1500,
     "device.signalsTimeoutMs": 500,
     "download.filePrefix": "tulmi-",
+    "draft.enabled": true,
+    "draft.saveMs": 1200,
     "errorBoundary.accent": "#F3E2C6",
     "errorBoundary.bg": "#0e0e12",
     "errorBoundary.bodyColor": "rgba(255,255,255,0.6)",

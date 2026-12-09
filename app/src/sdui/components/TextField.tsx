@@ -6,6 +6,7 @@ import { useTheme } from "../theme/ThemeContext";
 import type { CompProps } from "./props";
 import { FooterField } from "./Screen";
 import { PasteBubble, sendPasted, usePasteHold } from "./pasteKey";
+import { useDraftKeep } from "../drafts/draftKeep";
 
 /**
  * KitExtras' `keyboard`: email (the email keyboard, no capitals or corrections, filled from the person's addresses) or
@@ -34,7 +35,12 @@ export const TextField = ({ node, props, style, store, fire }: CompProps) => {
   // (pasteKey.tsx). Any other field is the bare TextInput it always was.
   const takes = !!node.on?.onPasteFiles;
   const [hasKeys, setHasKeys] = useState(false);
-  const value = String(props.value ?? "");
+  // THE BOX REMEMBERS (DraftKeep, the server's `keep`): what was typed and not sent comes back after a kill and from the
+  // person's other devices (drafts/draftKeep.ts). Its words are read from the store itself, where the hook puts the kept
+  // ones while this first draws (the bound props were worked out before that). Without `keep`, nothing changes.
+  const keeper = useDraftKeep(store, typeof bindPath === "string" ? bindPath : undefined, props.keep, "text");
+  const kept = keeper.on && typeof bindPath === "string" ? store.get(bindPath) : undefined;
+  const value = String((typeof kept === "string" ? kept : undefined) ?? props.value ?? "");
   // Its words now (a field without a bind keeps its first value in props), for whether its own menu has anything to offer.
   const [words, setWords] = useState(value);
   useEffect(() => { setWords(value); }, [value]);
@@ -56,7 +62,8 @@ export const TextField = ({ node, props, style, store, fire }: CompProps) => {
       placeholderTextColor={props.placeholderColor ?? theme.color.muted}
       // The return key runs the node's on.onSubmit (the Bots app's ask bar sends with it). A field without one
       // keeps the keyboard's own return, as before.
-      onSubmitEditing={node.on?.onSubmit ? (e) => fire("onSubmit", e.nativeEvent.text) : undefined}
+      // A box that remembers forgets its words once they are sent, whatever the screen does next.
+      onSubmitEditing={node.on?.onSubmit ? (e) => { keeper.sent(); fire("onSubmit", e.nativeEvent.text); } : undefined}
       returnKeyType={props.returnKeyType}
       submitBehavior={node.on?.onSubmit && !props.multiline ? "blurAndSubmit" : undefined}
       multiline={props.multiline}

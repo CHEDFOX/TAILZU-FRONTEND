@@ -52,6 +52,7 @@ export function runningBundle(): string {
  * also reaches binaries built before them. LaunchFace is said only by a binary whose native splash is plain black (8.9.3 on): the
  * launch that ends on the bot's face flies out of black, and an older binary's splash is not. SiteViewSession and SiteViewSession2 are said the same way: only when the native cookie module is there. Location1, ContactPick1 and Health1 are said the VoiceLive way: only when the module's
  * function is there (device/permCaps.ts, through natives.ts), so an older binary running this bundle says none of them.
+ * DraftKeep (a type box that remembers, drafts/draftKeep.ts) is JavaScript alone, so it is never filtered: every bundle that has it says it.
  */
 function declared(): readonly string[] {
   const stream = isStreamAvailable();

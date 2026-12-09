@@ -1,5 +1,13 @@
 # Being built right now (read before you start)
 
+## 9 Dec: THE TYPE BOX REMEMBERS (TextField / MentionField `keep`, capability `DraftKeep`)
+
+Holds: `sdui/drafts/` (`draftKeepCore.ts` + test, `draftKeep.ts`), `sdui/components/TextField.tsx`, `MentionField.tsx`,
+`sdui/live/live.ts` (the `draft:` topic), `sdui/state.ts` (`Store.seed`), the `DraftKeep` name in `sdui/registry.ts`, the knobs
+`draft.enabled` / `draft.saveMs` in tools/knobs. JavaScript only. Server first (TAILZU-BACKEND: `GET`/`PUT` at the `keep.path` it sends, such as
+`/v1/botsapp/drafts/talk`, and the live `draft:<box>` event; it sends `keep` only to a build that says DraftKeep); the desktop does the same at once
+(TAILZU-DESKTOP). Remove this item when it lands.
+
 ## 8 Dec (later): THE LAUNCH FLIES TO XOBE'S FACE (format 3, capability `LaunchFace`)
 
 Holds: `src/launch/` (`launchCore.ts` format 3, `flightTo`, `LaunchCurtain.tsx`, `useFaceHeld.ts`, `launchStarter.ts`, `launchRig.ts`),
