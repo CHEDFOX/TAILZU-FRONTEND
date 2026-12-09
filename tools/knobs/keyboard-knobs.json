@@ -481,6 +481,8 @@
       "kb.look.force",
       "kb.mic.deferUntilStop",
       "kb.mic.liveText",
+      "kb.mic.pageUrl",
+      "kb.mic.route",
       "kb.personality.activeId",
       "kb.personality.activeTone",
       "kb.personality.pinned",

@@ -1746,4 +1746,6 @@ LIVE_MIGRATION afterwards, and the deploy log is where you read what happened.
   nodes. Say here when `SDUI_V2` goes on and I will do it.
 - Calls, server side, are **on main** (`docs/rooms.md`, migration **0091**, settings `SFU_APP_ID` / `SFU_APP_SECRET` / `ROOM_*`, all
   off). Cloudflare's Realtime SFU carries the media: $0.05/GB out with the first 1,000 GB free, no per-minute charge, no webhook, and the
-  App Secret never leaves the server. Joining from the apps is L1 above.
+  App Secret never leaves the server. Joining from the apps is L1 above.- **9 Dec, the keyboard mic can record without opening the app (iPhone, K46, NOT YET COMPILED):** the server picks the route
+  (`kb.mic.route` "app" or "page"); "page" loads the server's recording page into a hidden web view (`TulmiMicSurface.swift`) and
+  falls back to the app route. On this branch only until a build proves it compiles. Backend: `docs/keyboard-web-mic.md`.

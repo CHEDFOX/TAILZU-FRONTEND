@@ -142,6 +142,17 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
     return f
   }()
   private var flowRecording = false
+
+  // Mic surface (TulmiMicSurface.swift): record in the keyboard through a hidden web
+  // view instead of opening the app. Only used when the server sets
+  // `kb.mic.route` = "page"; any failure sets `micSurfaceFailed` and the keyboard goes
+  // back to opening the app until it is reloaded.
+  private var micSurface: TulmiMicSurface?
+  private var micSurfaceFailed = false
+  private var micSurfaceStarting = false
+  private var micSurfaceRecording = false
+  private var micSurfaceUploading = false
+  private var micSurfaceBusy: Bool { micSurfaceStarting || micSurfaceRecording || micSurfaceUploading }
   // Bumped on each dictation start / abandon so a stale dead-app watchdog can
   // tell whether it still refers to the current dictation.
   private var flowDictationToken = 0
@@ -1517,7 +1528,7 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
     // is the half that does not depend on the tree: a mic that opens in a
     // password field sends the password to be transcribed. A dictation
     // already running is left to its own stop.
-    if hostIsSecureField() && !isStreaming && !isRecording && !flowRecording && !isHandoffActive {
+    if hostIsSecureField() && !isStreaming && !isRecording && !flowRecording && !isHandoffActive && !micSurfaceBusy {
       sduiRenderer?.reflectDictating(false)
       setStatus(label("micSecure", "Dictation is off in password fields."), actionable: true)
       return
@@ -1528,7 +1539,7 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
     // only question is whether the user finds out before or after speaking.
     // A live session already running is left alone: stopping one mid-sentence
     // to sell something is worse than letting the words already spoken land.
-    if wordsExhausted && !isStreaming && !isRecording && !flowRecording {
+    if wordsExhausted && !isStreaming && !isRecording && !flowRecording && !micSurfaceBusy {
       openAppForWords()
       return
     }
@@ -1554,12 +1565,163 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
       // reliable iOS mic. If the app already holds a live session, toggle
       // dictation right here in the keyboard. If not, open the app once to arm
       // it (the user swipes back and dictations run without leaving the keyboard).
+      //
+      // The mic surface (kb.mic.route = "page", off unless the server turns it on) sits
+      // beside this: a recording already running through it is finished first,
+      // and with no live Flow session it records right here instead of opening
+      // the app. Off, or after any failure of it, this is today's code.
+      if micSurfaceBusy {
+        micSurfaceTapped()
+        return
+      }
       if flow.isSessionActive {
         if flowRecording { stopFlowDictation() } else { startFlowDictation() }
+      } else if micSurfaceWanted {
+        micSurfaceTapped()
       } else {
         openAppToArmFlow()
       }
     }
+  }
+
+  // MARK: - Mic surface (hidden web view; unofficial, server-switched)
+
+  /// The server picked the page route (`kb.mic.route` = "page" with a
+  /// `kb.mic.pageUrl`), the keyboard has Full Access, and it has not failed yet
+  /// in this keyboard session. Absent or unknown route → false → the
+  /// app-opening route, as today. The URL itself is checked again (https, one
+  /// host) by TulmiMicSurface before anything loads.
+  private var micSurfaceWanted: Bool {
+    ((kbConfig?.flags["kb.mic.route"] as? String)?.lowercased() == "page")
+      && !((kbConfig?.flags["kb.mic.pageUrl"] as? String) ?? "").isEmpty
+      && hasFullAccess && !micSurfaceFailed
+  }
+
+  private func micSurfaceTapped() {
+    // A tap while it is opening or uploading does nothing: there is nothing
+    // to stop yet, and a second start would race the first.
+    if micSurfaceStarting || micSurfaceUploading { return }
+    if micSurfaceRecording { stopMicSurface() } else { startMicSurface() }
+  }
+
+  private func startMicSurface() {
+    micSurfaceStarting = true
+    if micSurface == nil {
+      let m = TulmiMicSurface(host: view)
+      m.onLimit = { [weak self] in
+        guard let self = self, self.micSurfaceRecording else { return }
+        self.stopMicSurface()
+      }
+      micSurface = m
+    }
+    micSurface?.start(pageURL: (kbConfig?.flags["kb.mic.pageUrl"] as? String).flatMap { URL(string: $0) }, onReady: { [weak self] in
+      guard let self = self else { return }
+      self.micSurfaceStarting = false
+      self.micSurfaceRecording = true
+      // The same "recording" look the in-keyboard recorder uses.
+      self.micButton.setImage(UIImage(systemName: knobString("kb.mic.stopGlyph", "stop.fill")), for: .normal)
+      self.setStatus("")
+      self.sduiRenderer?.reflectDictating(true)
+    }, onFail: { [weak self] error in
+      self?.micSurfaceFallBack("start: \(error)")
+    })
+  }
+
+  private func stopMicSurface() {
+    micSurfaceRecording = false
+    micSurfaceUploading = true
+    micButton.setImage(brandMarkImage(), for: .normal); micButton.imageView?.startAnimating()
+    sduiRenderer?.reflectDictating(false)
+    setStatus("")  // transient — the text lands in the field
+    micSurface?.stop { [weak self] result in
+      guard let self = self else { return }
+      switch result {
+      case .failure(let error):
+        // The words were already spoken: opening the app now would help nobody.
+        // The route is marked failed, so the NEXT tap takes the app route.
+        self.micSurfaceEnd(failed: true, why: "stop: \(error)")
+      case .success(let fileURL):
+        let targetApp = (self.kbConfig?.flags["kb.dictation.targetApp"] as? String) ?? self.hostFieldKind()
+        TulmiBackend.transcribeClean(fileURL: fileURL, targetApp: targetApp,
+                                     fieldKind: self.serverFieldKind(),
+                                     tzOffsetMinutes: TimeZone.current.secondsFromGMT() / 60) { [weak self] result in
+          DispatchQueue.main.async {
+            guard let self = self else { return }
+            // A keyboard that was dismissed meanwhile has already let go of this.
+            guard self.micSurfaceUploading else { return }
+            switch result {
+            case .success(let cleaned):
+              if cleaned.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                // Nothing was said (or nothing was heard). Not a fault of the route.
+                self.micSurfaceEnd(failed: false, why: "empty text")
+                return
+              }
+              self.micSurfaceUploading = false
+              // Same landing as stopAndTranscribe: a conversational refusal
+              // is dropped, anything else is typed and flashed.
+              if self.looksLikeFiller(cleaned) {
+                self.setStatus("")
+              } else {
+                self.textDocumentProxy.insertText(cleaned)
+                self.flashKeysForText(cleaned)
+                self.lastInserted = cleaned
+                self.lastRawTranscript = nil
+                self.setStatus("")
+              }
+            case .failure(let error):
+              // The network or the server, not the route: the next tap may try again.
+              self.micSurfaceEnd(failed: false, why: "upload: \(error)")
+            }
+          }
+        }
+        // transcribeClean read the file into its request before returning.
+        try? FileManager.default.removeItem(at: fileURL)
+      }
+    }
+  }
+
+  /// The web mic failed. Remember it for this keyboard session and do exactly
+  /// what the keyboard does without it: open the app to arm Flow.
+  private func micSurfaceFallBack(_ why: String) {
+    NSLog("[Tailzu][micsurface] failed — falling back to the app route: %@", why)
+    micSurfaceFailed = true
+    micSurfaceStarting = false
+    micSurfaceRecording = false
+    micSurfaceUploading = false
+    micSurface?.cancel()
+    micButton.setImage(brandMarkImage(), for: .normal); micButton.imageView?.startAnimating()
+    sduiRenderer?.reflectDictating(false)
+    refreshFlowButton()
+    openAppToArmFlow()
+  }
+
+  /// A recording that ended without words: put the mic back to rest and say so,
+  /// without opening the app (the person has already spoken; a jump to the app
+  /// now is the inconvenience this route exists to remove). `failed` marks the
+  /// route itself as broken for this keyboard session, so the next tap takes
+  /// the app route.
+  private func micSurfaceEnd(failed: Bool, why: String) {
+    NSLog("[Tailzu][micsurface] ended without words: %@", why)
+    if failed { micSurfaceFailed = true }
+    micSurfaceStarting = false
+    micSurfaceRecording = false
+    micSurfaceUploading = false
+    micSurface?.cancel()
+    micButton.setImage(brandMarkImage(), for: .normal); micButton.imageView?.startAnimating()
+    sduiRenderer?.reflectDictating(false)
+    refreshFlowButton()
+    setStatus(label("voice_not_listening", "Not listening — tap the mic to try again."))
+  }
+
+  /// Let go of everything when the keyboard goes away: no callback, no
+  /// fallback, no stuck state on the next appearance.
+  private func micSurfaceLetGo() {
+    guard micSurface != nil else { return }
+    micSurfaceStarting = false
+    micSurfaceRecording = false
+    micSurfaceUploading = false
+    micSurface?.teardown()
+    micSurface = nil
   }
 
   // MARK: - Flow Session (background-audio mic)
@@ -1609,7 +1771,7 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
     // The SDUI mic renders the armed/unarmed distinction itself — feed it the
     // live session state (this hub runs on appear, arm, record, and end).
     if !["local", "stream", "handoff"].contains(mode) {
-      sduiRenderer?.reflectFlowArmed(flow.isSessionActive || flowRecording)
+      sduiRenderer?.reflectFlowArmed(flow.isSessionActive || flowRecording || micSurfaceWanted)
     }
     guard mode == "flow" else { return }
     if flowRecording {
@@ -2791,6 +2953,7 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
       flowRecording = false
       pendingPartial = ""
     }
+    micSurfaceLetGo()
     sduiRenderer?.reflectMicLevel(0)
     isHandoffActive = false
     sduiRenderer?.reflectDictating(false)
@@ -2880,7 +3043,8 @@ extension KeyboardViewController: KBHostControllerProtocol {
     // is actually live. Flow + handoff were missing, so a stop tap in those
     // modes fell through to the "not listening" branch and could never end the
     // session (Flow in particular could not be stopped at all).
-    if flowRecording { stopFlowDictation() }
+    if micSurfaceRecording { stopMicSurface() }
+    else if flowRecording { stopFlowDictation() }
     else if isHandoffActive { cancelHandoff() }
     else if isStreaming { stopStreaming() }
     else if isRecording { stopAndTranscribe() }
