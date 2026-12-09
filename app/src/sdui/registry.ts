@@ -166,6 +166,12 @@ export const CORE_COMPONENTS = [
    */
   "SiteViewSession",
   /**
+   * NOT A COMPONENT: the same thing as SiteViewSession, said by a bundle whose iPhone hold is safe (SiteView.tsx holdSource). The
+   * server sends an iPhone the session only when it hears this one, because the first bundle that said SiteViewSession took the
+   * app down on iPhones. Needs the native cookie module just the same.
+   */
+  "SiteViewSession2",
+  /**
    * NOT A COMPONENT — pull to refresh with a bot in it (types.ts PULL_BOT_CAPABILITY): a screen's `pullBot` turns it on
    * for the top, the bottom or both of its Screen (PullBot.tsx, pullBotCore.ts). The server sends it only to a bundle
    * that says this.

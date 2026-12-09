@@ -12,6 +12,7 @@ runtime label stay. Server first (TAILZU-BACKEND). Remove this item when it land
 Holds: `sdui/components/SiteView.tsx`, `siteViewCore.ts` (+ test), `siteCookies.ts`, `siteSession.ts`, the `SiteViewSession` name in
 `sdui/registry.ts` and its filter in `sdui/client/capabilities.ts`, and `@preeternal/react-native-cookie-manager` in package.json
 (a native module: a store build, then the capability turns itself on). Remove this item when it lands.
+9 Dec: on the iPhone the hold on about:blank took the app down (the web view loads a hostless address as a file and raises); the hold is now a page given as text there, and the bundle says `SiteViewSession2`; the server sends iPhones the session only to that name.
 ## 7 Dec (later): THE NATIVE SPLASH IS PLAIN BLACK
 
 app.config.ts: iOS and Android both blank.png on #000000. No picture of the glasses ships in the binary
