@@ -6,8 +6,8 @@ import test from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import {
-  BadNodes, MAX_BAD, MAX_OFF, OPEN_FLOOR, REPORT_MAX_BYTES, VOCAB1_TYPES,
-  cleanLaunch, drawingScreen, floorFrom, gesturesOn, leftLaunch, nodeOff, readGuard, rulesOn,
+  BadNodes, EMPTY_GUARD, MAX_BAD, MAX_OFF, OPEN_FLOOR, REPORT_MAX_BYTES, VOCAB1_TYPES,
+  cleanLaunch, drawingScreen, floorFrom, gesturesOn, giveBack, leftLaunch, nodeOff, readGuard, rulesOn,
   safetyReportOf, screenOff, startLaunch,
 } from "./safetyCore.ts";
 
@@ -282,4 +282,42 @@ test("VOCAB1_TYPES is every type the registry draws, so a rescue draws what this
     .filter((k) => /^[A-Za-z][A-Za-z0-9]*$/.test(k));
   assert.ok(keys.length > 20, `the registry should have been read, got ${keys.length} keys`);
   assert.deepStrictEqual([...keys].sort(), [...VOCAB1_TYPES].sort());
+});
+
+test("giving a screen back takes only that screen off the list", () => {
+  const g = { open: false, screen: "", loopScreen: "", crashes: 0, off: ["plan", "home"] };
+  assert.deepStrictEqual(giveBack(g, "plan").off, ["home"]);
+});
+
+test("giving a screen back resets the crash count only when the loop was on that screen", () => {
+  const g = { open: false, screen: "", loopScreen: "plan", crashes: 1, off: ["plan", "home"] };
+  const a = giveBack(g, "plan");
+  assert.strictEqual(a.loopScreen, "");
+  assert.strictEqual(a.crashes, 0);
+  const b = giveBack(g, "home");
+  assert.strictEqual(b.loopScreen, "plan");
+  assert.strictEqual(b.crashes, 1);
+});
+
+test("giving a screen back does not touch the record it was given", () => {
+  const g = { open: true, screen: "x", loopScreen: "plan", crashes: 1, off: ["plan"] };
+  const copy = JSON.parse(JSON.stringify(g));
+  const out = giveBack(g, "plan");
+  assert.deepStrictEqual(g, copy);
+  assert.notStrictEqual(out.off, g.off);
+  assert.strictEqual(out.open, true);
+  assert.strictEqual(out.screen, "x");
+});
+
+test("giving back a screen that is not on the list changes nothing", () => {
+  const g = { open: false, screen: "", loopScreen: "home", crashes: 1, off: ["plan"] };
+  assert.deepStrictEqual(giveBack(g, "other"), g);
+});
+
+test("two crashed launches, then giving the screen back, draws it again", () => {
+  let g = startLaunch(drawingScreen(startLaunch(drawingScreen(EMPTY_GUARD, "plan")).guard, "plan")).guard;
+  assert.ok(g.off.includes("plan"));
+  assert.ok(screenOff("plan", floorFrom(KNOBS, { safe: false, off: g.off })));
+  g = giveBack(g, "plan");
+  assert.strictEqual(screenOff("plan", floorFrom(KNOBS, { safe: false, off: g.off })), false);
 });

@@ -115,6 +115,7 @@ Tests sit beside their modules as `*.test.ts` (Node's test runner over the pure 
 | Bootstrap and first screen | `shell/hooks/useBootLoader.ts`, `sdui/client/bootstrap.ts` |
 | Fetching and caching screens | `shell/hooks/useCurrentScreen.ts`, `sdui/client/screens.ts` |
 | Rendering a node tree | `src/sdui/Renderer.tsx` |
+| A screen the crash guard held back (two launches died on it): a card with Try again, never a blank page | `sdui/shell/ScreenOffCard.tsx`, `sdui/safety.ts` (`giveScreenBack`), rules in `sdui/safetyCore.ts` |
 | A node component (Screen, Stack, Text, Image, Button, …) | `src/sdui/components/<Name>.tsx`; the type → component map is `components/index.ts` |
 | The Bots kit (tiles, cards, buddy, Home's header, pull-a-bot) | `src/sdui/bots/`; engine in `src/botTiles/` |
 | The @ and / field as TALK uses it (`pick: "bot"`: a bot picked from "/" becomes the chip and nothing is fetched; `commands`, the rows under the bots): capability `MentionCommands`. Without it the server draws Talk the plain message box, which sends through the same door. Each bot in "/" is its own tiny bot (PersonBot with its `kind`). "@" with nobody to show: the screen's `addPeople`, a + and tiny words (capability `MentionAdd`; Xobe opens its add-a-person card) | `sdui/components/MentionField.tsx` + `mentionCore.ts` (`pickAddPeople`), `sdui/bots/personBotCore.ts` (`kind`), declared in `sdui/registry.ts` (TAILZU-BACKEND/docs/talk-door.md) |
