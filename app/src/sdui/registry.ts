@@ -166,6 +166,12 @@ export const CORE_COMPONENTS = [
    */
   "SiteViewSession",
   /**
+   * NOT A COMPONENT: the same thing as SiteViewSession, said by a bundle whose iPhone hold is safe (SiteView.tsx holdSource). The
+   * server sends an iPhone the session only when it hears this one, because the first bundle that said SiteViewSession took the
+   * app down on iPhones. Needs the native cookie module just the same.
+   */
+  "SiteViewSession2",
+  /**
    * NOT A COMPONENT — pull to refresh with a bot in it (types.ts PULL_BOT_CAPABILITY): a screen's `pullBot` turns it on
    * for the top, the bottom or both of its Screen (PullBot.tsx, pullBotCore.ts). The server sends it only to a bundle
    * that says this.
@@ -281,6 +287,14 @@ export const CORE_COMPONENTS = [
    * native splash is plain black (8.9.3 on, launchCore faceBuild; client/capabilities.ts), because the glasses fly out of black.
    */
   "LaunchFace",
+  /**
+   * NOT A COMPONENT — THE TYPE BOX REMEMBERS: a TextField's or MentionField's `keep: { box, path }` (drafts/draftKeep.ts, the
+   * rules in draftKeepCore.ts). What was typed and not sent is kept on the phone for the account, comes back after the app is
+   * killed or the screen is fetched again, and is saved to `path` (GET / PUT) so the person's other devices show it too; a
+   * live `draft:<box>` event says another device wrote. JavaScript alone, so said by every bundle that has it. The server
+   * sends `keep` only to a build that says this; others keep the box as it always was.
+   */
+  "DraftKeep",
   /**
    * NOT HERE, ON PURPOSE — `VoiceRealtime` (Nudj's call as a live conversation: the voiceCall and voiceCallSet actions,
    * voice/callRealtime.ts). The live client is native code (react-native-webrtc, tulmi-stream's callAudio), so the name is not

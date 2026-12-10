@@ -33,6 +33,7 @@ import { callEndpoint } from "../client";
 import type { ActionRef } from "../types";
 import { FooterField } from "./Screen";
 import { PasteBubble, sendPasted, usePasteHold } from "./pasteKey";
+import { useDraftKeep } from "../drafts/draftKeep";
 import { ThoughtContext } from "../bots/thought";
 import { PersonBotView } from "../bots/PersonBot";
 import { readPersonBot } from "../bots/personBotCore";
@@ -88,6 +89,11 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
     ? props.commands.filter((c: any) => c && typeof c.name === "string").map((c: any) => ({ name: String(c.name), line: typeof c.line === "string" ? c.line : undefined }))
     : [];
 
+  // THE BOX REMEMBERS (DraftKeep, the server's `keep`): the draft written to `draftPath` is kept on the phone and on the
+  // server (drafts/draftKeep.ts). Called before the state below, so kept words are in the draft when it is first read.
+  // A value from the phone or from another device arrives as the screen's draft changing, and is taken by the effect
+  // below exactly as a paste or a clear is. Without `keep`, nothing changes.
+  const keeper = useDraftKeep(store, draftPath, props?.keep, "draft");
   // The field, from what the screen's draft says (a box opened again with words in it).
   const [st, setSt] = useState<MentionState>(() => fromDraft(store.get(draftPath)));
   const written = useRef<string>(JSON.stringify(draftOf(st)));
@@ -152,6 +158,8 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
     const r = atSubmit(st, people);
     if (!r.send) { update(r.state); input.current?.focus(); return; }
     update(r.state);
+    // Sent: the box forgets these words now, so a screen that fetches itself again before clearing it does not get them back.
+    keeper.sent();
     fire("onSubmit", draftOf(r.state));
   };
 

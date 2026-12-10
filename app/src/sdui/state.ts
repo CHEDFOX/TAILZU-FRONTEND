@@ -54,6 +54,15 @@ export class Store {
     this.emit(path);
   }
 
+  /**
+   * Write WITHOUT telling anyone, for a field putting its kept words in place while it draws for the first time
+   * (drafts/draftKeep.ts): a write that told the listeners there would set other nodes' state in the middle of a render.
+   * The caller says it properly with set() once the screen has mounted.
+   */
+  seed(path: string, value: any): void {
+    setPath(this.data, path, value);
+  }
+
   toggle(path: string): void {
     this.set(path, !this.get(path));
   }

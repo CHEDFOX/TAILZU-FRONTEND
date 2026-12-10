@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import { RenderNode } from "../Renderer";
 import { ScreenTree } from "../blocks/ScreenTree";
@@ -15,7 +15,8 @@ import { leaveCall } from "../voice/callRealtimeCore";
 import { endCall as endRoomCall } from "../call";
 import type { ScreenResponse } from "../types";
 import { num } from "../knobs";
-import { noteScreen, screenOff } from "../safety";
+import { deviceTurnedOff, giveScreenBack, noteScreen, screenOff } from "../safety";
+import { ScreenOffCard } from "./ScreenOffCard";
 import { useOfflineState } from "../offline/offline";
 import { refreshDeviceSignals } from "../../device/signals";
 
@@ -36,6 +37,8 @@ export function ScreenHost({
   labels: Record<string, string>;
   toast: (m: string, tone?: string) => void;
 }) {
+  // Bumped when the person asks for a held-back screen back, so this renders again and asks the floor afresh.
+  const [, tried] = useState(0);
   // A quiet live reload of the same screen keeps its Store (live.ts); a screen arriving afresh gets a new one.
   const store = useMemo(() => keptStore(screen) ?? new Store(screen.state ?? {}), [screen]);
   useEffect(() => liveShowing(screen, store), [screen, store]);
@@ -111,9 +114,15 @@ export function ScreenHost({
   // once this screen is the one already noted, so it costs a string compare per render.
   noteScreen(screen.screenId);
   // A screen the server switched off, or one two crashed launches put on this device's own off list, draws its
-  // root's `fallback` and nothing else — the same answer a node the player cannot draw gets.
+  // root's `fallback`. With none it draws a card, never a blank page: for the screen the app opens on that would be the
+  // whole app gone. The card offers Try again when it was this device's crash guard that held the screen back.
   if (screenOff(screen.screenId)) {
-    return screen.root.fallback ? <RenderNode node={screen.root.fallback} ctx={ctx} /> : null;
+    return screen.root.fallback ? <RenderNode node={screen.root.fallback} ctx={ctx} /> : (
+      <ScreenOffCard
+        canRetry={deviceTurnedOff(screen.screenId)}
+        onRetry={() => { giveScreenBack(screen.screenId); tried((n) => n + 1); }}
+      />
+    );
   }
   // Pull-a-bot, when the screen asks for it: its Screen pulls a bot (PullBot.tsx).
   // The tree, through the blocks gate (blocks/ScreenTree.tsx): what the screen says it needs, its templates
