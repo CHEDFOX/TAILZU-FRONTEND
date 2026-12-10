@@ -2,6 +2,9 @@
   "about": "iOS keyboard knobs the Android keyboard deliberately does not read, and why. node tools/knobs/extract-keyboard.mjs --parity fails on any iOS knob Android neither reads nor lists here.",
   "prefixes": {
     "kb.flow.": "The Flow Session: an iOS keyboard cannot use the microphone, so the app holds it in the background. Android records in the keyboard itself.",
+    "kb.mic.page.startSec": "The iOS keyboard's mic surface (a web view that records without opening the app): how long the page has to start. Android records in the keyboard itself and has no such surface.",
+    "kb.mic.page.maxSec": "The same mic surface: the longest one recording may run.",
+    "kb.mic.page.stopSec": "The same mic surface: how long the page has to hand the recording over after stop.",
     "kb.handoff.": "Handing the mic to the app for one recording: the same iOS restriction.",
     "kb.remount.": "Retries around UIKit replacing the keyboard's input view.",
     "kb.dictation.dim.ios": "iOS-tuned dim values. Android reads kb.dictation.dim.blurRadius and kb.dictation.dim.keyAlpha."
