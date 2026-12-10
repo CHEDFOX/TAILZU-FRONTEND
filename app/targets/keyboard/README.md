@@ -195,6 +195,8 @@ mic permission, given once in the app, still applies).
   but does not open the app then: the next tap does. Nothing heard, or an upload
   error, is not the route's fault: the mic goes back to rest and the next tap
   may record again. One recording is capped at 120 s.
+- **Tunable from the server.** `kb.mic.page.startSec` (4; 1 to 15), `kb.mic.page.maxSec`
+  (120; 10 to 600) and `kb.mic.page.stopSec` (10; 2 to 30). The ranges are compiled in.
 - **It is a trick, not an API.** This is the "hidden web view" technique (see
   stephancill/ios-keyboard-dictation). Apple has not approved it and may close
   it in any iOS release or reject a keyboard that uses it, which is why it is

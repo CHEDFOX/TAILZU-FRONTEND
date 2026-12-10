@@ -47,14 +47,16 @@ final class TulmiMicSurface: NSObject {
   /// The ONE host a page may come from. A server flag can name the path, never
   /// another host: a refused URL is a failure, and a failure is the app route.
   static let allowedHost = "api.x0bot.com"
+  // The three limits are the server's to tune (knobs), each held inside a
+  // compiled-in range so no setting can make the mic hang or never stop.
   /// No `ready` from the page within this long means the start failed. It covers
   /// the first load of the page over the network as well as the microphone
-  /// opening, so it is not as short as a tap would like.
-  private static let startTimeout: TimeInterval = 4.0
-  /// One recording never runs longer than this.
-  private static let maxRecordingSec: TimeInterval = 120
-  /// After stop, the page has this long to hand the file over.
-  private static let stopTimeout: TimeInterval = 10
+  /// opening. `kb.mic.page.startSec`, 1 to 15 s.
+  private static var startTimeout: TimeInterval { min(max(knobDouble("kb.mic.page.startSec", 4.0), 1), 15) }
+  /// One recording never runs longer than this. `kb.mic.page.maxSec`, 10 to 600 s.
+  private static var maxRecordingSec: TimeInterval { min(max(knobDouble("kb.mic.page.maxSec", 120), 10), 600) }
+  /// After stop, the page has this long to hand the file over. `kb.mic.page.stopSec`, 2 to 30 s.
+  private static var stopTimeout: TimeInterval { min(max(knobDouble("kb.mic.page.stopSec", 10), 2), 30) }
 
   /// https on the allowed host, no credentials, and nothing else.
   static func isAllowed(_ url: URL?) -> Bool {
