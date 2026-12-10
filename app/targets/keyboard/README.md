@@ -11,6 +11,7 @@ target via [`@bacons/apple-targets`](https://github.com/EvanBacon/expo-apple-tar
 expo-target.config.js     declares the "keyboard" app-extension target
 Info.plist                NSExtension config + RequestsOpenAccess + mic usage
 KeyboardViewController.swift  the keyboard: QWERTY + 🎙 mic + ✨ Refine, inserts text
+TulmiMicSurface.swift     the hidden web view that records without opening the app (kb.mic.route = page)
 TulmiBackend.swift        backend client (POST /v1/refine, /v1/transcribe-clean)
 SDUIRenderer.swift        the server-driven key tree, and the mic key's mark
 KBKeyFace.swift           what a key PRINTS: legend, sub, corner, icon, art, mark
@@ -162,6 +163,44 @@ Requires `NSMicrophoneUsageDescription` (set in Info.plist) and `.record`
 AVAudioSession. If a future iOS build ever blocks this, the fallback is an
 app-handoff (keyboard opens the main app to record, then returns the text via a
 shared App Group).
+
+## Mic surface (record without opening the app) — unofficial
+
+`TulmiMicSurface.swift` lets the keyboard record straight from the microphone
+without switching to the app. It owns one 1x1, almost transparent `WKWebView`
+that stays inside the keyboard's own view (WebKit throttles a web view that is
+hidden or detached) and LOADS a page the server serves. No HTML or script is
+compiled into the keyboard: the server owns the page (`GET /v1/keyboard/mic-page`)
+and the route. The page records with `getUserMedia` + `MediaRecorder` and
+talks to the keyboard through a script message handler named `mic`:
+`{t:"ready"}`, `{t:"error",name}`, `{t:"chunk",b64}`, `{t:"done",mime}`; the
+keyboard calls `window.x0mic.start()` / `window.x0mic.stop()`. The chunks are
+written to a temp file and uploaded with the same `transcribeClean` as every
+other path. The keyboard grants the microphone itself in
+`requestMediaCapturePermissionFor`, only to the allowed origin (the app's own
+mic permission, given once in the app, still applies).
+
+- **The flags.** `kb.mic.route` is `"app"` (the default; absent or unknown
+  means the same) or `"page"`, and `kb.mic.pageUrl` names the page. Route
+  `"app"` is today's behaviour, untouched. The URL must be https on
+  `api.x0bot.com` (compiled in, `TulmiMicSurface.allowedHost`); anything else
+  counts as a failure.
+- **When it runs.** Route `"page"`, Full Access, no live Flow session and
+  `kb.mic.mode` at its default (`flow`): the first tap starts recording, the
+  second stops and types the text. Builds K46 and up.
+- **The fallback.** A failure to START (URL refused, permission denied, getUserMedia
+  error, no `ready` within 4 s) switches the page route off for the rest of that
+  keyboard session and runs the app route at once: open the app to arm Flow. A
+  failure AFTER the person has spoken (no audio came back) also switches it off,
+  but does not open the app then: the next tap does. Nothing heard, or an upload
+  error, is not the route's fault: the mic goes back to rest and the next tap
+  may record again. One recording is capped at 120 s.
+- **It is a trick, not an API.** This is the "hidden web view" technique (see
+  stephancill/ios-keyboard-dictation). Apple has not approved it and may close
+  it in any iOS release or reject a keyboard that uses it, which is why it is
+  off by default and always has the app route behind it. It needs
+  `NSMicrophoneUsageDescription`, already in this target's `Info.plist`; no new
+  key or entitlement.
 
 ## How it builds (requires macOS or EAS)
 
