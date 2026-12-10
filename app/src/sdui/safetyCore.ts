@@ -230,6 +230,26 @@ export function leftLaunch(prev: BootGuard): BootGuard {
   return { open: false, screen: "", loopScreen: "", crashes: 0, off: [...prev.off] };
 }
 
+/**
+ * THE PERSON ASKED FOR A HELD-BACK SCREEN, so it comes off the device's own list.
+ *
+ * A rescue that leaves the app on a page with nothing to tap is a dead app, so the screen the crash guard held back
+ * has to be something a person can ask for again. Asking is the only time it draws, which is why the loop is still
+ * broken: no launch tries it by itself. If the crashes were piling up on this screen the count goes too, because the
+ * screen is a fresh start now; a count on some other screen is not this one's to clear. If it dies again after the
+ * tap, the crumb counts it again as for any screen.
+ */
+export function giveBack(prev: BootGuard, screenId: string): BootGuard {
+  const s = id(screenId);
+  const mine = prev.loopScreen === s;
+  return {
+    ...prev,
+    off: prev.off.filter((o) => o !== s),
+    loopScreen: mine ? "" : prev.loopScreen,
+    crashes: mine ? 0 : prev.crashes,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // The report bag
 // ---------------------------------------------------------------------------

@@ -14,7 +14,8 @@
  *   3. A CRASH-LOOP GUARD. The screen being drawn is written synchronously (storage.ts, MMKV); two launches killed on
  *      the same screen start the next one in safe mode with that screen switched off, and say so. Only the
  *      foreground counts: a launch that reached the background, or was never in front of anyone, did not die of a
- *      screen, and the record closes rather than blaming one.
+ *      screen, and the record closes rather than blaming one. A held-back screen with no fallback of its own draws a card
+ *      (shell/ScreenOffCard.tsx), and the person can ask for the screen back from it.
  *
  * Every default changes nothing: with no flags set and no crash behind it, the floor is open and the app draws as it
  * always did.
@@ -28,7 +29,7 @@ import { readBootGuardSync, writeBootGuardSync } from "../storage";
 import {
   BadNodes, type BootGuard, type Floor, type SafetyReport,
   EMPTY_GUARD,
-  cleanLaunch, drawingScreen, floorFrom, gesturesOn as coreGesturesOn, leftLaunch, nodeOff as coreNodeOff,
+  cleanLaunch, drawingScreen, floorFrom, gesturesOn as coreGesturesOn, giveBack, leftLaunch, nodeOff as coreNodeOff,
   readGuard, rulesOn as coreRulesOn, safetyReportOf, screenOff as coreScreenOff, startLaunch,
 } from "./safetyCore";
 
@@ -201,6 +202,34 @@ export function safetyReport(): SafetyReport {
 export function deviceOff(): string[] {
   ensureStarted();
   return [...guard.off];
+}
+
+/** Whether THIS DEVICE's crash guard (never the server's sdui.off) switched this screen off. */
+export function deviceTurnedOff(screenId: string): boolean {
+  ensureStarted();
+  return guard.off.includes(screenId);
+}
+
+/**
+ * The person asked to try a screen the crash guard held back.
+ *
+ * A rescue that lands on a blank page with nothing to tap is a dead app, so the held-back screen has to be something
+ * a person can ask for. The loop is still broken: the screen only draws again because someone asked, never on a launch
+ * of its own. The rescue's safe mode existed only because of that loop and the person asked to see the screen whole,
+ * so it goes too (`why` stays, the server is still told what happened). If the screen takes the launch down right
+ * after the tap, the crumb counts it again like any other death. The cached floor needs no reset: its key already
+ * holds `deviceSafe` and the device's off list.
+ */
+export function giveScreenBack(screenId: string): void {
+  ensureStarted();
+  if (!guard.off.includes(screenId)) return;
+  guard = giveBack(guard, screenId);
+  deviceSafe = false;
+  if (drawing === screenId && inForeground()) {
+    openCrumb(); // writes the guard itself
+    return;
+  }
+  writeBootGuardSync(JSON.stringify(guard));
 }
 
 /**

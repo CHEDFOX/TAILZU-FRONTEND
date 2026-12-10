@@ -4,8 +4,9 @@
 // message from the page may say, and the walk to a site's sign-in — including noticing, carefully, that it is done.
 import test from "node:test";
 import assert from "node:assert";
+import fs from "node:fs";
 import {
-  CLEAR_LOOKS, cookieBelongs, cookieUrl, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, hostAllowed, mayPut, mergeStorage,
+  CLEAR_LOOKS, cookieBelongs, cookieUrl, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, holdSource, hostAllowed, mayPut, mergeStorage,
   parseSiteMessage, pressed, probeHosts, readOf, rowsForOrigin, sessionAtOf, sessionOf, signInStep, siteHostsOf, siteViewOf,
   storageReadScript, storageRowsOf, storageWriteScript, toLibCookie, wrapScript,
   type PageShape, type SignInState, type SiteCookie, type StorageRow,
@@ -351,4 +352,17 @@ test("what is sent as storage: the account's other origins stay, this origin is 
 test("a PUT is never an empty cookie list", () => {
   assert.strictEqual(mayPut([]), false);
   assert.strictEqual(mayPut([ck()]), true);
+});
+
+test("the hold: an empty page given as text on the iPhone, about:blank as an address everywhere else", () => {
+  assert.deepStrictEqual(holdSource("ios"), { html: "" });
+  assert.strictEqual("uri" in holdSource("ios"), false, "the iPhone is never handed an address for the hold");
+  assert.deepStrictEqual(holdSource("android"), { uri: "about:blank" });
+  assert.deepStrictEqual(holdSource("web"), { uri: "about:blank" });
+});
+
+test("the view gives the web view the hold, never about:blank as an address", () => {
+  const src = fs.readFileSync(new URL("./SiteView.tsx", import.meta.url)).toString();
+  assert.ok(src.includes("holdSource(Platform.OS)"));
+  assert.ok(!src.includes("source={{ uri }}"));
 });

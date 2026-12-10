@@ -25,6 +25,7 @@ import type { ScreenResponse } from "../types";
 import { hears, LiveClient, mergeLiveState, ReloadScheduler, wsUrlOf, type LiveSocket } from "./liveCore";
 import { streamEvent } from "./askStream";
 import { subscribeEvent } from "./subscribe";
+import { draftEvent } from "../drafts/draftKeep";
 
 type Target = { screenId: string; params?: Record<string, any> };
 
@@ -118,6 +119,8 @@ export function useLiveUpdates(o: {
       // `data` block) and the screen is NOT reloaded for it: that is the whole point of a subscription.
       onEvent: (topic, m) => {
         if (streamEvent(topic, m.data)) return;
+        // Another device wrote a kept draft (`draft:<box>`, drafts/draftKeep.ts): its box asks for it. Never a reload.
+        if (draftEvent(topic, m.data)) return;
         if (subscribeEvent(topic, m.data)) return;
         if (hears(listening(), topic)) scheduler.poke();
       },

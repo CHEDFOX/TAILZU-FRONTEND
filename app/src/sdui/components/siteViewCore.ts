@@ -484,5 +484,16 @@ export function mergeStorage(had: StorageRow[], dump: { origin: string; rows: Ar
   return [...had.filter((r) => r[0] !== dump.origin), ...fresh];
 }
 
+/**
+ * What the site view shows while it holds for the account's session. The iPhone's web view (react-native-webview) loads an
+ * address that has a host as a request, and any address without one through WKWebView's loadFileURL:allowingReadAccessToURL:,
+ * which raises an exception for an address that is not a file. "about:blank" has no host and is not a file, so handing it over
+ * as an address took the app down (8.9.3, build 89). On the iPhone the hold is therefore an empty page given as text, which
+ * goes through loadHTMLString and is safe. Android opens about:blank as an address without trouble.
+ */
+export function holdSource(os: string): { html: string } | { uri: string } {
+  return os === "ios" ? { html: "" } : { uri: "about:blank" };
+}
+
 /** May this be sent? Never without a cookie: an empty list would replace the account's session with nothing. */
 export const mayPut = (cookies: SiteCookie[]): boolean => cookies.length > 0;
