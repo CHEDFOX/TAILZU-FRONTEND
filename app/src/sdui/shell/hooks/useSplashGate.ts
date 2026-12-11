@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { fetchScreen } from "../../client";
 import type { BootstrapResponse, ScreenResponse } from "../../types";
 import { num, bool, str } from "../../knobs";
+import { screenOff } from "../../safety";
 import { getOnboarded, setOnboarded } from "../../../storage";
 import { groundOf, hasLaunchFace, liftLaunch } from "../../../launch/launchCore";
 import type { Phase } from "../types";
@@ -197,8 +198,9 @@ export function useSplashGate({
       // The lift says the first screen's own ground (src/launch/launchCore
       // keeps it; the dissolve does not read it) and whether the bot's face is
       // in it: a launch that ends on the face flies to it only when it is
-      // there (Xobe's header), and dissolves for any other screen.
-      liftLaunch(groundOf(screen, boot?.theme), hasLaunchFace(screen?.root));
+      // there (Xobe's header), and dissolves for any other screen. A screen the crash guard or the server switched
+      // off is not drawn, so there is no face to land on and the launch dissolves.
+      liftLaunch(groundOf(screen, boot?.theme), !!screen && !screenOff(screen.screenId) && hasLaunchFace(screen.root));
     };
     // The media wait belongs to the SCREEN path only. On every other path
     // there is no opening picture to wait for, and waiting for one that will

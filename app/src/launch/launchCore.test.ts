@@ -366,7 +366,7 @@ test("the boot view is the launch standing still, and brings the curtain back fo
   const app = read("../sdui/SduiApp.tsx").toString();
   assert.match(app, /launchOnto\.current = groundOf\(shown \?\? screen, boot\?\.theme\);/);
   assert.match(app, /return <LaunchWait onto=\{launchOnto\} \/>;/);
-  assert.match(read("../sdui/shell/hooks/useSplashGate.ts").toString(), /liftLaunch\(groundOf\(screen, boot\?\.theme\), hasLaunchFace\(screen\?\.root\)\);/, "the cold start's lift says what it opens onto, and whether the face is in it");
+  assert.match(read("../sdui/shell/hooks/useSplashGate.ts").toString(), /liftLaunch\(groundOf\(screen, boot\?\.theme\), !!screen && !screenOff\(screen\.screenId\) && hasLaunchFace\(screen\.root\)\);/, "the cold start's lift says what it opens onto, and whether the face is in it");
 });
 
 test("up and down: the lift is once and says what it opens onto; it comes up again only for a later wait", () => {

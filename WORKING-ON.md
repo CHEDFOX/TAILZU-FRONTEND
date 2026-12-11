@@ -1,5 +1,13 @@
 # Being built right now (read before you start)
 
+## 9 Dec: THE TYPE BOX REMEMBERS (TextField / MentionField `keep`, capability `DraftKeep`)
+
+Holds: `sdui/drafts/` (`draftKeepCore.ts` + test, `draftKeep.ts`), `sdui/components/TextField.tsx`, `MentionField.tsx`,
+`sdui/live/live.ts` (the `draft:` topic), `sdui/state.ts` (`Store.seed`), the `DraftKeep` name in `sdui/registry.ts`, the knobs
+`draft.enabled` / `draft.saveMs` in tools/knobs. JavaScript only. Server first (TAILZU-BACKEND: `GET`/`PUT` at the `keep.path` it sends, such as
+`/v1/botsapp/drafts/talk`, and the live `draft:<box>` event; it sends `keep` only to a build that says DraftKeep); the desktop does the same at once
+(TAILZU-DESKTOP). Remove this item when it lands.
+
 ## 8 Dec (later): THE LAUNCH FLIES TO XOBE'S FACE (format 3, capability `LaunchFace`)
 
 Holds: `src/launch/` (`launchCore.ts` format 3, `flightTo`, `LaunchCurtain.tsx`, `useFaceHeld.ts`, `launchStarter.ts`, `launchRig.ts`),
@@ -12,6 +20,7 @@ runtime label stay. Server first (TAILZU-BACKEND). Remove this item when it land
 Holds: `sdui/components/SiteView.tsx`, `siteViewCore.ts` (+ test), `siteCookies.ts`, `siteSession.ts`, the `SiteViewSession` name in
 `sdui/registry.ts` and its filter in `sdui/client/capabilities.ts`, and `@preeternal/react-native-cookie-manager` in package.json
 (a native module: a store build, then the capability turns itself on). Remove this item when it lands.
+9 Dec: on the iPhone the hold on about:blank took the app down (the web view loads a hostless address as a file and raises); the hold is now a page given as text there, and the bundle says `SiteViewSession2`; the server sends iPhones the session only to that name.
 ## 7 Dec (later): THE NATIVE SPLASH IS PLAIN BLACK
 
 app.config.ts: iOS and Android both blank.png on #000000. No picture of the glasses ships in the binary
@@ -1746,4 +1755,6 @@ LIVE_MIGRATION afterwards, and the deploy log is where you read what happened.
   nodes. Say here when `SDUI_V2` goes on and I will do it.
 - Calls, server side, are **on main** (`docs/rooms.md`, migration **0091**, settings `SFU_APP_ID` / `SFU_APP_SECRET` / `ROOM_*`, all
   off). Cloudflare's Realtime SFU carries the media: $0.05/GB out with the first 1,000 GB free, no per-minute charge, no webhook, and the
-  App Secret never leaves the server. Joining from the apps is L1 above.
+  App Secret never leaves the server. Joining from the apps is L1 above.- **9 Dec, the keyboard mic can record without opening the app (iPhone, K46, NOT YET COMPILED):** the server picks the route
+  (`kb.mic.route` "app" or "page"); "page" loads the server's recording page into a hidden web view (`TulmiMicSurface.swift`) and
+  falls back to the app route. On this branch only until a build proves it compiles. Backend: `docs/keyboard-web-mic.md`.

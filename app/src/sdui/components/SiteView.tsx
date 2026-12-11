@@ -13,8 +13,9 @@
  * the current address is always shown, so what somebody is typing into is never a surprise.
  *
  * THE ACCOUNT'S SESSION (a `session` prop, and only where the build has the native cookie module): the sign-in belongs to the
- * account, not this phone. Before the site opens, the WebView waits on about:blank while the account's cookies are loaded into
- * its store; once the person is through (or a read has answered) what its store holds for the site goes back. siteSession.ts
+ * account, not this phone. Before the site opens, the WebView waits (on Android on about:blank, on the iPhone on an empty page
+ * given as text, because the iPhone's web view cannot be given about:blank as an address: it took the app down, 8.9.3 build 89)
+ * while the account's cookies are loaded into its store; once the person is through (or a read has answered) what its store holds for the site goes back. siteSession.ts
  * does the two trips, siteViewCore.ts has the rules. Without a `session`, or without the module, none of this runs.
  *
  * The scripts are the server's (its src/sites/phone.ts), passed in the props, so how a page is read changes when the server
@@ -22,11 +23,11 @@
  * a lying page can do is fake a read of itself for the one person looking at it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import type { CompProps } from "./props";
 import {
-  freshSignIn, hostAllowed, mergeStorage, parseSiteMessage, pressed, rowsForOrigin, signInStep, siteHostsOf, siteViewOf,
+  freshSignIn, holdSource, hostAllowed, mergeStorage, parseSiteMessage, pressed, rowsForOrigin, signInStep, siteHostsOf, siteViewOf,
   storageReadScript, storageWriteScript, wrapScript, type SignInState, type StorageRow,
 } from "./siteViewCore";
 import { siteSessionAvailable } from "./siteCookies";
@@ -55,7 +56,8 @@ const hostOf = (u: string): string => { try { return new URL(u).hostname; } catc
 export function SiteView({ props, style, fire }: CompProps) {
   const p = useMemo(() => siteViewOf(props as Record<string, unknown>), [props]);
   const ref = useRef<WebView>(null);
-  // With the account's session, the WebView opens on about:blank and holds there until the session is in its store.
+  // With the account's session, the WebView holds (about:blank on Android, an empty page given as text on the iPhone, see
+  // holdSource) until the session is in its store.
   const wants = useMemo(() => !!p?.session && siteSessionAvailable(), [p]);
   const [held, setHeld] = useState(wants);
   const [uri, setUri] = useState(wants ? "about:blank" : p?.url ?? "");
@@ -194,7 +196,8 @@ export function SiteView({ props, style, fire }: CompProps) {
   const view = (
     <WebView
       ref={ref}
-      source={{ uri }}
+      // about:blank never goes to the WebView as an address, whatever order the two states land in (holdSource says why).
+      source={held || uri === "about:blank" ? holdSource(Platform.OS) : { uri }}
       style={{ flex: 1, backgroundColor: "#FFFFFF" }}
       // Kept, on purpose: this is where the person stays signed in. (LiveView is the opposite.)
       incognito={false}

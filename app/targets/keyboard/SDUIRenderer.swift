@@ -4408,7 +4408,7 @@ final class SDUIRenderer: NSObject {
   /// live-image budget, prefetch-only art and plain mode. The server reads
   /// the can-list (X-Tulmi-Keyboard-Can) rather than doing arithmetic on this
   /// — the stamp is still what proves which binary is running on a device.
-  static let buildStamp = "K45"
+  static let buildStamp = "K46"
 
   /// The bundled brand mark.
   ///
