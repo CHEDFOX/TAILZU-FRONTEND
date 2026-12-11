@@ -9,8 +9,8 @@ import fs from "node:fs";
 import zlib from "node:zlib";
 import {
   DARK, GROUND, LAUNCH_FORMAT, SAMPLES, groundOf, isUp, isUpAgain, launchOnto, liftLaunch, opensOnto, raiseLaunch, releaseLaunch, watchLaunch,
-  ART_MAX_BYTES, artFile, artUrl, compileMotion, isPng, placeIn, readLook, rigOf, type Keys, type Rig,
-  FACE_ASSET, FACE_FROM, endSize, faceBuild, flightTo, glassesAt, hasLaunchFace, headPivot, holdFace, isFaceHeld, isFaceSource, launchFaceUnder, releaseFace, watchFace,
+  ART_MAX_BYTES, artFile, artUrl, compileMotion, isPng, placeIn, readLook, rigOf, type Keys, type Rig, type Land,
+  FACE_ASSET, FACE_FROM, endSize, faceBuild, flightTo, glassesAt, landX, hasLaunchFace, headPivot, holdFace, isFaceHeld, isFaceSource, launchFaceUnder, releaseFace, watchFace,
 } from "./launchCore.ts";
 import { RIG } from "./launchRig.ts";
 import { LAUNCH_STARTER } from "./launchStarter.ts";
@@ -306,7 +306,14 @@ test("the parts fit the picture: the glass's paint and its frame one box, the li
   assert.ok(l.y <= b.y && l.y + l.h >= b.y + b.h, "the light covers the box from its top to its bottom");
   for (const f of ["glass.png", "streaks.png", "frame.png"]) assert.ok(curtain().includes(`require("../../assets/launch/${f}")`), `the curtain draws ${f}`);
   assert.deepEqual(fs.readdirSync(new URL("../../assets/launch/", import.meta.url)).sort(),
-    ["blank.png", "face.png", "face@2x.png", "face@3x.png", "face@4x.png", "frame.png", "glass.png", "head.png", "streaks.png"], "and nothing else ships");
+    ["blank.png", "face.png", "face@2x.png", "face@3x.png", "face@4x.png", "faces", "frame.png", "glass.png", "head.png", "streaks.png"], "and nothing else ships");
+  // The bots' faces: one folder, each colour at 1x to 4x, and each is in the bundle by the name the server gives it.
+  const colours = ["moss", "clay", "ochre", "sea", "pine", "plum", "sand", "stone", "ash", "slate", "made"];
+  assert.deepEqual(fs.readdirSync(new URL("../../assets/launch/faces/", import.meta.url)).sort(),
+    colours.flatMap((c) => [`face-${c}.png`, `face-${c}@2x.png`, `face-${c}@3x.png`, `face-${c}@4x.png`]).sort());
+  const bundled = read("../media/resolveMedia.ts").toString();
+  for (const c of colours) assert.ok(bundled.includes(`"LaunchFace.${c}": require("../../assets/launch/faces/face-${c}.png")`), `LaunchFace.${c} is bundled`);
+  assert.ok(!hasLaunchFace({ type: "Image", props: { source: { asset: "LaunchFace.moss" } } }), "only Xobe's red face is the face the launch lands on");
   // The frame is the ground's black and nothing else: it is what is outside the glass.
   const frame = rgba(read("../../assets/launch/frame.png"));
   let solid = 0;
@@ -412,6 +419,37 @@ test("17. the flight lands the glasses on the header's mark on every screen size
     const s = land.width / RIG.glass.w, g = RIG.glass, hd = RIG.head!;
     const headLeft = p.x - land.width / 2 + (hd.x - g.x) * s;
     assert.ok(Math.abs(headLeft - (land.x - land.width / 2 + (hd.x - g.x) * s)) < 1e-9);
+  }
+});
+
+test("17b. a centred landing puts the glasses' middle at the screen's middle plus x, on every screen size and inset", () => {
+  const K = RIG.points / RIG.size;
+  for (const x of [0, -80, 63.5, 200, -200]) for (const [w, h, top] of [[375, 812, 47], [430, 932, 59], [360, 800, 24], [320, 568, 20], [1024, 1366, 0], [393, 852, 62]]) {
+    const land: Land = { x, y: 30, width: 23.5, from: "center" }, view = { w, h }, f = flightTo(view, top, land, RIG);
+    const p = glassesAt(view, top, land, RIG, 1, f.end);
+    assert.ok(Math.abs(p.x - (w / 2 + x)) < 1e-9 && Math.abs(p.y - (top + land.y)) < 1e-9, `${w}x${h} top ${top} x ${x}: lands on the top centre`);
+    assert.equal(landX(view, land), w / 2 + x);
+    assert.ok(Math.abs(RIG.glass.w * K * f.end - land.width) < 1e-9, "glass width is land.width");
+  }
+});
+
+test("17c. land.from: center is accepted with x -200..200, left (or none) stays 0..400 and behaves as before", () => {
+  const withLand = (land: unknown) => compileMotion({ ...starter, land });
+  const base = { x: 35, y: 30, width: 23.5 };
+  const c = withLand({ ...base, x: -20, from: "center" });
+  assert.deepEqual(c.land, { x: -20, y: 30, width: 23.5, from: "center" });
+  assert.equal(c.end, endSize(c.land!, RIG as unknown as Rig));
+  assert.equal(withLand({ ...base, x: 200, from: "center" }).land!.x, 200);
+  assert.equal(withLand({ ...base, x: -200, from: "center" }).land!.x, -200);
+  for (const bad of [{ ...base, x: -201, from: "center" }, { ...base, x: 201, from: "center" }, { ...base, x: -1 }, { ...base, x: -1, from: "left" },
+    { ...base, x: 401, from: "left" }, { ...base, from: "middle" }, { ...base, from: 3 }, { ...base, x: 300, from: "center" }]) assert.throws(() => withLand(bad));
+  assert.equal(withLand({ ...base, x: 400, from: "left" }).land!.x, 400);
+  // A left landing is as it was: no `from` in what is kept, and the same flight with or without it said.
+  const none = withLand(base).land!, left = withLand({ ...base, from: "left" }).land!;
+  assert.deepEqual(none, base);
+  for (const view of [{ w: 375, h: 812 }, { w: 430, h: 932 }]) {
+    assert.deepEqual(flightTo(view, 47, left, RIG), flightTo(view, 47, none, RIG));
+    assert.equal(landX(view, left), 35);
   }
 });
 

@@ -84,3 +84,15 @@ The icon and the splash are native assets: a change to either needs a new native
 glasses and the light at rest, `header-face.svg`, `app/assets/launch/face.png` and `@2x/@3x/@4x` at 44 pt) and the backend's
 `shared/launch/face-rig.json`. The launch grows the head round the flying glasses; the app's header draws `face.png` in the same place
 and size. The generator is the one source of that geometry (`launchRig.ts` `head`).
+
+## The bots' faces
+
+Each bot's face wears glasses in its own colour; Xobe keeps the red. `gen.mjs` writes `header-face-<colour>.svg` here and, with `--app`,
+`app/assets/launch/faces/face-<colour>.png` (1x to `@4x`, 44 pt, the same path as `face.png`) for moss, clay, ochre, sea, pine, plum, sand,
+stone, ash, slate and made. The app bundles them as `LaunchFace.<colour>` (`app/src/media/resolveMedia.ts`); `LaunchFace` stays the red.
+
+Each colour is its own `lit` grade in `GRADE`, derived by `botGrade` from the bot's hex (the backend's palette.ts) the way the red one is built:
+the same four body stops, glow, lip and streak tints, at the red's luminance profile, in the colour's hue. The palette is muted, so saturation is
+lifted (S = min(.26 + .7 s, .04 + 3 s), at most .62) and gray-ish colours and amber are brightened so each reads at 30 pt and no two are alike;
+`made` is plain gray. The red `lit` and `deep` grades are written out as they were: their output is unchanged. If the palette changes, change
+`BOTS` and re-run `--app`.

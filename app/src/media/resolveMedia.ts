@@ -27,6 +27,19 @@ const BUNDLED_ASSETS: Record<string, number> = {
   // (the server names it { asset: "LaunchFace" }, TAILZU-BACKEND modeHead.ts faceMark). It is in the binary so it is there on
   // the first paint, which the launch flies to. launchCore.ts FACE_ASSET is this name.
   LaunchFace: require("../../assets/launch/face.png"),
+  // Each bot's face, the same picture in the bot's own colour (assets/launch/faces/face-<colour>.png, with @2x to @4x; made by
+  // tools/media/brand/visor-icon/gen.mjs). Xobe keeps LaunchFace, the red. Named { asset: "LaunchFace.<colour>" } by the server.
+  "LaunchFace.moss": require("../../assets/launch/faces/face-moss.png"),
+  "LaunchFace.clay": require("../../assets/launch/faces/face-clay.png"),
+  "LaunchFace.ochre": require("../../assets/launch/faces/face-ochre.png"),
+  "LaunchFace.sea": require("../../assets/launch/faces/face-sea.png"),
+  "LaunchFace.pine": require("../../assets/launch/faces/face-pine.png"),
+  "LaunchFace.plum": require("../../assets/launch/faces/face-plum.png"),
+  "LaunchFace.sand": require("../../assets/launch/faces/face-sand.png"),
+  "LaunchFace.stone": require("../../assets/launch/faces/face-stone.png"),
+  "LaunchFace.ash": require("../../assets/launch/faces/face-ash.png"),
+  "LaunchFace.slate": require("../../assets/launch/faces/face-slate.png"),
+  "LaunchFace.made": require("../../assets/launch/faces/face-made.png"),
   // The TailzuMark that ships inside the keyboard extension bundle is
   // referenced by name from Swift; the RN main app can use it via require()
   // if it needs the same graphic.

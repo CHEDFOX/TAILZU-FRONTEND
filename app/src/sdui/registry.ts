@@ -282,6 +282,12 @@ export const CORE_COMPONENTS = [
    */
   "LaunchFace",
   /**
+   * NOT A COMPONENT — the bot's face wears glasses in the bot's own colour, and the launch may land at the top centre. This build
+   * bundles a face picture per bot colour (assets/launch/faces/face-<colour>.png, an Image `source: { asset: "LaunchFace.<colour>" }`,
+   * media/resolveMedia.ts) and reads `land.from: "center"` (launch/launchCore.ts). Said only where LaunchFace is, the same gate.
+   */
+  "BotFaces",
+  /**
    * NOT HERE, ON PURPOSE — `VoiceRealtime` (Nudj's call as a live conversation: the voiceCall and voiceCallSet actions,
    * voice/callRealtime.ts). The live client is native code (react-native-webrtc, tulmi-stream's callAudio), so the name is not
    * this bundle's to promise: it comes from the bridge's `binaryFeatures` ("realtimeCall" → device/binaryCore.ts) and is added

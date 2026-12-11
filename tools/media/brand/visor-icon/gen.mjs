@@ -26,9 +26,11 @@
 //   head.svg          the icon's deep matt head without its glass, in the splash picture's pixels: under the glasses, their head
 //   header-face.svg   the head and the glasses together, the light at rest, in head.svg's box: the bot's face as Xobe's header
 //                     draws it in place of the dotted mark, and as the launch's last frame (glasses and head) draws it
+//   header-face-<colour>.svg   the same face with the glasses in a bot's colour (BOTS below: moss, clay, ochre, sea, pine, plum,
+//                     sand, stone, ash, slate, made); the red face above is Xobe's
 // and, with --app, the PNGs the app ships: <app>/assets/{icon,adaptive-icon,adaptive-icon-background,
 // adaptive-icon-monochrome}.png and <app>/assets/launch/{glass,streaks,frame,head,blank}.png and face.png (with @2x, @3x, @4x:
-// the header's face) (../blip-icon/kit/png.mjs; icon.png then flattened to RGB, as the App Store wants no alpha), and
+// the header's face) and faces/face-<colour>.png (the same, one per bot colour, also at 1x) (../blip-icon/kit/png.mjs; icon.png then flattened to RGB, as the App Store wants no alpha), and
 // <app>/src/launch/launchRig.ts. With --server, the same geometry for the server, which draws the header's face to it:
 // <backend>/shared/launch/face-rig.json.
 import fs from "node:fs";
@@ -142,10 +144,43 @@ const SLANT = -22, STREAKS = [{ x: 700, w: 230, a: 0.32 }, { x: 1088, w: 86, a: 
 
 /** The glass's paints, every id prefixed `p`, so several faces can sit in one page. */
 // Two grades of the glass: `lit`, the launch's glasses, alone on black; `deep`, the icon's: a darker, deeper red.
+// `red` is the body's four stops, top to bottom (the name is the gradient's, whatever the colour); `lip` and `tint` the lit
+// lip's and the streaks' tints.
 const GRADE = {
-  lit: { red: ["#7A212B", "#701D27", "#5C151D", "#6A1A22"], glow: ["#B8323C", 0.62], streak: 1 },
-  deep: { red: ["#5A161C", "#53141A", "#430E13", "#4C1215"], glow: ["#7A2226", 0.55], streak: 0.26 / 0.32 },
+  lit: { red: ["#7A212B", "#701D27", "#5C151D", "#6A1A22"], glow: ["#B8323C", 0.62], lip: "#C46A70", tint: "#FFC8CC", streak: 1 },
+  deep: { red: ["#5A161C", "#53141A", "#430E13", "#4C1215"], glow: ["#7A2226", 0.55], lip: "#C46A70", tint: "#FFC8CC", streak: 0.26 / 0.32 },
 };
+
+// THE BOTS' COLOURS (TAILZU-BACKEND palette.ts): each bot's face wears glasses in its own colour. A bot's `lit` grade is the
+// red one's, built again in that colour's hue: the same four body stops, glow, lip and streaks, at the same relative
+// brightness (luminance) as the red's, so no colour is louder or muddier than another. The palette's colours are muted and
+// the glass must read at 30 pt, so the saturation is lifted: S = min(.26 + .7 s, .04 + 3 s) for the colour's own saturation
+// s (capped at .62, the red's .57 and a little): the grays keep their slight hue (stone's blue-green, slate's blue, ash's
+// warm) without turning to colour, and `made` is plain smoky gray. A low-saturation colour is also brightened, since a
+// gray at the red's luminance is nearly black: x1.9 at no colour, falling to x1 at the red's saturation. Amber and gold (hue near 40) look dull at the red's luminance, so they are brightened too, by their own saturation (ochre x1.5, clay x1.2, sand x1.25), which also keeps ochre and sand apart.
+const BOTS = { moss: "#4F7A3A", clay: "#A9573A", ochre: "#8F6A1F", sea: "#3E6E8E", pine: "#2F5D50", plum: "#6E4A6B",
+  sand: "#7A6440", stone: "#5F6B6E", ash: "#6B6762", slate: "#4A535C", made: "#6E6E6E" };
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const toHsl = (hex) => { const [r, g, b] = toRgb(hex), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, d / (1 - Math.abs(2 * l - 1)), l]; };
+const fromHsl = (h, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, k = Math.floor(h / 60) % 6;
+  const [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][k];
+  return "#" + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, "0")).join("").toUpperCase(); };
+const lum = (hex) => { const [r, g, b] = toRgb(hex).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+/** The colour of this hue and saturation whose luminance is `y` (lightness found by bisection: luminance rises with it). */
+const atLum = (h, s, y) => { let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; (lum(fromHsl(h, s, m)) < y ? (lo = m) : (hi = m)); } return fromHsl(h, s, (lo + hi) / 2); };
+const botGrade = (hex) => {
+  const [h, s0] = toHsl(hex), plain = s0 < 0.005, red = GRADE.lit, redS = toHsl(red.red[0])[1];
+  const s = plain ? 0 : Math.min(0.62, 0.26 + 0.7 * s0, 0.04 + 3 * s0), warm = Math.max(0, 1 - Math.abs(h - 40) / 45),
+    boost = (1 + 0.9 * Math.max(0, 1 - s / redS)) * (1 + 0.9 * s0 * warm);
+  const at = (hexRed) => atLum(h, s, Math.min(0.9, lum(hexRed) * boost));
+  // the lip and the streaks are light tints of the red: the red's own saturation and lightness, here at this colour's.
+  const tint = (hexRed) => { const [, rs, rl] = toHsl(hexRed); return fromHsl(h, plain ? 0 : rs * (s / redS), rl); };
+  return { red: red.red.map(at), glow: [at(red.glow[0]), red.glow[1]], lip: tint(red.lip), tint: tint(red.tint), streak: red.streak };
+};
+Object.entries(BOTS).forEach(([name, hex]) => { GRADE[name] = botGrade(hex); });
 const f3 = (v) => +v.toFixed(3);
 const paints = (p, grade = "lit") => { const G = GRADE[grade]; return `<defs>` +
   `<clipPath id="${p}glass"><path d="${visorD}"/></clipPath>` +
@@ -156,10 +191,10 @@ const paints = (p, grade = "lit") => { const G = GRADE[grade]; return `<defs>` +
   `<linearGradient id="${p}sides" x1="${V.cx - V.hw}" x2="${V.cx + V.hw}" y1="0" y2="0" gradientUnits="userSpaceOnUse">` +
   `<stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>` +
   `<linearGradient id="${p}lip" x1="0" x2="0" y1="${V.top}" y2="${V.side}" gradientUnits="userSpaceOnUse">` +
-  `<stop offset="0" stop-color="#C46A70" stop-opacity=".75"/><stop offset=".12" stop-color="#C46A70" stop-opacity=".2"/><stop offset=".5" stop-color="#C46A70" stop-opacity="0"/></linearGradient>` +
+  `<stop offset="0" stop-color="${G.lip}" stop-opacity=".75"/><stop offset=".12" stop-color="${G.lip}" stop-opacity=".2"/><stop offset=".5" stop-color="${G.lip}" stop-opacity="0"/></linearGradient>` +
   STREAKS.map((t, i) => `<linearGradient id="${p}st${i}" x1="0" x2="1" y1="0" y2="0">` +
-    `<stop offset="0" stop-color="#FFC8CC" stop-opacity="0"/><stop offset=".48" stop-color="#FFC8CC" stop-opacity="${f3(t.a * G.streak)}"/>` +
-    `<stop offset=".56" stop-color="#FFC8CC" stop-opacity="${f3(t.a * G.streak * 0.85)}"/><stop offset="1" stop-color="#FFC8CC" stop-opacity="0"/></linearGradient>`).join("") +
+    `<stop offset="0" stop-color="${G.tint}" stop-opacity="0"/><stop offset=".48" stop-color="${G.tint}" stop-opacity="${f3(t.a * G.streak)}"/>` +
+    `<stop offset=".56" stop-color="${G.tint}" stop-opacity="${f3(t.a * G.streak * 0.85)}"/><stop offset="1" stop-color="${G.tint}" stop-opacity="0"/></linearGradient>`).join("") +
   `</defs>`; };
 /** The light across the glass alone, not clipped to it: two streaks slanting the same way. */
 const STREAK_Y = [860, 1340];
@@ -301,10 +336,11 @@ const boxSvg = (b, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${
 // THE FACE AS ONE PICTURE: the head with the glasses over it (the three parts as the splash has them, the light where
 // its sway starts and ends), in the head's own square. Xobe's header draws this where the dotted mark was, and it is the
 // launch's last frame, so the glasses flying in and the head growing round them land on exactly this.
-const headerFace = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${headBox.x} ${headBox.y} ${headBox.w} ${headBox.h}">` +
+const headerFaceOf = (grade) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${headBox.x} ${headBox.y} ${headBox.w} ${headBox.h}">` +
   `<defs><clipPath id="vfbox"><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}"/></clipPath></defs>` +
   `<g transform="${splashAt}">${paints("vfh", "deep") + head(FACE) + light("vfh", DEEP)}</g>` +
-  `<g clip-path="url(#vfbox)"><g transform="${splashAt}">${paints("vfs")}${glass("vfs", { shift: SPLASH.from / sG, cut: false })}${frame}</g></g></svg>\n`;
+  `<g clip-path="url(#vfbox)"><g transform="${splashAt}">${paints("vfs", grade)}${glass("vfs", { shift: SPLASH.from / sG, cut: false })}${frame}</g></g></svg>\n`;
+const headerFace = headerFaceOf("lit");
 
 const out = {
   "face.svg": svg(2000, 2000, face("vf")),
@@ -323,6 +359,7 @@ const out = {
   "blank.svg": svg(64, 64, ""),
   "head.svg": boxSvg(headBox, paints("vh", "deep") + head(FACE) + light("vh", DEEP)),
   "header-face.svg": headerFace,
+  ...Object.fromEntries(Object.keys(BOTS).map((n) => [`header-face-${n}.svg`, headerFaceOf(n)])),
 };
 for (const [name, text] of Object.entries(out)) fs.writeFileSync(path.join(here, name), text);
 console.log("icon: left antenna", leftRoom.toFixed(1), "px inside; android: face at", ANDROID.s.toFixed(4), "tips at", f1(ANDROID.top),
@@ -349,7 +386,10 @@ if (APP) {
     ["head.svg", "launch/head.png", HEAD_PX],
     // The header's face, at the sizes a phone asks for (Metro picks face.png, face@2x.png ... by the screen's density):
     // FACE_PT points square at 1x.
-    ...[1, 2, 3, 4].map((k) => ["header-face.svg", `launch/face${k === 1 ? "" : `@${k}x`}.png`, FACE_PT * k])];
+    ...[1, 2, 3, 4].map((k) => ["header-face.svg", `launch/face${k === 1 ? "" : `@${k}x`}.png`, FACE_PT * k]),
+    // The same face in each bot's colour, through the same path, (face-<colour>.png, @2x, @3x, @4x; Metro picks by name).
+    ...Object.keys(BOTS).flatMap((n) => [1, 2, 3, 4].map((k) => [`header-face-${n}.svg`, `launch/faces/face-${n}${k === 1 ? "" : `@${k}x`}.png`, FACE_PT * k]))];
+  fs.mkdirSync(path.join(A, "launch/faces"), { recursive: true });
   for (const [src, dst, n] of jobs) execFileSync("node", [png, path.join(here, src), path.join(A, dst), String(n)], { stdio: "inherit" });
   fs.writeFileSync(path.join(APP, "src/launch/launchRig.ts"),
     "// GENERATED by tools/media/brand/visor-icon/gen.mjs --app: do not edit. The splash's glasses in the splash picture's\n" +

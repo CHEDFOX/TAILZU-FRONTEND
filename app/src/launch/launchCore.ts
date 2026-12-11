@@ -20,7 +20,7 @@
  * FORMAT 3 (builds that say LaunchFace, TAILZU-BACKEND phone/launchFace.ts, docs/launch.md "Format 3") ENDS ON THE BOT'S FACE.
  * `open` then also moves the glasses to where Xobe's header draws the face, as `fly` (0 to 1 of the way), shrinks glasses and
  * head together (`size`), lifts the black (`ground`) and grows the head round the glasses (`face`, `faceScale`), and its
- * formulas read `end`, the size they end at. `land` says where, in points from the left of the screen and the safe area's
+ * formulas read `end`, the size they end at. `land` says where, in points from the left of the screen (or its middle, `from: "center"`) and the safe area's
  * top, so the same numbers are right under any notch (flightTo). `calm` is format 2's dissolve, played instead of the flight
  * when Reduce Motion is on or the screen under the launch has no face (hasLaunchFace says whether it has). A format 2 look
  * plays as it always did: no flight, and `calm` is its `open`.
@@ -64,8 +64,12 @@ export type OpenPhase = {
   length: number; after: number; handAt: number;
   light: Keys; scale: Keys; shown: Keys; curtain: Keys; fly: Keys; size: Keys; ground: Keys; face: Keys; faceScale: Keys;
 };
-/** Where a flight ends: the glasses' middle, in points from the left of the screen and from the safe area's top, and the glass's width. */
-export type Land = { x: number; y: number; width: number };
+/**
+ * Where a flight ends: the glasses' middle, in points from the safe area's top (y) and from the left of the screen (x) or, with
+ * `from: "center"`, from the middle of it (0 is the middle, negative is left), and the glass's width. The server sends "center"
+ * only to builds that say BotFaces, so an older build never sees it.
+ */
+export type Land = { x: number; y: number; width: number; from?: "left" | "center" };
 /** `calm` is the dissolve (format 2's whole opening); `land` is null for format 2, which has no flight; `end` is the size a flight ends at. */
 export type Motion = { wait: WaitPhase; open: OpenPhase; calm: OpenPhase; land: Land | null; end: number };
 export type Look = { art: Art | null; rig: Rig; enterMs: number; off: boolean; motion: Motion; theirs: boolean };
@@ -173,9 +177,11 @@ export function compileMotion(spec: unknown, build: Rig = RIG as unknown as Rig)
   }
   const l = spec.land, c = spec.calm;
   if (!isObj(l) || !isObj(c)) throw new Error("land and calm: each an object");
-  const x = finite(l.x, 0, 400), y = finite(l.y, 0, 400), width = finite(l.width, 8, 120);
-  if (x === null || y === null || width === null) throw new Error("land: x 0..400, y 0..400, width 8..120 pt");
-  const land = { x, y, width }, end = endSize(land, build);
+  if (l.from !== undefined && l.from !== "left" && l.from !== "center") throw new Error('land: from "left" or "center"');
+  const centred = l.from === "center";
+  const x = centred ? finite(l.x, -200, 200) : finite(l.x, 0, 400), y = finite(l.y, 0, 400), width = finite(l.width, 8, 120);
+  if (x === null || y === null || width === null) throw new Error("land: x 0..400 (from the left) or -200..200 (from the centre), y 0..400, width 8..120 pt");
+  const land: Land = centred ? { x, y, width, from: "center" } : { x, y, width }, end = endSize(land, build);
   return { wait, open: openPhase(o, "open", true, end), calm: openPhase(c, "calm", false, 1), land, end };
 }
 
@@ -238,12 +244,15 @@ export function placeIn(v: { w: number; h: number }, rig: Rig, b: Box): { left: 
 
 // --- the flight: where the glasses end, on any screen ------------------------------------------------------------------
 
+/** The landing's x in the view, in points from its left edge: `land.x` as it is, or from the view's middle when the look says "center". */
+export const landX = (view: { w: number }, land: Land): number => (land.from === "center" ? view.w / 2 + land.x : land.x);
+
 /**
  * WHERE THE FLIGHT ENDS, as the translation (points) the glasses and head make by the end of it, for this view and this
  * safe-area top; `end` is the size they end at.
  *
  * The launch is drawn in the view that fills the app, the glasses' middle in the middle of it (placeIn). The header's face is
- * drawn in the same window by the app's own screen, at `land.x` from the screen's left and `land.y` under the safe area's top
+ * drawn in the same window by the app's own screen, at `land.x` (from the screen's left, or its middle: landX) and `land.y` under the safe area's top
  * (TAILZU-BACKEND modeHead.ts HEAD, faceMark): so the target is `land` with the safe-area top added, and nothing about the
  * phone (its width, its height, a notch, a Dynamic Island, an Android status bar) is in the look. The size is scaled about the
  * view's middle, so the glass's own small offset from the picture's middle (a hair) is taken off the translation: the glasses'
@@ -252,7 +261,7 @@ export function placeIn(v: { w: number; h: number }, rig: Rig, b: Box): { left: 
 export function flightTo(view: { w: number; h: number }, top: number, land: Land, rig: Rig): { dx: number; dy: number; end: number } {
   const K = rig.points / rig.size, end = endSize(land, rig);
   const mx = (rig.glass.x + rig.glass.w / 2 - rig.size / 2) * K, my = (rig.glass.y + rig.glass.h / 2 - rig.size / 2) * K;
-  return { dx: land.x - view.w / 2 - end * mx, dy: top + land.y - view.h / 2 - end * my, end };
+  return { dx: landX(view, land) - view.w / 2 - end * mx, dy: top + land.y - view.h / 2 - end * my, end };
 }
 
 /**
