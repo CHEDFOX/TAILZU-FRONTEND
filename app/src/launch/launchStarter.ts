@@ -3,9 +3,9 @@
 // the two together when the repos sit side by side. Edit the server's file, then copy it here: the app plays what the server sends.
 // (The server's glasses.json, format 2, is what builds without LaunchFace are sent; this build plays it too, as launchCore compiles both.)
 export const LAUNCH_STARTER: unknown = {
-  "v": 2,
+  "v": 3,
   "format": 3,
-  "note": "The launch that ends on the bot's face (TAILZU-FRONTEND app/src/launch, builds that say LaunchFace; others get glasses.json). wait: the glasses and the light on the glass while the app gets ready, a loop `length` ms long after `hold` ms still, one sway in all; the app opens no sooner than `first` ms. open: the glasses fly to land (points from the screen's left and the safe area's top: the glasses' middle x, y and the glass's width) and shrink to `end` times their size while the black lifts (ground) and the head grows round them (face, faceScale); the app's own face shows from handAt, under the launch's identical one; `length` ms, then `after` ms. center: the landing of a build that also says BotFaces (the server serves it as land; x is points from the screen's MIDDLE, the face at the top centre; the key itself is never sent). calm: the dissolve, for Reduce Motion and a first screen that has no face under it. Every field is a number or a formula of t (ms into the phase) and L (its length), open also of end. docs/launch.md.",
+  "note": "The launch that ends on the bot's face (TAILZU-FRONTEND app/src/launch, builds that say LaunchFace; others get glasses.json). wait: the glasses and the light on the glass while the app gets ready, a loop `length` ms long after `hold` ms still, one sway in all; the app opens no sooner than `first` ms. open: the glasses fly to land (points from the screen's left and the safe area's top: the glasses' middle x, y and the glass's width) and shrink to `end` times their size while the black lifts (ground) and the head grows round them (face, faceScale); the app's own face shows from handAt, under the launch's identical one; `length` ms, then `after` ms. center: the landing of a build that also says BotFaces (the server serves it as land; x is points from the screen's MIDDLE, the face at the top centre; the key itself is never sent). calm: the dissolve, for Reduce Motion and a first screen that has no face under it. The curtain fades out over the last 300 ms of open, so the launch is not cut away in one frame. Every field is a number or a formula of t (ms into the phase) and L (its length), open also of end. docs/launch.md.",
   "enterMs": 420,
   "wait": {
     "length": 1300,
@@ -38,7 +38,7 @@ export const LAUNCH_STARTER: unknown = {
     "scale": "1 + 0.05*sin(pi*fu)",
     "light": "120*(1 - cos(tau*lu))/2",
     "shown": 1,
-    "curtain": 1
+    "curtain": "1 - clamp((t - 2600)/300, 0, 1)"
   },
   "calm": {
     "length": 700,
