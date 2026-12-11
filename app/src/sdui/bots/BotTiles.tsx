@@ -16,15 +16,12 @@
  * takes the bots away and leaves the tiles working.
  *
  *   { type: "BotTiles", props: { tiles: [{ slug, name, sub, color, kind, state, action }], columns, height, padding,
- *     gap, faces: { regular, medium, semibold }, strip?, stripHeight?, stage?, subLines?, nameGap?, nameTop? } }
+ *     gap, faces: { regular, medium, semibold }, strip?, stripHeight?, stage?, subLines?, nameGap? } }
  *
  * `stage` (capability "BotTilesStage"): the bot plays in the top `stage` px of each tile and its words start under it,
  * so a taller tile gives the words room instead of the bot; `subLines` is how many lines the idle line may take (2),
  * `nameGap` the room between the name and the line (7). The name is in capitals and bold, the line semibold, and both
  * sit on a veil: the fabric under them blurred and washed pale, fading in from above (Veil).
- *
- * `nameTop` (capability "BotTilesNameTop", only with `stage`): the name at the top of the card and the stage under it, then the
- * line, so the card reads name, bot, what it does, and ends just below that (Start something).
  *
  * `strip` (capability "BotTilesStrip"): one more tile as a full-width row under the grid (Notes), its bot on a stage of
  * its own at the left and its name and line on the right. It is the last bot of the same world, so its tap is the
@@ -55,8 +52,6 @@ const INK = "#0a0a0a", META = "#5c5c5c", LINE = "#e6e6e6", DASHED = "#c9c9c9", P
 
 /** How far above its name the bot stands (place: the floor is the words' top less this). */
 const FEET_GAP = 24;
-/** The name's one line (nameStyle lineHeight), for where the words start before they are laid out with the name on top. */
-const NAME_LINE = 20;
 /**
  * The veil's fade: it starts VEIL_LIFT above the words, where the bot's feet are, so he stands on its edge, and it
  * is fully in VEIL_FADE further down. How white it is once in.
@@ -176,8 +171,6 @@ function Grid({ props, ctx, store, bots }: CompProps & { bots: boolean }): React
   const stage = Number(props?.stage) > 0 ? Number(props.stage) : 0;
   const subLines = Math.max(1, Math.min(6, Number(props?.subLines) || 2));
   const nameGap = Math.max(0, Math.min(24, Number(props?.nameGap) || 7));
-  // BotTilesNameTop: the name at the top of the card, above the bot's stage; the line under the stage, and the card ends under it.
-  const nameTop = !!stage && props?.nameTop === true;
   const faces = { regular: "Tailzu Geist", medium: "Tailzu Geist Medium", semibold: "Tailzu Geist SemiBold", bold: "Tailzu Geist Bold", ...(props?.faces ?? {}) };
   // The name in capitals and bold, the line under it semibold whatever its state (its colour still says the state).
   const nameStyle = { fontFamily: faces.bold, fontWeight: "normal" as const, fontSize: 15, lineHeight: 20, letterSpacing: 0.6, color: INK, textTransform: "uppercase" as const };
@@ -224,13 +217,13 @@ function Grid({ props, ctx, store, bots }: CompProps & { bots: boolean }): React
     grid.forEach((_t, i) => {
       const b = boxes.current[i];
       const x = b ? b.x : (i % cols) * (tw + gap), y = b ? b.y : Math.floor(i / cols) * (H + gap), h = b ? b.h : H;
-      world.place(i, x, y, tw - 2, h - 2, floors.current[i] ? floors.current[i]! - FEET_GAP : stage ? (nameTop ? pad + NAME_LINE : 0) + stage - FEET_GAP : H - pad - 46);
+      world.place(i, x, y, tw - 2, h - 2, floors.current[i] ? floors.current[i]! - FEET_GAP : stage ? stage - FEET_GAP : H - pad - 46);
     });
     // The strip's bot stands near the foot of its stage.
     if (strip) world.place(grid.length, 0, boxes.current[grid.length]?.y ?? Math.ceil(grid.length / cols) * (H + gap), sw, SH - 2, SH - 2 - pad * 0.7);
     dressAndPlay(world, tiles, L, started);
     if (still.current && reduced !== null) { world.settle(true); paintAll(); }
-  }, [tw, sw, grid, strip, SH, cols, gap, H, pad, nameTop, world, reduced, paintAll, tiles, L, started]);
+  }, [tw, sw, grid, strip, SH, cols, gap, H, pad, world, reduced, paintAll, tiles, L, started]);
   useEffect(place, [place]);
 
   // Reduce Motion: a pose, painted once (again when the layout moves).
@@ -349,18 +342,13 @@ function Grid({ props, ctx, store, bots }: CompProps & { bots: boolean }): React
               {mark && (
                 <View style={{ position: "absolute", top: pad, right: pad, width: 10, height: 10, borderRadius: 5, backgroundColor: mark }} />
               )}
-              {nameTop && (
-                <Animated.View pointerEvents="none" style={{ marginTop: pad, marginHorizontal: pad, paddingRight: mark ? 16 : 0, opacity: fades[i] }}>
-                  <Text style={nameStyle} numberOfLines={1}>{t.name}</Text>
-                </Animated.View>
-              )}
               <Animated.View
                 pointerEvents="none"
                 onLayout={(e) => { const y = e.nativeEvent.layout.y; if (Math.abs((floors.current[i] ?? 0) - y) > 0.5) { floors.current[i] = y; place(); } }}
                 style={{ ...(stage ? { marginTop: stage, marginBottom: pad, marginHorizontal: pad } : { position: "absolute", left: pad, right: pad, bottom: pad }), gap: nameGap, opacity: fades[i] }}
               >
                 {bots && <Veil pad={pad} />}
-                {!nameTop && <Text style={nameStyle} numberOfLines={1}>{t.name}</Text>}
+                <Text style={nameStyle} numberOfLines={1}>{t.name}</Text>
                 <Text style={{ fontFamily: sub.fontFamily, fontWeight: "normal", fontSize: 12, lineHeight: 16, color: sub.color }} numberOfLines={stage ? undefined : sub.lines}>{t.sub}</Text>
               </Animated.View>
             </Pressable>
