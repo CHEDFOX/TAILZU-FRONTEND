@@ -457,6 +457,8 @@ test("18. the face hold, the face source and the build gate", () => {
   assert.ok(isFaceSource({ asset: FACE_ASSET }) && isFaceSource(FACE_ASSET) && !isFaceSource({ url: "x" }) && !isFaceSource(null));
   const tree = { type: "Column", children: [{ type: "Row", children: [{ type: "Image", props: { source: { asset: FACE_ASSET } } }] }] };
   assert.ok(hasLaunchFace(tree) && !hasLaunchFace({ type: "Column", children: [{ type: "Image", props: { source: { url: "x" } } }] }) && !hasLaunchFace(undefined));
+  assert.ok(hasLaunchFace({ type: "Column", children: [{ type: "TurnFace", props: { source: { asset: FACE_ASSET } } }] }), "a TurnFace of the red face is the face the launch lands on");
+  assert.ok(!hasLaunchFace({ type: "TurnFace", props: { source: { asset: "LaunchFace.sea" } } }));
   assert.equal(faceBuild("8.9.2"), false);
   assert.equal(faceBuild(FACE_FROM), true);
   assert.equal(faceBuild("8.10.0"), true);

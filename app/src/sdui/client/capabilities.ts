@@ -50,14 +50,14 @@ export function runningBundle(): string {
  * module (a store build has it, Expo Go does not), so VoiceLive is said only when it is there. Plus what only the binary can
  * promise (device/binaryCore.ts: PushTimeSensitive, GlanceSteps), said only when the native bridge says so, because an update
  * also reaches binaries built before them. LaunchFace is said only by a binary whose native splash is plain black (8.9.3 on): the
- * launch that ends on the bot's face flies out of black, and an older binary's splash is not. BotFaces goes with it (the same gate: it is the same launch, in the bot's colour). SiteViewSession is said the same way: only when the native cookie module is there. Location1, ContactPick1 and Health1 are said the VoiceLive way: only when the module's
+ * launch that ends on the bot's face flies out of black, and an older binary's splash is not. BotFaces and TurnFace go with it (the same gate: it is the same launch, in the bot's colour). SiteViewSession is said the same way: only when the native cookie module is there. Location1, ContactPick1 and Health1 are said the VoiceLive way: only when the module's
  * function is there (device/permCaps.ts, through natives.ts), so an older binary running this bundle says none of them.
  */
 function declared(): readonly string[] {
   const stream = isStreamAvailable();
   const cookies = siteSessionAvailable();
   const face = faceBuild(APP_VERSION);
-  const js = CORE_COMPONENTS.filter((n) => (n !== "VoiceLive" || stream) && (n !== "SiteViewSession" || cookies) && (n !== "LaunchFace" || face) && (n !== "BotFaces" || face));
+  const js = CORE_COMPONENTS.filter((n) => (n !== "VoiceLive" || stream) && (n !== "SiteViewSession" || cookies) && (n !== "LaunchFace" || face) && (n !== "BotFaces" || face) && (n !== "TurnFace" || face));
   return [...js, ...featureCaps(binaryFeatures()), ...permCaps()];
 }
 

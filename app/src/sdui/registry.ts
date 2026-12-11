@@ -288,6 +288,13 @@ export const CORE_COMPONENTS = [
    */
   "BotFaces",
   /**
+   * TurnFace — the bot's face that turns like a small 3D head under a finger and swings back to facing you, like a damped pendulum
+   * (components/TurnFace.tsx, turnFaceCore.ts). props: source, back (the back of the head, { asset: "LaunchHead" }), contentFit,
+   * accessibilityLabel, turn { stiffness, damping, gain }; style as Image's; on.onPress is a tap. It is the same picture as Image at
+   * rest and holds the launch's face the same way, so it is said only where LaunchFace is (client/capabilities.ts).
+   */
+  "TurnFace",
+  /**
    * NOT HERE, ON PURPOSE — `VoiceRealtime` (Nudj's call as a live conversation: the voiceCall and voiceCallSet actions,
    * voice/callRealtime.ts). The live client is native code (react-native-webrtc, tulmi-stream's callAudio), so the name is not
    * this bundle's to promise: it comes from the bridge's `binaryFeatures` ("realtimeCall" → device/binaryCore.ts) and is added

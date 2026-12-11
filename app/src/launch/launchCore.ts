@@ -294,7 +294,7 @@ export function isFaceSource(src: unknown): boolean {
 }
 
 /**
- * Whether the first screen has the bot's face in it (an Image whose source is the bundled face): the one thing that makes the
+ * Whether the first screen has the bot's face in it (an Image, or a TurnFace, whose source is the bundled face): the one thing that makes the
  * launch fly to the header. Anything else under it (the sign-in, a language pick, a deep link's page, the welcome that fades
  * its head in, a screen the phone kept from before this build) has no face to land on, and the launch dissolves as it did.
  * Looked for through at most 600 nodes, breadth first; a node that is not an object is passed over.
@@ -304,7 +304,7 @@ export function hasLaunchFace(root: unknown): boolean {
   for (let seen = 0; queue.length > 0 && seen < 600; seen++) {
     const n = queue.shift();
     if (!isObj(n)) continue;
-    if (n.type === "Image" && isObj(n.props) && isFaceSource(n.props.source)) return true;
+    if ((n.type === "Image" || n.type === "TurnFace") && isObj(n.props) && isFaceSource(n.props.source)) return true;
     if (Array.isArray(n.children)) queue.push(...n.children);
   }
   return false;

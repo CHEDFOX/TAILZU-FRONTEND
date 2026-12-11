@@ -27,6 +27,8 @@ const BUNDLED_ASSETS: Record<string, number> = {
   // (the server names it { asset: "LaunchFace" }, TAILZU-BACKEND modeHead.ts faceMark). It is in the binary so it is there on
   // the first paint, which the launch flies to. launchCore.ts FACE_ASSET is this name.
   LaunchFace: require("../../assets/launch/face.png"),
+  // The back of the bot's head (the head without its glass, in the face's square box): what a TurnFace shows when it is turned round.
+  LaunchHead: require("../../assets/launch/head.png"),
   // Each bot's face, the same picture in the bot's own colour (assets/launch/faces/face-<colour>.png, with @2x to @4x; made by
   // tools/media/brand/visor-icon/gen.mjs). Xobe keeps LaunchFace, the red. Named { asset: "LaunchFace.<colour>" } by the server.
   "LaunchFace.moss": require("../../assets/launch/faces/face-moss.png"),

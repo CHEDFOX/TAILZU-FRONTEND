@@ -15,6 +15,7 @@ import { Screen } from "./Screen";
 import { Stack } from "./Stack";
 import { TextC } from "./Text";
 import { ImageC } from "./Image";
+import { TurnFace } from "./TurnFace";
 import { Button } from "./Button";
 import { TextField } from "./TextField";
 import { VoiceButton } from "./VoiceButton";
@@ -63,7 +64,7 @@ export const REGISTRY: Record<string, React.ComponentType<CompProps>> = {
   Grid, SafeArea, SVG: SVGC,
   // A box that scrolls on its own inside a card (the terms and privacy card).
   Scroll,
-  Screen, Stack, Text: TextC, Image: ImageC, Button, TextField,
+  Screen, Stack, Text: TextC, Image: ImageC, TurnFace, Button, TextField,
   // The keyboard handoff screens' mic and dictation (keyboard_record, keyboard_primer, flow_arm).
   VoiceButton, VoiceToggle,
   // The sign-in (auth.screen; authRender.tsx) and the onboarding run around it.

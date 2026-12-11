@@ -31,7 +31,7 @@ export const VOCAB1_TYPES: readonly string[] = [
   "WriteOn", "LiveMark", "HeadBar",
   "LiveView", "SiteView",
   "BotStage", "BotCrowd", "Vanish", "MentionField", "LiveWords",
-  "PersonBot",
+  "PersonBot", "TurnFace",
 ];
 const VOCAB1 = new Set(VOCAB1_TYPES);
 
