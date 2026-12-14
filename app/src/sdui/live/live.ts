@@ -80,11 +80,29 @@ export async function reloadQuietly(target: Target, apply: (s: ScreenResponse) =
   if (until) await until.catch(() => undefined);
   const now = showing;
   if (!now || now.store !== before.store || now.screen.screenId !== next.screenId) return null;
+  swapInto(now, next, apply);
+  return next;
+}
+
+/**
+ * A fresher copy of the screen on show, swapped in without losing what is on it: the same Store (scroll, an open sheet,
+ * what is typed), the server's new values written where nothing was changed here since. True when `from` is still the
+ * screen on show and it was swapped; false when another came up meanwhile (then the caller swaps it in as a new screen).
+ * The revalidation of a kept copy uses it (shell/hooks/useCurrentScreen.ts), so a tab opened from the cache is brought up
+ * to date the way a live change is, not rebuilt under the person a beat after they arrived.
+ */
+export function swapQuietly(from: ScreenResponse, next: ScreenResponse, apply: (s: ScreenResponse) => void): boolean {
+  const now = showing;
+  if (!now || now.screen !== from || now.screen.screenId !== next.screenId) return false;
+  swapInto(now, next, apply);
+  return true;
+}
+
+function swapInto(now: { screen: ScreenResponse; store: Store }, next: ScreenResponse, apply: (s: ScreenResponse) => void): void {
   // One tick, so React draws the writes and the new tree together.
   for (const [path, value] of mergeLiveState(now.screen.state, now.store.snapshot(), next.state)) now.store.set(path, value);
   kept.set(next, now.store);
   apply(next);
-  return next;
 }
 
 /** Live updates for the app: on while `on` (signed in and drawing screens), the socket only while the app is in front. */
