@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getBaseUrl } from "../../storage";
 import type { ScreenResponse, ScreenRequest } from "../types";
 import { num } from "../knobs";
+import { keptAfterWrite, ttlMsFor } from "./cacheCore";
 import { post, withRetry } from "./http";
 import { buildCapabilities } from "./capabilities";
 
@@ -60,7 +61,9 @@ export async function hydrateScreenCache(cacheVersion: string): Promise<void> {
         // Only fill what the session has not already fetched fresh.
         if (!screenCache.has(cacheK)) {
           requested.set(screen, cacheK);
-          screenCache.set(cacheK, { at: 0, ttlMs: 1, screen });   // stale on arrival
+          // Stale on arrival (at 0), but with the lifetime the server gave it: after a write, settleAfterWrite tells a
+          // screen kept for minutes from one checked on every visit by this, and a disk copy once all read as 1 ms.
+          screenCache.set(cacheK, { at: 0, ttlMs: ttlMsOf(screen) || 1, screen });
         }
       } catch { /* one bad row must not cost the rest */ }
     }
@@ -224,6 +227,31 @@ export function invalidateScreens(screenId?: string): void {
   }
 }
 
+/** How long a screen may be reused, in ms (cacheCore.ts ttlMsFor). */
+const ttlMsOf = (screen: ScreenResponse): number => ttlMsFor(screen.cacheTtlSeconds, num("cache.screenTtlCapSeconds", 900));
+
+/**
+ * AFTER A WRITE: DROP WHAT IS KEPT FOR LONG, KEEP WHAT IS CHECKED ON EVERY VISIT ANYWAY.
+ *
+ * Any write used to drop every cached screen (invalidateScreens), so after one message sent every other tab opened on a
+ * skeleton and a network round trip. That is right for a screen the server keeps for minutes (a settings page): its
+ * kept copy is trusted without a fetch, so after a write it would show the old value. It is not needed for a screen the
+ * server keeps for seconds (the Bots app's tabs, `cacheTtlSeconds: 1`): every visit to one already shows the kept copy
+ * and checks it again behind it, so after a write it is simply marked stale and is checked on its next visit, like any
+ * other. The line between the two is a knob (cache.keepAfterWriteMaxTtlSeconds, 60); 0 drops everything, as before.
+ */
+export function settleAfterWrite(): void {
+  const keepMax = num("cache.keepAfterWriteMaxTtlSeconds", 60);
+  for (const [k, e] of Array.from(screenCache.entries())) {
+    if (keptAfterWrite(e.ttlMs, keepMax)) {
+      screenCache.set(k, { ...e, at: 0 });
+    } else {
+      screenCache.delete(k);
+      unpersistScreens(k);
+    }
+  }
+}
+
 export async function fetchScreen(screenId: string, params?: Record<string, any>): Promise<ScreenResponse> {
   const body: ScreenRequest = {
     screenId,
@@ -240,9 +268,7 @@ export async function fetchScreen(screenId: string, params?: Record<string, any>
     persistScreen(cacheKey(screenId, params), screen);
     screenCache.set(cacheKey(screenId, params), {
       at: Date.now(),
-      // Capped: a backend that sends a very long TTL should not be able to
-      // pin a screen in memory past the session it was fetched in.
-      ttlMs: Math.min(ttl, num("cache.screenTtlCapSeconds", 900)) * 1000,
+      ttlMs: ttlMsOf(screen),
       screen,
     });
   } else {

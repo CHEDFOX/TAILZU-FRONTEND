@@ -149,6 +149,8 @@ export default function SduiApp() {
   const [stack, setStack] = useState<NavItem[]>([]);
   const [screen, setScreen] = useState<ScreenResponse | null>(null);
   const [screenLoading, setScreenLoading] = useState(false);
+  /** The fetch under way is a kept copy checked behind what shows (useCurrentScreen): it draws no spinner. */
+  const [screenQuiet, setScreenQuiet] = useState(false);
   const [screenError, setScreenError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -324,7 +326,7 @@ export default function SduiApp() {
   useScreenRefresh({ phase, boot });
 
   // Fetch the screen on top of the stack, cache first (hooks/useCurrentScreen).
-  useCurrentScreen({ phase, current, reload, online, setScreen, setScreenError, setScreenLoading });
+  useCurrentScreen({ phase, current, reload, online, setScreen, setScreenError, setScreenLoading, setScreenQuiet });
 
   // LIVE UPDATES (live.ts): a change made on another device reloads the screen on show when it listens to that topic, quietly:
   // no spinner, its Store (scroll, an open sheet, what is typed) kept. The socket is open only while the app is in front.
@@ -501,7 +503,10 @@ export default function SduiApp() {
 
       <View style={{ flex: 1 }}>
         {vessel ? (
-          <ScreenSkeleton ink={theme.color.text ?? color("app.color.text", "#0A0A0A")} bg={theme.color.bg ?? color("app.color.bg", "#FFFFFF")} />
+          <ScreenSkeleton
+            ink={theme.color.text ?? color("app.color.text", "#0A0A0A")} bg={theme.color.bg ?? color("app.color.bg", "#FFFFFF")}
+            // The shape of the screen being opened (shell/skeletonKinds.ts), below the status bar when no header is drawn.
+            screenId={current?.screenId} top={hideHeader ? insets.top : 0} />
         ) : shown ? (
           <ThemeContext.Provider value={theme}>
             {/*
@@ -575,7 +580,7 @@ export default function SduiApp() {
             </Text>
           </Pressable>
         )}
-        {screenLoading && (
+        {screenLoading && !screenQuiet && !vessel && (
           <View style={styles.loadingOverlay} pointerEvents="none">
             {/* Pale ink, not the tab's lit amber: loading is waiting, not live. */}
             <ActivityIndicator color="#F3E2C6" />
