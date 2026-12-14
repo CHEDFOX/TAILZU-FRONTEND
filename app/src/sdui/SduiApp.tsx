@@ -503,7 +503,10 @@ export default function SduiApp() {
 
       <View style={{ flex: 1 }}>
         {vessel ? (
-          <ScreenSkeleton ink={theme.color.text ?? color("app.color.text", "#0A0A0A")} bg={theme.color.bg ?? color("app.color.bg", "#FFFFFF")} />
+          <ScreenSkeleton
+            ink={theme.color.text ?? color("app.color.text", "#0A0A0A")} bg={theme.color.bg ?? color("app.color.bg", "#FFFFFF")}
+            // The shape of the screen being opened (shell/skeletonKinds.ts), below the status bar when no header is drawn.
+            screenId={current?.screenId} top={hideHeader ? insets.top : 0} />
         ) : shown ? (
           <ThemeContext.Provider value={theme}>
             {/*
