@@ -5,6 +5,7 @@
  * (Sentry / PostHog / RevenueCat) no-op silently instead of throwing, so the
  * same binary works whether or not you fill env variables.
  */
+import { tabTapped } from "./bots/tabTap";
 import { list, num, str, txt } from "./knobs";
 import { Alert, Linking, Platform, Share, Vibration } from "react-native";
 import { manageElsewhere } from "../billing/elsewhere";
@@ -89,6 +90,8 @@ export interface NavApi {
   replace: (screenId: string, params?: Record<string, any>, present?: import("./shell/blocks/presentation").PresentSpec) => void;
   back: () => void;
   switchTab: (tabId: string) => void;
+  /** Whether the screen on show is that tab's own root (nothing opened over it): a tap on its icon is then a tap again. */
+  onTabRoot?: (tabId: string) => boolean;
   reloadCurrent: () => void;
   refreshLocale: () => void;
   /**
@@ -525,6 +528,14 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
     }
 
     // ------------------------------------------------------------ data / net
+    // The tab you are on, tapped again: the screen's pull plays by itself and refreshes (bots/tabTap.ts); a screen with no
+    // pull is refreshed quietly, and a host with no quiet refresh the plain way.
+    case "tabAgain": {
+      if (tabTapped()) break;
+      if (ctx.nav.refreshQuietly) { await ctx.nav.refreshQuietly().catch(() => null); break; }
+      await runAction({ kind: "refresh" }, ctx);
+      break;
+    }
     case "refresh":
       // A refresh means "the server knows something I don't" — so drop the
       // cache first, or reloadCurrent would happily re-serve the copy we are
