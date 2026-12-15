@@ -1226,6 +1226,7 @@
     "desktop.agent.threadIdleMaxMs": 600000,
     "desktop.agent.threadIdleMs": 120000,
     "desktop.agent.threadResumePollMs": 250,
+    "desktop.agent.threadTurnsMax": 12,
     "desktop.agent.trustCommands": true,
     "desktop.agent.useStreamText": true,
     "desktop.agent.video": true,
@@ -1349,7 +1350,11 @@
     "desktop.guide.fitRate": 15,
     "desktop.guide.foldMs": 620,
     "desktop.guide.glideRate": 11,
+    "desktop.guide.growCalled": 1.2,
+    "desktop.guide.growListening": 1.5,
     "desktop.guide.growMs": 220,
+    "desktop.guide.growSpeaking": 1.35,
+    "desktop.guide.growThinking": 1.25,
     "desktop.guide.hideCompanionOnWindows": false,
     "desktop.guide.hideWindowOnWindows": false,
     "desktop.guide.highlightAlpha": 0.26,
@@ -1364,7 +1369,7 @@
     "desktop.guide.inkWidth": 3,
     "desktop.guide.inkWobble": 1.2,
     "desktop.guide.labelSize": 19,
-    "desktop.guide.listenStyle": "ripple+spring+eye",
+    "desktop.guide.listenStyle": "glow+spring",
     "desktop.guide.peekHeight": 54,
     "desktop.guide.peekTallField": 120,
     "desktop.guide.reducedMotion": false,
@@ -1549,8 +1554,11 @@
       "codeFontSize": 17,
       "codeSpacing": 8
     },
+    "desktop.pill.askAwayHides": true,
     "desktop.pill.askBead": 3.5,
     "desktop.pill.askBeadMs": 160,
+    "desktop.pill.askBlipH": 50,
+    "desktop.pill.askBlipListenH": 60,
     "desktop.pill.askBreathS": 1.25,
     "desktop.pill.askCloseDelayMs": 590,
     "desktop.pill.askGap": 9,
@@ -2546,23 +2554,23 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1264"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1292"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:865"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:893"
     },
     "desktop.agent.handsApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1873"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1901"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:895"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:923"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1987"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2015"
     },
     "desktop.draft.quietMs": {
       "kind": "num",
@@ -2570,7 +2578,7 @@
     },
     "desktop.guide.spotKeep": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/ask.js:341"
+      "at": "../TAILZU-DESKTOP/src/agent/ask.js:342"
     },
     "desktop.hold.ms": {
       "kind": "num",
@@ -2578,15 +2586,19 @@
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:836"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:850"
+    },
+    "desktop.pill.askListenGlow": {
+      "kind": "num",
+      "at": "../TAILZU-DESKTOP/src/dictation/pill/bots.js:369"
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1629"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1663"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1619"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1653"
     },
     "desktop.router.bots": {
       "kind": "list",
