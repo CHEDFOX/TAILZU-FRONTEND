@@ -1341,6 +1341,23 @@
     "desktop.guide.blipHeight": 84,
     "desktop.guide.blipRoom": 66,
     "desktop.guide.bloomMs": 360,
+    "desktop.guide.body": true,
+    "desktop.guide.bodyAwayMaxMs": 500,
+    "desktop.guide.bodyCallMs": 900,
+    "desktop.guide.bodyCalledH": 112,
+    "desktop.guide.bodyCellPx": 1.6,
+    "desktop.guide.bodyGrowK": 60,
+    "desktop.guide.bodyHoldS": 4.5,
+    "desktop.guide.bodyHoldSpreadS": 3,
+    "desktop.guide.bodyListenH": 130,
+    "desktop.guide.bodyQuirkEveryS": 4,
+    "desktop.guide.bodyQuirkFirstS": 2.5,
+    "desktop.guide.bodyQuirkSpreadS": 4,
+    "desktop.guide.bodyQuirks": "moonwalk+headbang+jelly+tiptoe+balance+peekaboo+float+sneeze+laugh+dance+stretch+propeller",
+    "desktop.guide.bodyRestH": 46,
+    "desktop.guide.bodySpeakH": 122,
+    "desktop.guide.bodyThinkH": 116,
+    "desktop.guide.bodyWalkPx": 90,
     "desktop.guide.botsInk": "#0a0a0a",
     "desktop.guide.botsLive": "#A9573A",
     "desktop.guide.botsRing": "#0a0a0a",
@@ -1396,6 +1413,7 @@
     "desktop.guide.tetherWidth": 1.6,
     "desktop.guide.threadMaxH": 0.7,
     "desktop.guide.tripHeight": 52,
+    "desktop.guide.walkPxS": 230,
     "desktop.guide.waveBarW": 3,
     "desktop.guide.waveBars": 31,
     "desktop.guide.waveGap": 3,
@@ -2589,11 +2607,11 @@
     },
     "desktop.guide.spotKeep": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/ask.js:342"
+      "at": "../TAILZU-DESKTOP/src/agent/ask.js:345"
     },
     "desktop.guide.standNeck": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:500"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:507"
     },
     "desktop.hold.ms": {
       "kind": "num",
@@ -2609,11 +2627,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1663"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1669"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1653"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1659"
     },
     "desktop.router.bots": {
       "kind": "list",
