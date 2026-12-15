@@ -1342,7 +1342,6 @@
     "desktop.guide.blipRoom": 66,
     "desktop.guide.bloomMs": 360,
     "desktop.guide.body": true,
-    "desktop.guide.bodyAwayMaxMs": 500,
     "desktop.guide.bodyCallMs": 900,
     "desktop.guide.bodyCalledH": 112,
     "desktop.guide.bodyCellPx": 1.6,
@@ -1388,6 +1387,7 @@
     "desktop.guide.hint": "#E8A23C",
     "desktop.guide.hintGap": 6,
     "desktop.guide.hintPulse": 4.2,
+    "desktop.guide.homeMaxMs": 8000,
     "desktop.guide.inkColor": "#E8A23C",
     "desktop.guide.inkMax": 24,
     "desktop.guide.inkMaxMs": 900,
@@ -2611,7 +2611,7 @@
     },
     "desktop.guide.spotKeep": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/ask.js:345"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:227"
     },
     "desktop.guide.standNeck": {
       "kind": "num",
