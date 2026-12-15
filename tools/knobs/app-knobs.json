@@ -1334,6 +1334,7 @@
     "desktop.guide.actEveryS": 2.8,
     "desktop.guide.actFirstS": 1.4,
     "desktop.guide.acts": true,
+    "desktop.guide.actsTall": "periscope",
     "desktop.guide.antennaLen": 1.35,
     "desktop.guide.antennaPlugIn": 10,
     "desktop.guide.antennaReach": 46,
@@ -1355,11 +1356,11 @@
     "desktop.guide.fitRate": 15,
     "desktop.guide.foldMs": 620,
     "desktop.guide.glideRate": 11,
-    "desktop.guide.growCalled": 1.6,
-    "desktop.guide.growListening": 1.9,
+    "desktop.guide.growCalled": 1.9,
+    "desktop.guide.growListening": 2.2,
     "desktop.guide.growMs": 220,
-    "desktop.guide.growSpeaking": 1.75,
-    "desktop.guide.growThinking": 1.65,
+    "desktop.guide.growSpeaking": 2,
+    "desktop.guide.growThinking": 1.9,
     "desktop.guide.hideCompanionOnWindows": false,
     "desktop.guide.hideWindowOnWindows": false,
     "desktop.guide.highlightAlpha": 0.26,
@@ -2589,6 +2590,10 @@
     "desktop.guide.spotKeep": {
       "kind": "num",
       "at": "../TAILZU-DESKTOP/src/agent/ask.js:342"
+    },
+    "desktop.guide.standNeck": {
+      "kind": "num",
+      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:500"
     },
     "desktop.hold.ms": {
       "kind": "num",
