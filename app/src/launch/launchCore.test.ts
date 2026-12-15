@@ -10,7 +10,7 @@ import zlib from "node:zlib";
 import {
   DARK, GROUND, LAUNCH_FORMAT, SAMPLES, groundOf, isUp, isUpAgain, launchOnto, liftLaunch, opensOnto, raiseLaunch, releaseLaunch, watchLaunch,
   ART_MAX_BYTES, artFile, artUrl, compileMotion, isPng, placeIn, readLook, rigOf, type Keys, type Rig,
-  FACE_ASSET, FACE_FROM, endSize, faceBuild, flightTo, glassesAt, hasLaunchFace, headPivot, holdFace, isFaceHeld, isFaceSource, launchFaceUnder, releaseFace, watchFace,
+  FACE_ASSET, FACE_FROM, endSize, faceBuild, flightTo, glassesAt, hasLaunchFace, headPivot, holdFace, openedForScreen, isFaceHeld, isFaceSource, launchFaceUnder, releaseFace, watchFace,
 } from "./launchCore.ts";
 import { RIG } from "./launchRig.ts";
 import { LAUNCH_STARTER } from "./launchStarter.ts";
@@ -427,4 +427,18 @@ test("18. the face hold, the face source and the build gate", () => {
   releaseFace();
   assert.equal(isFaceHeld(), false);
   releaseLaunch();
+});
+
+test("opened by the keyboard's mic: the link's last path segment names the screen that turns the microphone on", () => {
+  const mic = ["flow_arm", "keyboard_record"];
+  assert.equal(openedForScreen("tulmi://s/flow_arm", mic), true);
+  assert.equal(openedForScreen("tulmi://screen/flow_arm?from=kb#x", mic), true);
+  assert.equal(openedForScreen("tulmi://s/keyboard_record/", mic), true);
+  assert.equal(openedForScreen("https://x0bot.com/s/flow%5Farm", mic), true);
+  // Anything else keeps the launch: no link, another screen, a link with no path.
+  assert.equal(openedForScreen(null, mic), false);
+  assert.equal(openedForScreen("", mic), false);
+  assert.equal(openedForScreen("tulmi://s/bots.talk", mic), false);
+  assert.equal(openedForScreen("tulmi://flow_arm", mic), false);
+  assert.equal(openedForScreen("flow_arm", mic), false);
 });
