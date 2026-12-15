@@ -41,3 +41,14 @@ test("a stream's events reach its listener while it listens, and nobody else's",
   assert.strictEqual(got.length, 1);
   assert.strictEqual(listening(), 0);
 });
+
+test("the bot that answers is kept once the server has picked it; anything else in its place is not", () => {
+  const state: StreamState = { id: "x", text: "", step: "" };
+  const tap = new StreamTap((p) => Object.assign(state, p));
+  tap.take({ n: 0, bot: "oracle" });
+  assert.equal(state.bot, "oracle");
+  tap.take({ n: 1, bot: "../evil" });
+  assert.equal(state.bot, "oracle");
+  tap.take({ n: 2, text: "Today " });
+  assert.equal(state.text, "Today ");
+});
