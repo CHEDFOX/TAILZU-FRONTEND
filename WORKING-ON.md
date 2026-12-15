@@ -1,5 +1,13 @@
 # Being built right now (read before you start)
 
+## 15 Dec: A SITE'S SIGN-IN SAYS WHO, NOT WHERE (SiteView `name`)
+
+Holds: `sdui/components/siteViewCore.ts` (`name` prop, `shownName`) + test, `SiteView.tsx` (the bar over the page). The bar shows
+"Secure" and the company's name the server sends ("Swiggy"), or "Google"/"Apple" while a sign-in is handed off to them, never an
+address; a server that sends no name gets one made from the host. JavaScript only, no capability: an older server is fine. The
+server (TAILZU-BACKEND) now sends `name`, and draws the sign-in and the order pages edge to edge (`kit.ts` `sitePage`). Remove this
+item when it ships.
+
 ## 9 Dec: THE TYPE BOX REMEMBERS (TextField / MentionField `keep`, capability `DraftKeep`)
 
 Holds: `sdui/drafts/` (`draftKeepCore.ts` + test, `draftKeep.ts`), `sdui/components/TextField.tsx`, `MentionField.tsx`,

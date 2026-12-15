@@ -27,7 +27,7 @@ import { ActivityIndicator, Platform, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import type { CompProps } from "./props";
 import {
-  freshSignIn, holdSource, hostAllowed, mergeStorage, parseSiteMessage, pressed, rowsForOrigin, signInStep, siteHostsOf, siteViewOf,
+  freshSignIn, holdSource, shownName, hostAllowed, mergeStorage, parseSiteMessage, pressed, rowsForOrigin, signInStep, siteHostsOf, siteViewOf,
   storageReadScript, storageWriteScript, wrapScript, type SignInState, type StorageRow,
 } from "./siteViewCore";
 import { siteSessionAvailable } from "./siteCookies";
@@ -242,10 +242,10 @@ export function SiteView({ props, style, fire }: CompProps) {
 
   return (
     <View style={[{ flex: 1, overflow: "hidden" }, style]}>
-      {/* The address the page is really at, always: never a surprise what is being typed into. */}
+      {/* Who the page really is, by name (shownName): the company, or Google or Apple while a sign-in is handed to them. */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8 }} accessibilityRole="header">
         <Text style={{ color: meta, fontSize: 12 }}>{K.txt("siteView.secure", "Secure")}</Text>
-        <Text style={{ color: ink, fontSize: 13, fontWeight: "600" }} numberOfLines={1}>{hostOf(here) || p.site}</Text>
+        <Text style={{ color: ink, fontSize: 13, fontWeight: "600" }} numberOfLines={1}>{shownName(here, p)}</Text>
       </View>
       <View style={{ flex: 1 }}>
         {view}

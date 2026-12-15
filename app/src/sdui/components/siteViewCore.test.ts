@@ -8,7 +8,7 @@ import fs from "node:fs";
 import {
   CLEAR_LOOKS, cookieBelongs, cookieUrl, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, holdSource, hostAllowed, mayPut, mergeStorage,
   parseSiteMessage, pressed, probeHosts, readOf, rowsForOrigin, sessionAtOf, sessionOf, signInStep, siteHostsOf, siteViewOf,
-  storageReadScript, storageRowsOf, storageWriteScript, toLibCookie, wrapScript,
+  storageReadScript, storageRowsOf, storageWriteScript, toLibCookie, wrapScript, shownName,
   type PageShape, type SignInState, type SiteCookie, type StorageRow,
 } from "./siteViewCore.ts";
 
@@ -42,6 +42,18 @@ test("props: https only, and the page, the name shown and every host are one sit
   assert.ok(siteViewOf({ ...PROPS, hosts: ["swiggy.com", "accounts.google.com", "appleid.apple.com"] }));
   assert.ok(siteViewOf({ mode: "read", url: "https://www.flipkart.co.in/x", site: "flipkart.co.in", hosts: ["flipkart.co.in"], scripts: SCRIPTS }));
   assert.ok(!hostAllowed("http://www.swiggy.com/", ["swiggy.com"]), "the page may not go to http either");
+});
+
+test("over the page, a name and never an address: the company, Google or Apple on a hand-off, a name from the host without one", () => {
+  const p = { site: "swiggy.com", name: "Swiggy" };
+  assert.equal(shownName("https://www.swiggy.com/auth", p), "Swiggy");
+  assert.equal(shownName("https://accounts.google.com/o/oauth2/v2/auth?x=1", p), "Google");
+  assert.equal(shownName("https://appleid.apple.com/auth/authorize", p), "Apple");
+  assert.equal(shownName("about:blank", p), "Swiggy");
+  assert.equal(shownName("https://www.swiggy.com/", { site: "swiggy.com" }), "Swiggy");
+  assert.equal(shownName("https://www.myntra.com/", { site: "www.myntra.com" }), "Myntra");
+  assert.equal(siteViewOf({ ...PROPS, name: "  Swiggy " })?.name, "Swiggy");
+  assert.equal(siteViewOf(PROPS)?.name, undefined);
 });
 
 test("where the page may go: the site and its sign-in hand-offs, and nowhere else", () => {

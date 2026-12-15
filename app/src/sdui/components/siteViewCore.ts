@@ -43,8 +43,10 @@ export interface SiteViewProps {
   url: string;
   /** The site's home, for when the start is not a sign-in and has nothing to press. */
   home?: string;
-  /** The host shown to the person, so what they are typing into is never a surprise. */
+  /** The site's own host: what the page is held to, and what its session is kept under. */
   site: string;
+  /** The company's name, shown to the person over the page instead of an address (an older server sends none). */
+  name?: string;
   /** Host names the page itself may go to: the site's, and a social sign-in's. */
   hosts: string[];
   scripts: SiteScripts;
@@ -102,7 +104,25 @@ export function siteViewOf(p: Record<string, unknown> | null | undefined): SiteV
   if (!hosts.some((h) => sameSite(h, pageHost)) || !hostAllowed(url, hosts)) return null;
   const home = typeof p.home === "string" && isHttps(p.home) && hostAllowed(p.home, hosts) && sameSite(hostOfUrl(p.home), pageHost) ? p.home : undefined;
   const at = sessionAtOf((p as { session?: unknown }).session);
-  return { mode, url, site, hosts, scripts: { shape: s.shape, findLogin: s.findLogin, read: s.read }, ...(home ? { home } : {}), ...(at ? { session: { at } } : {}) };
+  const name = typeof p.name === "string" ? p.name.trim().slice(0, 60) : "";
+  return { mode, url, site, ...(name ? { name } : {}), hosts, scripts: { shape: s.shape, findLogin: s.findLogin, read: s.read }, ...(home ? { home } : {}), ...(at ? { session: { at } } : {}) };
+}
+
+/** The companies whose sign-in a site may hand off to, by their sign-in host. */
+const HANDOFF_NAMES: Readonly<Record<string, string>> = Object.freeze({ "accounts.google.com": "Google", "appleid.apple.com": "Apple" });
+
+/**
+ * WHO THE PAGE IS, IN WORDS: the company's name while the page is on the site, "Google" or "Apple" while a sign-in is handed
+ * off to them. Never an address. The page can be nowhere else (hostAllowed), so a name is never a disguise. A server that
+ * sends no name gets the site's own name from its host ("swiggy.com" → "Swiggy").
+ */
+export function shownName(here: string, p: Pick<SiteViewProps, "site" | "name">): string {
+  const h = hostOfUrl(here);
+  const handoff = Object.keys(HANDOFF_NAMES).find((a) => h === a || h.endsWith(`.${a}`));
+  if (handoff) return HANDOFF_NAMES[handoff]!;
+  if (p.name) return p.name;
+  const first = p.site.replace(/^www\./, "").split(".")[0] ?? p.site;
+  return first ? first[0]!.toUpperCase() + first.slice(1) : p.site;
 }
 
 /**
