@@ -1775,6 +1775,11 @@
     "desktop.storeUpdate.periodicHours": 6,
     "desktop.storeUpdate.productUrl": "ms-windows-store://pdp/?ProductId=9N3GX0XHQ7MX",
     "desktop.storeUpdate.retryMinutes": 45,
+    "desktop.surfaces": [],
+    "desktop.surfaces.enabled": true,
+    "desktop.surfaces.level": "floating",
+    "desktop.surfaces.retryMs": 30000,
+    "desktop.surfaces.shape": true,
     "desktop.surroundings.chars": 2000,
     "desktop.surroundings.read": true,
     "desktop.surroundings.timeoutMs": 1400,
@@ -2623,7 +2628,7 @@
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:850"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:895"
     },
     "desktop.pill.askListenGlow": {
       "kind": "num",
@@ -2631,11 +2636,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1669"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1714"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1659"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1704"
     },
     "desktop.router.bots": {
       "kind": "list",
