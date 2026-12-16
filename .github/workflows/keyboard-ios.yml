@@ -23,6 +23,8 @@ on:
       - "app/targets/widgets/**"
       - "app/modules/tulmi-bridge/ios/**"
       - "app/targets/share/**"
+      - "app/targets/watch/**"
+      - "app/targets/watch-complication/**"
       - "app/modules/tulmi-share/ios/**"
       - "app/modules/tulmi-perms/ios/**"
       - "app/modules/tulmi-paste/ios/**"
@@ -306,3 +308,43 @@ jobs:
             -typecheck \
             app/modules/tulmi-paste/ios/*.swift
           echo "✅ Paste module type-checks cleanly."
+
+  # X0 on the Apple Watch (written in TAILZU-I-WATCH, copied here by tools/watch-sync.mjs): the watch app and its
+  # complication, each as its own module, against the watchOS Simulator SDK and the watchOS 10 they are built for.
+  watch:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode 16
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n1)
+          sudo xcode-select -s "$XC/Contents/Developer"
+          swiftc -version
+
+      - name: Type-check the watch app (swiftc, watchOS Simulator SDK)
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk watchsimulator --show-sdk-path)
+          swiftc \
+            -sdk "$SDK" \
+            -target arm64-apple-watchos10.0-simulator \
+            -module-name X0Watch \
+            -parse-as-library \
+            -typecheck \
+            app/targets/watch/*.swift
+          echo "✅ The watch app type-checks cleanly."
+
+      - name: Type-check the complication
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk watchsimulator --show-sdk-path)
+          swiftc \
+            -sdk "$SDK" \
+            -target arm64-apple-watchos10.0-simulator \
+            -module-name X0Complication \
+            -application-extension \
+            -parse-as-library \
+            -typecheck \
+            app/targets/watch-complication/*.swift
+          echo "✅ The complication type-checks cleanly."
