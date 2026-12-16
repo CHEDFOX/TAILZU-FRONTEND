@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { EdgeInsets } from "react-native-safe-area-context";
 import { TabThreadIcon, ThreadRail } from "./ThreadIcons";
 import type { NavApi } from "../actions";
+import { tabTapped } from "../bots/tabTap";
 import type { BootstrapResponse, ThemeTokens } from "../types";
 import { num, color } from "../knobs";
 import type { SetState } from "./types";
@@ -84,7 +85,11 @@ export function TabBar({ boot, theme, insets, dock, tabs, tabsWidth, setTabsWidt
               // plucks the thread again — the tap should always feel
               // answered, not only when it changes screens.
               setTabPluck((n) => n + 1);
+              // The tab you are on, at its root, tapped again: its pull plays by itself and refreshes it (tabTap.ts);
+              // a screen with no pull is refreshed quietly all the same.
+              const again = active && nav.onTabRoot?.(t.id) === true;
               nav.switchTab(t.id);
+              if (again && !tabTapped()) void nav.refreshQuietly?.().catch(() => null);
             }}
           >
             <TabThreadIcon

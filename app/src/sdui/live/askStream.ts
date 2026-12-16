@@ -13,6 +13,8 @@ export interface StreamState {
   id: string;
   text: string;
   step: string;
+  /** Who is answering (a bot's slug), once the server has picked. */
+  bot?: string;
 }
 
 /** A piece as the server sends it (the live event's `data`). */
@@ -20,6 +22,7 @@ export interface StreamPiece {
   n?: unknown;
   text?: unknown;
   step?: unknown;
+  bot?: unknown;
   reset?: unknown;
   end?: unknown;
 }
@@ -56,6 +59,8 @@ export class StreamTap {
     if (p.reset === true) { this.text = ""; this.write({ text: "" }); }
     if (typeof p.text === "string" && p.text) { this.text += p.text; this.write({ text: this.text }); }
     if (typeof p.step === "string" && p.step) this.write({ step: p.step.slice(0, 80) });
+    // Who is answering, once the server has picked: the chat's waiting bot becomes that bot.
+    if (typeof p.bot === "string" && /^[a-z0-9][a-z0-9-]{0,39}$/.test(p.bot)) this.write({ bot: p.bot });
     if (p.end === true) this.done = true;
   }
 }

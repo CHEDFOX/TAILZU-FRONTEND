@@ -377,6 +377,8 @@ export interface ScreenResponse {
  * pullBotCore.ts). How many are new is counted here: the ids in `items` after the refresh that were not there before.
  */
 export const PULL_BOT_CAPABILITY = "PullBot";
+/** This bundle runs the action `tabAgain` (bots/tabTap.ts). */
+export const TAB_AGAIN_CAPABILITY = "TabAgain";
 
 /**
  * THE BOTS' SOUNDS (backend shared/types/sdui.ts 3h; sounds.ts, soundsCore.ts). This bundle declares BOT_SOUNDS_CAPABILITY:
@@ -956,6 +958,8 @@ export type ActionSpec =
       optimistic?: { path: string; value: unknown };
     }
   | { kind: "refresh" }
+  /** The tab you are on, tapped again (TAB_AGAIN_CAPABILITY): its pull plays by itself and it refreshes. */
+  | { kind: "tabAgain" }
   // local state
   | { kind: "setState"; path: string; value: any }
   | { kind: "toggleState"; path: string }
