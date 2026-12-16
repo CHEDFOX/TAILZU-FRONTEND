@@ -165,10 +165,14 @@ private struct NeedCard: View {
   var body: some View {
     let b = glance.bot(item.bot)
     Card {
+      // The widget's NEEDS YOU · CODE BOT, in two lines on the narrow wrist, so a long bot name is never cut.
       HStack(spacing: 8) {
         BotFace(face: item.face ?? b?.face, faceUrl: b?.faceUrl, name: item.botName ?? b?.name ?? "X0",
                 color: BotInk.tint(item.bot ?? "", hex: b?.color), size: 30)
-        NeedsLabel(needsYou: glance.word("needsYou", "Needs you"), botName: item.botName ?? b?.name ?? "")
+        VStack(alignment: .leading, spacing: 1) {
+          NeedsLabel(needsYou: glance.word("needsYou", "Needs you"), botName: "")
+          Text(item.botName ?? b?.name ?? "").font(.system(size: 13, weight: .semibold)).foregroundStyle(X0.meta).lineLimit(1)
+        }
       }
       // A private question (a connected app's yes, by default) keeps its words, and its answer, for the iPhone.
       if item.isPrivate == true {

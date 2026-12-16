@@ -74,13 +74,13 @@ private struct ComplicationView: View {
       ZStack {
         AccessoryWidgetBackground()
         if count > 0 {
-          VStack(spacing: 0) {
-            // X0's marks: needs you is a filled dot, working is a dot with its halo.
+          // X0's marks beside the count: needs you is a filled dot, working is a dot with its halo.
+          HStack(spacing: 3) {
             ZStack {
               if !needs { Circle().opacity(0.3).frame(width: 9, height: 9) }
               Circle().frame(width: 5, height: 5)
             }
-            .frame(height: 9)
+            .frame(width: 9, height: 9)
             Text("\(count)").font(.system(size: 20, weight: .bold)).tracking(-0.4).widgetAccentable()
           }
         } else {
