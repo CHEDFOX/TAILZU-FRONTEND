@@ -81,94 +81,116 @@ struct NowView: View {
 
   @ViewBuilder private var content: some View {
     if let problem = model.problem {
-      Text(problem).font(.footnote).foregroundStyle(.orange)
+      Text(problem).font(.system(size: 13, weight: .medium)).foregroundStyle(X0.meta)
     }
     if let g = model.glance {
-      if let hello = g.greeting?.hello {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(hello).font(.headline)
-          if let line = g.summary ?? g.greeting?.line {
-            Text(line).font(.footnote).foregroundStyle(.secondary)
-          }
+      // The greeting and the day's line, as the widget's quiet state sets them.
+      VStack(alignment: .leading, spacing: 2) {
+        if let hello = g.greeting?.hello {
+          Text(hello).font(.system(size: 13)).foregroundStyle(X0.meta).lineLimit(1)
+        }
+        if let line = g.summary ?? g.greeting?.line {
+          Text(line).font(.system(size: 16, weight: .bold)).tracking(-0.35).foregroundStyle(X0.ink)
         }
       }
       ForEach(g.needs?.items ?? []) { item in
-        NeedCard(item: item)
+        NeedCard(item: item, glance: g)
       }
       if let job = g.job, let task = job.task {
+        let b = g.bot(job.bot)
+        let tint = BotInk.tint(job.bot ?? "", hex: b?.color)
         Card {
-          Text(task).font(.footnote.bold())
+          HStack(spacing: 8) {
+            BotFace(face: b?.face ?? job.bot, faceUrl: b?.faceUrl, name: b?.name ?? task, color: tint, size: 26)
+            Text(task).font(.system(size: 15, weight: .semibold)).tracking(-0.25).foregroundStyle(X0.ink).lineLimit(2)
+          }
           if let s = job.stage, let n = job.of {
-            Text("Step \(s) of \(n)" + (job.stageName.map { " · \($0)" } ?? ""))
-              .font(.caption2).foregroundStyle(.secondary)
+            StageBar(stage: s, of: n, color: tint)
+            Text(g.word("step", "Step {stage} of {of}").replacingOccurrences(of: "{stage}", with: String(s)).replacingOccurrences(of: "{of}", with: String(n))
+                 + (job.stageName.map { " · \($0)" } ?? ""))
+              .font(.system(size: 12, weight: .medium)).foregroundStyle(X0.meta)
           }
         }
       }
       if let done = g.lastDone, let result = done.result {
-        Label(result, systemImage: done.failed == true ? "exclamationmark.triangle" : "checkmark.circle")
-          .font(.footnote)
-      }
-      ForEach(g.bots ?? []) { bot in
         HStack(alignment: .top, spacing: 8) {
-          Circle().fill(Color(hex: bot.color) ?? .orange).frame(width: 8, height: 8).padding(.top, 5)
-          VStack(alignment: .leading, spacing: 1) {
-            Text(bot.name).font(.footnote.bold())
-            if let line = bot.line { Text(line).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
+          if done.failed == true {
+            Image(systemName: "exclamationmark").font(.system(size: 10, weight: .bold)).foregroundStyle(X0.ground)
+              .frame(width: 20, height: 20).background { Circle().fill(X0.meta) }
+          } else {
+            CheckCircle()
           }
+          Text(result).font(.system(size: 14, weight: .semibold)).foregroundStyle(X0.ink)
         }
       }
+      ForEach(g.bots ?? []) { bot in
+        BotRow(bot: bot)
+      }
     } else if model.loading {
-      ProgressView().frame(maxWidth: .infinity)
+      ProgressView().tint(X0.ink).frame(maxWidth: .infinity)
     }
   }
 }
 
+/// A bot as the widget lists its crew: the face, the name, and what it is at (in its colour, with the working dot, while it works).
+private struct BotRow: View {
+  let bot: Glance.GlanceBot
+  var body: some View {
+    let tint = BotInk.tint(bot.slug, hex: bot.color)
+    let working = bot.working == true || bot.state == "working"
+    HStack(alignment: .center, spacing: 8) {
+      BotFace(face: bot.face, faceUrl: bot.faceUrl, name: bot.name, color: tint, size: 26)
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 5) {
+          Text(bot.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(X0.ink).lineLimit(1)
+          if bot.state == "needs" { Circle().fill(X0.ink).frame(width: 6, height: 6) }
+        }
+        if let line = bot.line, !line.isEmpty {
+          HStack(spacing: 4) {
+            if working { WorkingDot(color: tint, size: 5) }
+            Text(line).font(.system(size: 12, weight: .medium)).foregroundStyle(working ? tint : X0.meta).lineLimit(2)
+          }
+        }
+      }
+    }
+  }
+}
+
+/// A question, as the widget's medium Needs you: the face, NEEDS YOU · CODE BOT, the question, its answers as pills.
 private struct NeedCard: View {
   @EnvironmentObject private var model: NowModel
   let item: Glance.NeedItem
+  let glance: Glance
 
   var body: some View {
+    let b = glance.bot(item.bot)
     Card {
-      if let bot = item.botName {
-        Text(bot).font(.caption2.bold()).foregroundStyle(.orange)
+      HStack(spacing: 8) {
+        BotFace(face: item.face ?? b?.face, faceUrl: b?.faceUrl, name: item.botName ?? b?.name ?? "X0",
+                color: BotInk.tint(item.bot ?? "", hex: b?.color), size: 30)
+        NeedsLabel(needsYou: glance.word("needsYou", "Needs you"), botName: item.botName ?? b?.name ?? "")
       }
       // A private question (a connected app's yes, by default) keeps its words, and its answer, for the iPhone.
       if item.isPrivate == true {
-        Text("Needs you. Answer on your iPhone.").font(.footnote)
+        Text(glance.word("finish", "Open X0 to finish")).font(.system(size: 14, weight: .semibold)).foregroundStyle(X0.ink)
       } else {
-        Text(item.question ?? "Needs you").font(.footnote)
+        Text(item.question ?? "").font(.system(size: 15, weight: .semibold)).tracking(-0.25).foregroundStyle(X0.ink)
         if let label = model.answered[item.id] {
-          Label(label, systemImage: "checkmark").font(.caption2).foregroundStyle(.secondary)
+          HStack(spacing: 6) {
+            CheckCircle(size: 16)
+            Text(label).font(.system(size: 13, weight: .semibold)).foregroundStyle(X0.meta)
+          }
         } else if item.answerable == true, let choices = item.choices, !choices.isEmpty {
-          ForEach(choices) { c in
+          let primary = choices.firstIndex { $0.primary == true } ?? 0
+          ForEach(Array(choices.enumerated()), id: \.element.id) { i, c in
             Button(c.label) { Task { await model.answer(item, c) } }
-              .tint(c.primary == true ? Color.orange : nil)
+              .buttonStyle(X0PillStyle(primary: i == primary))
               .disabled(model.sending != nil)
           }
         } else {
-          Text("Answer on your iPhone.").font(.caption2).foregroundStyle(.secondary)
+          Text(glance.word("finish", "Open X0 to finish")).font(.system(size: 12, weight: .medium)).foregroundStyle(X0.meta)
         }
       }
     }
-  }
-}
-
-struct Card<Content: View>: View {
-  @ViewBuilder var content: Content
-  var body: some View {
-    VStack(alignment: .leading, spacing: 4) { content }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(8)
-      .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.08)))
-  }
-}
-
-extension Color {
-  /// "#3F7D3A" or "3F7D3A"; nil for anything else.
-  init?(hex: String?) {
-    guard var s = hex?.trimmingCharacters(in: .whitespaces) else { return nil }
-    if s.hasPrefix("#") { s.removeFirst() }
-    guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
-    self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
   }
 }

@@ -32,6 +32,8 @@ struct X0WatchApp: App {
         }
       }
       .environmentObject(now)
+      // X0 is ink on black: no system accent anywhere (titles, spinners, controls).
+      .tint(X0.ink)
       .onAppear { NowModel.scheduleRefresh() }
     }
     // The complication stays near the truth while the app is closed: about every 30 minutes, as watchOS allows.
@@ -44,11 +46,13 @@ struct X0WatchApp: App {
 struct NotLinkedView: View {
   var body: some View {
     VStack(spacing: 8) {
-      Text("X0").font(.title2.bold())
+      Image("BlipHead").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(height: 54)
+        .accessibilityHidden(true)
+      Text("X0").font(.system(size: 22, weight: .bold)).tracking(-0.4).foregroundStyle(X0.ink)
       Text("Open X0 on your iPhone, signed in, to set up your watch.")
-        .font(.footnote)
+        .font(.system(size: 14))
         .multilineTextAlignment(.center)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(X0.meta)
     }
     .padding()
   }

@@ -55,7 +55,7 @@ private struct ComplicationView: View {
   let entry: Entry
 
   private var count: Int { entry.face.map { $0.needs > 0 ? $0.needs : $0.working } ?? 0 }
-  private var symbol: String { (entry.face?.needs ?? 0) > 0 ? "questionmark.bubble.fill" : "gearshape.2.fill" }
+  private var needs: Bool { (entry.face?.needs ?? 0) > 0 }
 
   var body: some View {
     switch family {
@@ -63,23 +63,28 @@ private struct ComplicationView: View {
       Text(entry.face?.title ?? "X0")
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
-        Text(entry.face?.title ?? "X0").font(.headline).widgetAccentable().lineLimit(1)
-        Text(entry.face?.line ?? "Ready").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        Text(entry.face?.title ?? "X0").font(.system(size: 15, weight: .bold)).tracking(-0.3).widgetAccentable().lineLimit(1)
+        Text(entry.face?.line ?? "Ready").font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(2)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     case .accessoryCorner:
-      Text("X0").font(.title3.bold())
+      Text("X0").font(.system(size: 18, weight: .bold)).tracking(-0.4)
         .widgetLabel { Text(count > 0 ? "\(count)" : "Ready") }
     default:
       ZStack {
         AccessoryWidgetBackground()
         if count > 0 {
           VStack(spacing: 0) {
-            Image(systemName: symbol).font(.caption2)
-            Text("\(count)").font(.title3.bold()).widgetAccentable()
+            // X0's marks: needs you is a filled dot, working is a dot with its halo.
+            ZStack {
+              if !needs { Circle().opacity(0.3).frame(width: 9, height: 9) }
+              Circle().frame(width: 5, height: 5)
+            }
+            .frame(height: 9)
+            Text("\(count)").font(.system(size: 20, weight: .bold)).tracking(-0.4).widgetAccentable()
           }
         } else {
-          Text("X0").font(.title3.bold())
+          Text("X0").font(.system(size: 18, weight: .bold)).tracking(-0.4)
         }
       }
     }

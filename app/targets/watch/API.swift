@@ -43,13 +43,13 @@ enum API {
   }
 
   /// Every bot that keeps health days, with its Moves (nil when it has none yet).
-  static func moves() async throws -> [(name: String, moves: Moves?)] {
+  static func moves() async throws -> [MovesRow] {
     let list = try JSONDecoder().decode(BotList.self, from: try await Session.shared.call("GET", "/v1/bots"))
-    var out: [(name: String, moves: Moves?)] = []
+    var out: [MovesRow] = []
     for bot in list.bots where bot.skills?.health == true {
       let slug = bot.slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? bot.slug
       let data = try await Session.shared.call("GET", "/v1/bots/\(slug)/health/moves")
-      out.append((bot.name, try JSONDecoder().decode(MovesOut.self, from: data).moves))
+      out.append(MovesRow(slug: bot.slug, name: bot.name, colour: bot.colour, moves: try JSONDecoder().decode(MovesOut.self, from: data).moves))
     }
     return out
   }
@@ -68,9 +68,21 @@ struct Glance: Decodable {
   var counts: Counts?
   var lock: Lock?
   var refreshAfterSec: Double?
+  /// The server's words for the widget (en or Hinglish): needsYou, ask, ready, step, …
+  var words: [String: String]?
 
   enum CodingKeys: String, CodingKey {
-    case lead = "case", greeting, summary, bots, needs, job, lastDone, counts, lock, refreshAfterSec
+    case lead = "case", greeting, summary, bots, needs, job, lastDone, counts, lock, refreshAfterSec, words
+  }
+
+  func word(_ key: String, _ fallback: String) -> String {
+    if let w = words?[key], !w.isEmpty { return w }
+    return fallback
+  }
+
+  func bot(_ slug: String?) -> GlanceBot? {
+    guard let slug else { return nil }
+    return bots?.first { $0.slug == slug }
   }
 
   struct Greeting: Decodable { var hello: String?; var line: String? }
@@ -78,7 +90,12 @@ struct Glance: Decodable {
     var slug: String
     var name: String
     var color: String?
+    /// A head the app ships (code, keybot, plan, travel, tailzu), or nil.
+    var face: String?
+    var faceUrl: String?
+    /// needs | working | done | failed | idle
     var state: String?
+    var working: Bool?
     var line: String?
     var id: String { slug }
   }
@@ -86,21 +103,31 @@ struct Glance: Decodable {
   struct NeedItem: Decodable, Identifiable {
     var id: String
     var kind: String?
+    var bot: String?
     var botName: String?
+    var face: String?
     var question: String?
     var choices: [Choice]?
     var answerable: Bool?
     var isPrivate: Bool?
 
     enum CodingKeys: String, CodingKey {
-      case id, kind, botName, question, choices, answerable, isPrivate = "private"
+      case id, kind, bot, botName, face, question, choices, answerable, isPrivate = "private"
     }
   }
   struct Choice: Decodable, Identifiable { var id: String; var label: String; var primary: Bool? }
-  struct Job: Decodable { var task: String?; var stage: Int?; var of: Int?; var stageName: String? }
-  struct LastDone: Decodable { var botName: String?; var result: String?; var failed: Bool? }
+  struct Job: Decodable { var bot: String?; var task: String?; var stage: Int?; var of: Int?; var stageName: String? }
+  struct LastDone: Decodable { var bot: String?; var botName: String?; var face: String?; var result: String?; var failed: Bool? }
   struct Counts: Decodable { var working: Int?; var needs: Int? }
   struct Lock: Decodable { var inline: String?; var title: String?; var line: String? }
+}
+
+struct MovesRow: Identifiable {
+  var slug: String
+  var name: String
+  var colour: String?
+  var moves: Moves?
+  var id: String { slug }
 }
 
 struct Moves: Decodable {
@@ -124,7 +151,8 @@ private struct AskOut: Decodable {
 private struct RefineOut: Decodable { var refinedText: String }
 
 private struct BotList: Decodable {
-  struct Bot: Decodable { var slug: String; var name: String; var skills: Skills? }
+  /// `colour` is the bot's palette name (moss, clay, ochre, sea, pine, plum, sand, stone).
+  struct Bot: Decodable { var slug: String; var name: String; var colour: String?; var skills: Skills? }
   struct Skills: Decodable { var health: Bool? }
   var bots: [Bot]
 }
