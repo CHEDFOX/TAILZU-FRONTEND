@@ -4,10 +4,9 @@ import Foundation
 ///
 ///   GET  /v1/shell/glance?v=2&tz=      what needs you, what the bots are doing (docs/widget-glance-v2.md §2)
 ///   POST /v1/widgets/act               an answer to one of those questions, with the session (§2 "Answers")
-///   POST /v1/ask { message, … }        Ask: the front door, any bot (docs/front-door.md)
-///   POST /v1/refine { text }           Write: the words, in the person's own voice
-///   GET  /v1/bots                      which bots keep health days (skills.health)
-///   GET  /v1/bots/:slug/health/moves   that bot's Moves: counts only, nothing finer than a day (docs/perms.md §4.5)
+///   POST /v1/transcribe-clean          Talk: the recording, written out by X0's own transcription (Hindi and Hinglish first)
+///   POST /v1/ask { message, … }        Talk: what was said, to the front door, which answers or hands it to the bot
+///                                      whose work it is (docs/front-door.md)
 enum API {
   static func glance() async throws -> Glance {
     let tz = TimeZone.current.secondsFromGMT() / 60
@@ -26,6 +25,18 @@ enum API {
     ])
   }
 
+  /// What was said, as X0 writes it out.
+  static func transcribe(_ file: URL) async throws -> String {
+    let audio = try Data(contentsOf: file)
+    let boundary = "x0-\(UUID().uuidString)"
+    var body = Data()
+    body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"talk.m4a\"\r\nContent-Type: audio/mp4\r\n\r\n".data(using: .utf8)!)
+    body.append(audio)
+    body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
+    let data = try await Session.shared.call("POST", "/v1/transcribe-clean", raw: body, contentType: "multipart/form-data; boundary=\(boundary)")
+    return try JSONDecoder().decode(TranscribeOut.self, from: data).cleanedText.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
   static func ask(_ message: String) async throws -> String {
     let data = try await Session.shared.call("POST", "/v1/ask", body: [
       "message": message, "device": "phone", "mode": "voice", "visuals": "off",
@@ -35,23 +46,6 @@ enum API {
     if !text.isEmpty { return text }
     if out.result?.job != nil { return "Started. Follow it on Now." }
     return out.result?.notes?.first ?? "Open X0 on your iPhone to see this one."
-  }
-
-  static func write(_ text: String) async throws -> String {
-    let data = try await Session.shared.call("POST", "/v1/refine", body: ["text": text])
-    return try JSONDecoder().decode(RefineOut.self, from: data).refinedText
-  }
-
-  /// Every bot that keeps health days, with its Moves (nil when it has none yet).
-  static func moves() async throws -> [MovesRow] {
-    let list = try JSONDecoder().decode(BotList.self, from: try await Session.shared.call("GET", "/v1/bots"))
-    var out: [MovesRow] = []
-    for bot in list.bots where bot.skills?.health == true {
-      let slug = bot.slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? bot.slug
-      let data = try await Session.shared.call("GET", "/v1/bots/\(slug)/health/moves")
-      out.append(MovesRow(slug: bot.slug, name: bot.name, colour: bot.colour, moves: try JSONDecoder().decode(MovesOut.self, from: data).moves))
-    }
-    return out
   }
 }
 
@@ -122,39 +116,11 @@ struct Glance: Decodable {
   struct Lock: Decodable { var inline: String?; var title: String?; var line: String? }
 }
 
-struct MovesRow: Identifiable {
-  var slug: String
-  var name: String
-  var colour: String?
-  var moves: Moves?
-  var id: String { slug }
-}
-
-struct Moves: Decodable {
-  var workouts: Int
-  var lastDay: String?
-  var lastMinutes: Int
-  var steps: Int
-  var stepDays: Int
-  var asOf: Double
-  /// Minutes. The average need not be whole.
-  var sleepLast: Double?
-  var sleepAvg: Double?
-}
-
 private struct AskOut: Decodable {
   struct Result: Decodable { var text: String?; var notes: [String]?; var job: Job? }
   struct Job: Decodable { var id: String? }
   var result: Result?
 }
 
-private struct RefineOut: Decodable { var refinedText: String }
+private struct TranscribeOut: Decodable { var cleanedText: String }
 
-private struct BotList: Decodable {
-  /// `colour` is the bot's palette name (moss, clay, ochre, sea, pine, plum, sand, stone).
-  struct Bot: Decodable { var slug: String; var name: String; var colour: String?; var skills: Skills? }
-  struct Skills: Decodable { var health: Bool? }
-  var bots: [Bot]
-}
-
-private struct MovesOut: Decodable { var moves: Moves? }

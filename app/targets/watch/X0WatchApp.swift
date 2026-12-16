@@ -1,11 +1,13 @@
 import SwiftUI
 import WatchKit
 
-/// X0 on the wrist: three pages, scrolled with the crown.
+/// X0 on the wrist, kept as simple as a watch should be: two pages, scrolled with the crown.
 ///
-///   Now    what needs you (answered with a tap), what the bots are doing, what finished
-///   Ask    say it: X0 answers, or writes it in your own voice to send
-///   Moves  what your fitness bots counted (from Apple Health, which the iPhone app sends)
+///   Talk   say what you need done: X0 answers, or hands it to the bot whose work it is
+///   Now    updates: what needs you (answered with a tap), what the bots are doing, what finished
+///
+/// And X0's notifications, which need nothing here: the iPhone app's own reach the watch with their buttons (Reply,
+/// Done, Yes / No), and those buttons are answered by the iPhone app in the background.
 ///
 /// Signed in by the iPhone app (PhoneLink.swift); until it has been, the watch says to open X0 on the iPhone.
 @main
@@ -22,9 +24,8 @@ struct X0WatchApp: App {
       Group {
         if link.linked {
           TabView {
+            TalkView()
             NowView()
-            AskView()
-            MovesView()
           }
           .tabViewStyle(.verticalPage)
         } else {

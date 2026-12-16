@@ -70,6 +70,12 @@ actor Session {
 
   /// A JSON call to the server, as the person. Renews the session once when the server says it is no longer good.
   func call(_ method: String, _ path: String, query: [URLQueryItem] = [], body: [String: Any]? = nil) async throws -> Data {
+    let raw = try body.map { try JSONSerialization.data(withJSONObject: $0) }
+    return try await call(method, path, query: query, raw: raw, contentType: raw == nil ? nil : "application/json")
+  }
+
+  /// The same, with a body already made (a recording, as multipart).
+  func call(_ method: String, _ path: String, query: [URLQueryItem] = [], raw: Data?, contentType: String?) async throws -> Data {
     guard let link else { throw WatchError.notLinked }
     var access = try await token(force: false)
     for attempt in 0..<2 {
@@ -80,9 +86,9 @@ actor Session {
       req.timeoutInterval = 60
       req.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
       if let lang = link.lang, !lang.isEmpty { req.setValue(lang, forHTTPHeaderField: "x-app-language") }
-      if let body {
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+      if let raw {
+        if let contentType { req.setValue(contentType, forHTTPHeaderField: "Content-Type") }
+        req.httpBody = raw
       }
       let (data, status) = try await send(req)
       if status == 401 && attempt == 0 {
