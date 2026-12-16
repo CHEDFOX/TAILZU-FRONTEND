@@ -183,6 +183,11 @@ export const CORE_COMPONENTS = [
    */
   "TabAgain",
   /**
+   * NOT A COMPONENT — "Hey Xo" (types.ts WAKE_LISTEN_CAPABILITY): a screen's `wake` listens for the wake phrase while it is on show
+   * (media/wake.ts: by loudness on the phone, a burst of speech sent to be checked), and the action `wakeSet` turns it on or off.
+   */
+  "WakeListen",
+  /**
    * NOT A COMPONENT — the bots' sounds (types.ts BOT_SOUNDS_CAPABILITY; sounds.ts): the pack the bootstrap's "bots.sounds"
    * names, played by pull-a-bot and the bots' moments; the phone's `soundsOn` in a screen that names it, and the action devicePref
    * "sounds" for the switch. The server shows the Sounds switch only to a bundle that says this.
@@ -316,6 +321,8 @@ export const CORE_ACTIONS = [
   "callEndpoint", "refresh",
   // the tab you are on, tapped again: its pull plays and it refreshes (bots/tabTap.ts)
   "tabAgain",
+  // "Hey Xo" on this phone, on or off (media/wake.ts)
+  "wakeSet",
   // state
   "setState", "toggleState", "incrementState", "clearState",
   "toggleInArray", "appendState",

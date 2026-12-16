@@ -356,6 +356,8 @@ export interface ScreenResponse {
   look?: "desk" | "bots";
   /** Pull to refresh with a bot in it, on this screen's scroll (PULL_BOT_CAPABILITY; PullBot.tsx). */
   pullBot?: PullBotSpec;
+  /** "Hey Xo": listen for the wake phrase while this screen is on show (WAKE_LISTEN_CAPABILITY; media/wake.ts). */
+  wake?: WakeSpec;
   /** The window's one key (DESK_TALK_TO_CAPABILITY, the window only): a phone never declares it and is never sent it. */
   talkTo?: TalkTo;
   /**
@@ -379,6 +381,10 @@ export interface ScreenResponse {
 export const PULL_BOT_CAPABILITY = "PullBot";
 /** This bundle runs the action `tabAgain` (bots/tabTap.ts). */
 export const TAB_AGAIN_CAPABILITY = "TabAgain";
+/** This bundle listens for the wake phrase (ScreenResponse.wake; media/wake.ts). */
+export const WAKE_LISTEN_CAPABILITY = "WakeListen";
+/** "Hey Xo": while the screen is on show, listen for the wake phrase (backend shared/types/sdui.ts WakeSpec). */
+export interface WakeSpec { path: string; onWake: ActionRef; statePath?: string }
 
 /**
  * THE BOTS' SOUNDS (backend shared/types/sdui.ts 3h; sounds.ts, soundsCore.ts). This bundle declares BOT_SOUNDS_CAPABILITY:
@@ -960,6 +966,8 @@ export type ActionSpec =
   | { kind: "refresh" }
   /** The tab you are on, tapped again (TAB_AGAIN_CAPABILITY): its pull plays by itself and it refreshes. */
   | { kind: "tabAgain" }
+  /** "Hey Xo" on this phone, on or off (WAKE_LISTEN_CAPABILITY): remembered here. */
+  | { kind: "wakeSet"; on: boolean }
   // local state
   | { kind: "setState"; path: string; value: any }
   | { kind: "toggleState"; path: string }

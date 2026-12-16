@@ -261,6 +261,9 @@ async function soundFile(path: string): Promise<string> {
 }
 
 /** Stop whatever plays, or is about to (the state that showed it is cleared). */
+/** Whether this module holds the microphone or the speaker now (a recording, a sound playing or on its way): the wake listener waits. */
+export function mediaBusy(): boolean { return !!heard || !!pending || !!playing; }
+
 export function stopAudio(): void {
   const w = pending;
   pending = null;
