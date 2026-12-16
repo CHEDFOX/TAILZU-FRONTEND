@@ -44,27 +44,32 @@ struct TalkView: View {
 }
 
 /// The one control: ink circle with the mic; while listening, a stop square in a ring that breathes with the seconds.
+/// Once there is an answer it steps down, so the answer is what the wrist shows.
 private struct TalkButton: View {
   @ObservedObject var talk: TalkModel
 
   var body: some View {
+    let small = talk.state == .idle && talk.answer != nil
+    let outer: CGFloat = small ? 60 : 96
+    let inner: CGFloat = small ? 50 : 80
     Button {
       talk.tap()
     } label: {
       ZStack {
         if talk.state == .listening {
-          Circle().strokeBorder(X0.ink.opacity(0.35), lineWidth: 3).frame(width: 96, height: 96)
-          Circle().fill(X0.ink).frame(width: 80, height: 80)
+          Circle().strokeBorder(X0.ink.opacity(0.35), lineWidth: 3).frame(width: outer, height: outer)
+          Circle().fill(X0.ink).frame(width: inner, height: inner)
           RoundedRectangle(cornerRadius: 5).fill(X0.ground).frame(width: 26, height: 26)
         } else if talk.state == .sending {
-          Circle().fill(X0.surface).frame(width: 80, height: 80)
+          Circle().fill(X0.surface).frame(width: inner, height: inner)
           ProgressView().tint(X0.ink)
         } else {
-          Circle().fill(X0.ink).frame(width: 80, height: 80)
-          Image(systemName: "mic.fill").font(.system(size: 30, weight: .semibold)).foregroundStyle(X0.ground)
+          Circle().fill(X0.ink).frame(width: inner, height: inner)
+          Image(systemName: "mic.fill").font(.system(size: small ? 20 : 30, weight: .semibold)).foregroundStyle(X0.ground)
         }
       }
-      .frame(width: 96, height: 96)
+      .frame(width: outer, height: outer)
+      .animation(.easeOut(duration: 0.2), value: small)
     }
     .buttonStyle(.plain)
     .disabled(talk.state == .sending)
