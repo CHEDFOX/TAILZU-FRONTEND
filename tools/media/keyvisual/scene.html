@@ -1,0 +1,121 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Geist; src: url("../trailer/fonts/Geist[wght].ttf"); font-weight: 100 900; }
+@font-face { font-family: Caveat; src: url("../trailer/fonts/Caveat-Bold.woff2"); font-weight: 700; }
+html, body { margin: 0; }
+#stage { position: relative; overflow: hidden; background: radial-gradient(120% 80% at 50% 62%, #DA7A4E 0%, #C9683F 45%, #A9502C 100%); }
+canvas { position: absolute; inset: 0; }
+.head { position: absolute; color: #FFF4E6; font-family: Geist; font-weight: 800; letter-spacing: -0.035em; line-height: 0.95; }
+.head em { font-family: Caveat; font-style: normal; font-weight: 700; letter-spacing: 0; color: #141414; font-size: 1.22em; position: relative; }
+.foot { position: absolute; display: flex; align-items: center; color: #FFF4E6; font-family: Geist; }
+.foot img { display: block; }
+.foot b { font-weight: 700; letter-spacing: -0.02em; display: block; }
+.foot span { opacity: .86; display: block; }
+</style>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="head" id="head">Your team<br>of <em>bots</em></div>
+  <div class="foot" id="foot"><img id="icon" src="../../../app/assets/icon.png"><div><b>X0 Bot</b><span>Players that make life easy</span></div></div>
+</div>
+<script type="module">
+import * as THREE from "./node_modules/three/build/three.module.js";
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1080, H = +q.get("h") || 1920, text = q.get("text") !== "0";
+const u = Math.min(W, H) / 1080, portrait = H > W, tall = H / W >= 1.5;
+const stage = document.getElementById("stage"); stage.style.width = W + "px"; stage.style.height = H + "px";
+
+// ---- the words
+const head = document.getElementById("head"), foot = document.getElementById("foot"), icon = document.getElementById("icon");
+if (!text) { head.style.display = foot.style.display = "none"; }
+head.style.cssText += `left:${72*u}px;top:${(tall ? 120 : 76)*u}px;font-size:${(tall ? 150 : portrait ? 120 : 104)*u}px`;
+foot.style.cssText += `left:${72*u}px;bottom:${72*u}px;gap:${24*u}px`;
+icon.style.cssText = `width:${104*u}px;height:${104*u}px;border-radius:${24*u}px;box-shadow:0 ${8*u}px ${24*u}px rgba(0,0,0,.28)`;
+foot.querySelector("b").style.fontSize = 44*u + "px"; foot.querySelector("span").style.fontSize = 28*u + "px";
+
+// ---- the picture
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false); renderer.setPixelRatio(2);
+document.getElementById("c").style.width = W + "px"; document.getElementById("c").style.height = H + "px";
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+/** A faceted solid: every corner nudged a little, so no two faces catch the light alike. */
+function facet(geo, amount) {
+  geo = geo.toNonIndexed(); const p = geo.attributes.position, seen = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(",");
+    if (!seen.has(k)) seen.set(k, [(rnd() - .5) * amount, (rnd() - .5) * amount, (rnd() - .5) * amount]);
+    const d = seen.get(k); p.setXYZ(i, p.getX(i) + d[0], p.getY(i) + d[1], p.getZ(i) + d[2]);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: .62, metalness: 0, ...o });
+const INK = mat("#1d1d20", { roughness: .5 }), RED = mat("#b01822", { roughness: .22, emissive: "#4a060c", emissiveIntensity: .5 });
+const CREAM = mat("#efe4d0", { roughness: .8 }), SOLE = mat("#f7f2ea"), DENIM = mat("#2c2f3a"), LACE = mat("#c0222b");
+function mesh(geo, m, parent, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0]) {
+  const o = new THREE.Mesh(geo, m); o.position.set(...pos); o.scale.set(...scale); o.rotation.set(...rot);
+  o.castShadow = true; o.receiveShadow = true; parent.add(o); return o;
+}
+const ball = (r, detail = 1, j = .05) => facet(new THREE.IcosahedronGeometry(r, detail), r * j);
+
+const bot = new THREE.Group(); scene.add(bot);
+
+// the head: the icon's dome, its visor, ears and feelers
+const headG = new THREE.Group(); headG.position.set(0, 1.26, .02); headG.rotation.set(-.62, .16, .05); bot.add(headG);
+mesh(ball(.64, 2, .035), INK, headG, [0, 0, 0], [1, .86, .96]);
+const visor = new THREE.SphereGeometry(.66, 7, 2, Math.PI / 2 - 1.02, 2.04, 1.38, .5);
+mesh(facet(visor, .004), RED, headG, [0, 0, .012], [1, .86, .96]);
+// the light on the glass: two slanted streaks, as on the icon
+for (const [a, w] of [[-.42, .1], [-.2, .045]]) {
+  const s = new THREE.SphereGeometry(.668, 1, 2, Math.PI / 2 + a, w, 1.4, .46);
+  mesh(s, new THREE.MeshBasicMaterial({ color: "#ff9a9a", transparent: true, opacity: .55 }), headG, [0, 0, .012], [1, .86, .96], [0, 0, -.12]).castShadow = false;
+}
+for (const sx of [-1, 1]) mesh(facet(new THREE.CylinderGeometry(.13, .15, .1, 7), .01), INK, headG, [sx * .64, -.1, 0], [1, 1, 1], [0, 0, Math.PI / 2]);
+function feeler(sx, reach, lift) {
+  const c = new THREE.CatmullRomCurve3([new THREE.Vector3(sx * .26, .44, 0), new THREE.Vector3(sx * .3, .7, -.02), new THREE.Vector3(sx * (.3 + reach * .5), .7 + lift, -.04), new THREE.Vector3(sx * (.3 + reach), .66 + lift, -.02)]);
+  mesh(new THREE.TubeGeometry(c, 9, .028, 5), INK, headG);
+  const e = c.getPoint(1); mesh(ball(.075, 0, .02), INK, headG, [e.x, e.y, e.z]);
+}
+feeler(-1, .18, .16); feeler(1, .36, .24);
+
+// the jacket: a puffer in three rolls, a collar, sleeves into the pockets
+for (const [y, r, sy] of [[.86, .4, .5], [.66, .47, .52], [.45, .49, .5]]) mesh(ball(r, 1, .06), CREAM, bot, [0, y, 0], [1.06, sy, .92]);
+mesh(facet(new THREE.TorusGeometry(.3, .1, 5, 9), .015), CREAM, bot, [0, .98, 0], [1, 1, 1.2], [Math.PI / 2, 0, 0]);
+mesh(facet(new THREE.BoxGeometry(.035, .5, .04), 0), INK, bot, [0, .64, .44]);            // the zip
+mesh(ball(.035, 0, 0), RED, bot, [0, .9, .47]);                                         // its pull
+for (const sx of [-1, 1]) {
+  mesh(ball(.17, 1, .06), CREAM, bot, [sx * .47, .8, .04], [.95, 1.05, .95]);
+  mesh(ball(.155, 1, .06), CREAM, bot, [sx * .53, .6, .12], [.9, 1.2, .9]);
+  mesh(ball(.14, 1, .06), CREAM, bot, [sx * .46, .43, .25], [.95, 1, 1.05]);
+}
+// legs and trainers
+for (const sx of [-1, 1]) {
+  mesh(facet(new THREE.CylinderGeometry(.15, .13, .34, 6), .012), DENIM, bot, [sx * .2, .19, 0]);
+  const shoe = new THREE.Group(); shoe.position.set(sx * .22, 0, .1); shoe.rotation.y = sx * -.22; bot.add(shoe);
+  mesh(facet(new THREE.BoxGeometry(.27, .07, .5, 2, 1, 3), .008), SOLE, shoe, [0, .035, 0]);
+  mesh(ball(.17, 1, .05), CREAM, shoe, [0, .12, .02], [.78, .6, 1.4]);
+  mesh(facet(new THREE.BoxGeometry(.2, .03, .12), 0), LACE, shoe, [0, .2, .05], [1, 1, 1], [.35, 0, 0]);
+}
+
+// the floor takes only the shadow
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ color: "#5a1f08", opacity: .42 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+scene.add(new THREE.HemisphereLight("#fff1de", "#c9683f", 1.25));
+const key = new THREE.DirectionalLight("#fff6ea", 2.6); key.position.set(-2.6, 5.5, 3.2); key.castShadow = true;
+key.shadow.mapSize.set(4096, 4096); key.shadow.radius = 9; key.shadow.bias = -.0005;
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(key);
+const rim = new THREE.DirectionalLight("#ffb48a", 1.6); rim.position.set(3.5, 2.2, -2.5); scene.add(rim);
+const fill = new THREE.DirectionalLight("#ffd9c2", .7); fill.position.set(1.5, 1, 4); scene.add(fill);
+
+// looked down on, close and wide, so the head is big and the feet are small
+const cam = new THREE.PerspectiveCamera(portrait ? 40 : 30, W / H, .1, 50);
+const far = tall ? 1 : portrait ? 1.08 : W / H > 1.5 ? 1 : 1.22;
+cam.position.set(.63 * far, 4.5 * far, 3.33 * far); cam.lookAt(0, tall ? 1.3 : portrait ? 1.72 : .9, 0);
+if (!portrait) bot.position.x = W / H > 1.5 ? .95 : .5;
+renderer.render(scene, cam);
+document.fonts.ready.then(() => { window.__ready = true; });
+</script>
