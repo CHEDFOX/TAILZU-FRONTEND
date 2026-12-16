@@ -358,6 +358,8 @@ export interface ScreenResponse {
   pullBot?: PullBotSpec;
   /** "Hey Xo": listen for the wake phrase while this screen is on show (WAKE_LISTEN_CAPABILITY; media/wake.ts). */
   wake?: WakeSpec;
+  /** The phone does not lock while this screen is on show (KEEP_AWAKE_CAPABILITY): a meeting being recorded. */
+  keepAwake?: boolean;
   /** The window's one key (DESK_TALK_TO_CAPABILITY, the window only): a phone never declares it and is never sent it. */
   talkTo?: TalkTo;
   /**
@@ -383,6 +385,9 @@ export const PULL_BOT_CAPABILITY = "PullBot";
 export const TAB_AGAIN_CAPABILITY = "TabAgain";
 /** This bundle listens for the wake phrase (ScreenResponse.wake; media/wake.ts). */
 export const WAKE_LISTEN_CAPABILITY = "WakeListen";
+export const KEEP_AWAKE_CAPABILITY = "KeepAwake";
+export const CAMERA_EVERY_CAPABILITY = "CameraEvery";
+export const SEND_FILE_CAPABILITY = "SendFile";
 /** "Hey Xo": while the screen is on show, listen for the wake phrase (backend shared/types/sdui.ts WakeSpec). */
 export interface WakeSpec { path: string; onWake: ActionRef; statePath?: string }
 
@@ -968,6 +973,8 @@ export type ActionSpec =
   | { kind: "tabAgain" }
   /** "Hey Xo" on this phone, on or off (WAKE_LISTEN_CAPABILITY): remembered here. */
   | { kind: "wakeSet"; on: boolean }
+  /** A file the phone already has (a Camera node's picture, `$event.uri`), to one of our paths (SEND_FILE_CAPABILITY). */
+  | { kind: "sendFile"; uri: string; path: string; field?: string; mime?: string; onSuccess?: ActionRef; onError?: ActionRef }
   // local state
   | { kind: "setState"; path: string; value: any }
   | { kind: "toggleState"; path: string }

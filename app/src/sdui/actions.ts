@@ -46,7 +46,7 @@ import { setLanguage } from "../storage";
 import { armFlow } from "../widgets/flow";
 import { isHandoffUrl, isOpenableUrl, isWebUrl, safeFileName } from "../security";
 import { fillText, navParams, resolveValue } from "./fill";
-import { playAudio, recordVoice, stopAudio, uploadFile, type MediaIO } from "../media/media";
+import { playAudio, recordVoice, sendFile, stopAudio, uploadFile, type MediaIO } from "../media/media";
 import { runOutboxAction } from "./offline/offline";
 import { setSoundsOn } from "../media/sounds";
 import { listenStream, makeStreamId, StreamTap } from "./live/askStream";
@@ -531,6 +531,13 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
     // ------------------------------------------------------------ data / net
     // The tab you are on, tapped again: the screen's pull plays by itself and refreshes (bots/tabTap.ts); a screen with no
     // pull is refreshed quietly, and a host with no quiet refresh the plain way.
+    // A file the phone already has (a Camera node's picture), to one of our paths (media.ts sendFile).
+    case "sendFile": {
+      const a = action as { uri?: unknown; path?: unknown; field?: unknown; mime?: unknown; onSuccess?: ActionRef; onError?: ActionRef };
+      const ok = await sendFile({ ...a, uri: resolveValue(a.uri, ctx) });
+      await runAction(ok ? a.onSuccess : a.onError, ctx);
+      break;
+    }
     // "Hey Xo" on this phone, on or off (media/wake.ts): remembered here, and the listener follows at once.
     case "wakeSet": setWakeOn((action as { on?: unknown }).on !== false); break;
     case "tabAgain": {

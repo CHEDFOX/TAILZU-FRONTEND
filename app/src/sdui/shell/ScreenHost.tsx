@@ -60,6 +60,17 @@ export function ScreenHost({
     () => ({ store, actions: screen.actions ?? {}, flags, labels, nav, toast, screenId: screen.screenId, screenKey }),
     [store, screen.actions, flags, labels, nav, toast, screen.screenId, screenKey],
   );
+  // KEEP AWAKE (KEEP_AWAKE_CAPABILITY): while this screen says `keepAwake` (a meeting being recorded), the phone does not lock.
+  useEffect(() => {
+    if (screen.keepAwake !== true) return undefined;
+    const tag = `screen-${screen.screenId}`;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const k = require("expo-keep-awake") as { activateKeepAwakeAsync?(t: string): Promise<void>; deactivateKeepAwake?(t: string): void };
+      void k.activateKeepAwakeAsync?.(tag)?.catch(() => {});
+      return () => { try { k.deactivateKeepAwake?.(tag); } catch { /* gone */ } };
+    } catch { return undefined; }
+  }, [screen.keepAwake, screen.screenId]);
   // "HEY XO" (media/wake.ts): while this screen says `wake`, the phone listens for the wake phrase; leaving the screen stops it. A quiet
   // reload with the same `wake` keeps it going (the key is the spec's words, not the object).
   const wakeKey = screen.wake ? JSON.stringify(screen.wake) : "";
