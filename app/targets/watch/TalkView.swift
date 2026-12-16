@@ -2,18 +2,25 @@ import AVFoundation
 import SwiftUI
 import WatchKit
 
-/// TALK: say what you need done. One button: tap, talk, tap again. X0 writes out what was said (its own transcription, Hindi
+/// TALK: say what you need done, to Blip. Tap him, talk, tap again. X0 writes out what was said (its own transcription, Hindi
 /// and Hinglish first) and hands it to the front door, which answers or gives it to the bot whose work it is. The answer
 /// shows under what was said; the work itself shows on Now. Nothing is typed on the wrist.
+///
+/// Blip does here what he does in the desktop's Ask (TAILZU-BACKEND shared/bots/blip.json): his peek key while he waits,
+/// `listen` while you talk (a tilt and a sway, his glow on the ground under him following your voice), `think` while it
+/// goes (a slower sway, the glow pulsing), a thumbs up and a hop when it is done, `oops` when it is not. His poses are the
+/// widget's own art (Assets: BlipPeek, BlipListen, BlipThink, BlipDone, BlipOops).
 struct TalkView: View {
   @StateObject private var talk = TalkModel()
 
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(spacing: 10) {
-          TalkButton(talk: talk)
-            .padding(.top, 4)
+        VStack(spacing: 8) {
+          Button { talk.tap() } label: { BlipStage(talk: talk) }
+            .buttonStyle(.plain)
+            .disabled(talk.state == .sending)
+            .accessibilityLabel(talk.state == .listening ? "Stop and send" : "Talk to Blip")
           Text(talk.hint)
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(X0.meta)
@@ -43,46 +50,80 @@ struct TalkView: View {
   }
 }
 
-/// The one control: ink circle with the mic; while listening, a stop square in a ring that breathes with the seconds.
-/// Once there is an answer it steps down, so the answer is what the wrist shows.
-private struct TalkButton: View {
+/// Blip's warm glow: the colour of his antenna's tip.
+private let blipGlow = Color(rgb: 0xE8A23C)
+
+/// Blip, in the pose and the motion of the moment.
+private struct BlipStage: View {
   @ObservedObject var talk: TalkModel
+  @State private var hop: CGFloat = 0
 
   var body: some View {
-    let small = talk.state == .idle && talk.answer != nil
-    let outer: CGFloat = small ? 60 : 96
-    let inner: CGFloat = small ? 50 : 80
-    Button {
-      talk.tap()
-    } label: {
-      ZStack {
-        if talk.state == .listening {
-          Circle().strokeBorder(X0.ink.opacity(0.35), lineWidth: 3).frame(width: outer, height: outer)
-          Circle().fill(X0.ink).frame(width: inner, height: inner)
-          RoundedRectangle(cornerRadius: 5).fill(X0.ground).frame(width: 26, height: 26)
-        } else if talk.state == .sending {
-          Circle().fill(X0.surface).frame(width: inner, height: inner)
-          ProgressView().tint(X0.ink)
-        } else {
-          Circle().fill(X0.ink).frame(width: inner, height: inner)
-          Image(systemName: "mic.fill").font(.system(size: small ? 20 : 30, weight: .semibold)).foregroundStyle(X0.ground)
+    TimelineView(.animation) { ctx in
+      let t = ctx.date.timeIntervalSinceReferenceDate
+      let v = talk.level
+      ZStack(alignment: .bottom) {
+        switch talk.mood {
+        case .waiting:
+          // His peek key, as on the Ask bar: the round window with Blip looking in.
+          Image("BlipPeek").resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+            .frame(width: talk.answer == nil ? 84 : 52)
+            .offset(y: CGFloat(sin(t * 1.4)) * 1.5)
+        case .listening:
+          // listen: glow 0.35 + 0.65 × voice, a tilt that sways at 3 rad/s, a lift with the voice.
+          ground(0.35 + 0.65 * v)
+          pose("BlipListen", height: 96, tilt: -0.10 + 0.05 * sin(t * 3) - 0.04 * max(0, v - 0.5))
+            .offset(y: -CGFloat(v) * 5)
+        case .thinking:
+          // think: a slower sway, the glow pulsing.
+          ground(0.3 + 0.25 * sin(t * 3))
+          pose("BlipThink", height: 88, tilt: 0.09 + 0.05 * sin(t * 1.6))
+        case .done:
+          ground(0.5)
+          pose("BlipDone", height: 72, tilt: 0).offset(y: -hop)
+        case .oops:
+          pose("BlipOops", height: 72, tilt: 0.04 * sin(t * 2))
         }
       }
-      .frame(width: outer, height: outer)
-      .animation(.easeOut(duration: 0.2), value: small)
+      .frame(height: 104, alignment: .bottom)
+      .frame(maxWidth: .infinity)
+      .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
-    .disabled(talk.state == .sending)
-    .accessibilityLabel(talk.state == .listening ? "Stop and send" : "Talk")
+    .onChange(of: talk.answer) { _, answer in
+      // celebrate: a hop when the answer lands.
+      guard answer != nil else { return }
+      withAnimation(.easeOut(duration: 0.18)) { hop = 12 }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.45)) { hop = 0 }
+      }
+    }
+  }
+
+  private func pose(_ name: String, height: CGFloat, tilt: Double) -> some View {
+    Image(name).resizable().interpolation(.medium).aspectRatio(contentMode: .fit)
+      .frame(height: height)
+      .rotationEffect(.radians(tilt), anchor: .bottom)
+      .accessibilityHidden(true)
+  }
+
+  private func ground(_ glow: Double) -> some View {
+    Ellipse()
+      .fill(RadialGradient(colors: [blipGlow.opacity(0.6 * min(1, max(0, glow))), .clear], center: .center, startRadius: 0, endRadius: 46))
+      .frame(width: 96, height: 24)
+      .offset(y: 8)
   }
 }
 
 @MainActor
 final class TalkModel: ObservableObject {
   enum State { case idle, listening, sending }
+  /// Which Blip the moment calls for.
+  enum Mood { case waiting, listening, thinking, done, oops }
 
   @Published private(set) var state: State = .idle
   @Published private(set) var seconds = 0
+  /// The voice, 0 to 1 (the desktop's `v`): the microphone's level, smoothed.
+  @Published private(set) var level: Double = 0
   @Published private(set) var said: String?
   @Published private(set) var answer: String?
   @Published private(set) var problem: String?
@@ -91,14 +132,23 @@ final class TalkModel: ObservableObject {
   private let maxSeconds = 60
   private var recorder: AVAudioRecorder?
   private var ticker: Timer?
+  private var meter: Timer?
   private let file = FileManager.default.temporaryDirectory.appendingPathComponent("x0-talk.m4a")
+
+  var mood: Mood {
+    switch state {
+    case .listening: return .listening
+    case .sending: return .thinking
+    case .idle: return problem != nil ? .oops : answer != nil ? .done : .waiting
+    }
+  }
 
   var hint: String {
     if let problem { return problem }
     switch state {
     case .listening: return "Listening · \(seconds)s · tap to send"
-    case .sending: return "Sending…"
-    case .idle: return said == nil ? "Tap and say what you need" : "Tap to talk again"
+    case .sending: return "On it…"
+    case .idle: return said == nil ? "Tap Blip and say what you need" : "Tap Blip to talk again"
     }
   }
 
@@ -133,11 +183,13 @@ final class TalkModel: ObservableObject {
       ]
       try? FileManager.default.removeItem(at: file)
       let r = try AVAudioRecorder(url: file, settings: settings)
+      r.isMeteringEnabled = true
       guard r.record() else { throw WatchError.network }
       recorder = r
       said = nil
       answer = nil
       seconds = 0
+      level = 0
       state = .listening
       WKInterfaceDevice.current().play(.start)
       ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -145,6 +197,16 @@ final class TalkModel: ObservableObject {
           guard let self, self.state == .listening else { return }
           self.seconds += 1
           if self.seconds >= self.maxSeconds { await self.stopAndSend() }
+        }
+      }
+      // The voice's level, ten times a second: -50 dBFS is silence, -12 is loud (the iPhone's Flow uses the same two).
+      meter = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+        Task { @MainActor in
+          guard let self, let r = self.recorder else { return }
+          r.updateMeters()
+          let db = Double(r.averagePower(forChannel: 0))
+          let now = min(1, max(0, (db + 50) / 38))
+          self.level = self.level * 0.6 + now * 0.4
         }
       }
     } catch {
@@ -155,6 +217,9 @@ final class TalkModel: ObservableObject {
   private func finishRecording() {
     ticker?.invalidate()
     ticker = nil
+    meter?.invalidate()
+    meter = nil
+    level = 0
     recorder?.stop()
     recorder = nil
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -172,7 +237,7 @@ final class TalkModel: ObservableObject {
       let text = try await API.transcribe(file)
       guard !text.isEmpty else {
         state = .idle
-        problem = "Didn't catch that. Tap and try again."
+        problem = "Didn't catch that. Tap Blip and try again."
         return
       }
       said = text
