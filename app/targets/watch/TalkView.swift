@@ -80,12 +80,13 @@ private struct BlipStage: View {
           pose("BlipThink", height: 88, tilt: 0.09 + 0.05 * sin(t * 1.6))
         case .done:
           ground(0.5)
-          pose("BlipDone", height: 72, tilt: 0).offset(y: -hop)
+          pose("BlipDone", height: 60, tilt: 0).offset(y: -hop)
         case .oops:
           pose("BlipOops", height: 72, tilt: 0.04 * sin(t * 2))
         }
       }
-      .frame(height: 104, alignment: .bottom)
+      // Shorter once there is an answer, so the answer is what the wrist shows.
+      .frame(height: talk.mood == .done ? 74 : 104, alignment: .bottom)
       .frame(maxWidth: .infinity)
       .contentShape(Rectangle())
     }
