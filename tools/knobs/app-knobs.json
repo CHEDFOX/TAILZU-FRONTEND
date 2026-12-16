@@ -1171,6 +1171,7 @@
     "deeplink.screens": [],
     "desktop.agent.approveCallMs": 25000,
     "desktop.agent.askOpensMic": false,
+    "desktop.agent.askVoice": true,
     "desktop.agent.batch": true,
     "desktop.agent.batchMax": 7,
     "desktop.agent.bringToFront": true,
@@ -1192,6 +1193,9 @@
     "desktop.agent.handsBelow": 3,
     "desktop.agent.handsEverywhere": true,
     "desktop.agent.historyMax": 16,
+    "desktop.agent.hmm": true,
+    "desktop.agent.hmmAfterMs": 1400,
+    "desktop.agent.hmms": "[thoughtful] Hmm…|[curious] Mm, let me see…|[thoughtful] Hmm, okay…",
     "desktop.agent.instant": true,
     "desktop.agent.jobMaxSteps": 60,
     "desktop.agent.listenMaxMs": 15000,
@@ -2679,23 +2683,23 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1301"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1306"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:897"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:899"
     },
     "desktop.agent.handsApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1910"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1915"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:927"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:929"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2024"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2029"
     },
     "desktop.draft.quietMs": {
       "kind": "num",
