@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { fetchScreen, peekScreen, userErrorMessage, errorDetail } from "../../client";
+import { swapQuietly } from "../../live/live";
 import type { ScreenResponse } from "../../types";
 import type { NavItem, Phase, SetState } from "../types";
 
 /** The screen on top of the stack: drawn from the cache at once, revalidated behind it, an error card when it never loaded. */
 export function useCurrentScreen({
-  phase, current, reload, online, setScreen, setScreenError, setScreenLoading,
+  phase, current, reload, online, setScreen, setScreenError, setScreenLoading, setScreenQuiet,
 }: {
   phase: Phase;
   current: NavItem | undefined;
@@ -14,6 +15,8 @@ export function useCurrentScreen({
   setScreen: SetState<ScreenResponse | null>;
   setScreenError: SetState<string | null>;
   setScreenLoading: SetState<boolean>;
+  /** The fetch under way is a kept copy being checked behind what shows: no spinner over it (SduiApp). */
+  setScreenQuiet: SetState<boolean>;
 }) {
   // Fetch the current screen whenever the top of the stack (or reload) changes.
   // On failure we surface a visible error state with a retry button instead of
@@ -35,8 +38,11 @@ export function useCurrentScreen({
       setScreen(cached.screen);
       setScreenError(null);
       // Fresh enough to trust — don't refetch at all.
-      if (!cached.stale || offline) { setScreenLoading(false); return; }
+      if (!cached.stale || offline) { setScreenLoading(false); setScreenQuiet(false); return; }
     }
+    // A kept copy is on screen: it is checked behind it, WITHOUT A SPINNER. The spinner over a screen that was already
+    // there made every tab switch look like a wait, when what shows is the page and what comes is at most a correction.
+    setScreenQuiet(!!cached);
     setScreenLoading(true);
     setScreenError(null);
     fetchScreen(current.screenId, current.params)
@@ -47,6 +53,9 @@ export function useCurrentScreen({
         // the object we have. A new one is a new Store (ScreenHost) — the field being typed in emptied and every
         // toggle went back, a beat after arriving — and a rebuild of the whole tree, for a screen that did not change.
         if (cached && sameScreen(cached.screen, s)) return;
+        // Changed: brought up to date the way a live change is, on the same Store, so what the person already did on it
+        // in that beat (scrolled, typed, opened) is still there. When another screen came up meanwhile, as a new one.
+        if (cached && swapQuietly(cached.screen, s, setScreen)) return;
         setScreen(s);
       })
       .catch((err: unknown) => {
@@ -61,7 +70,7 @@ export function useCurrentScreen({
         console.warn(`[screen] ${current.screenId}: ${errorDetail(err)}`);
         setScreenError(userErrorMessage(err));
       })
-      .finally(() => alive && setScreenLoading(false));
+      .finally(() => { if (alive) { setScreenLoading(false); setScreenQuiet(false); } });
     return () => {
       alive = false;
     };

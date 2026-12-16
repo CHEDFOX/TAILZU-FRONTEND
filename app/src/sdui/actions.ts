@@ -33,7 +33,7 @@ import * as Speech from "expo-speech";
 import * as StoreReview from "expo-store-review";
 import type { ActionRef, ActionSpec, Condition, ScreenResponse } from "./types";
 import { Store } from "./state";
-import { callEndpoint, invalidateScreens, QuotaExceededError, expireBootstrap } from "./client";
+import { callEndpoint, invalidateScreens, settleAfterWrite, QuotaExceededError, expireBootstrap } from "./client";
 import { HttpError } from "./client/errors";
 import { supabase } from "../auth/supabaseClient";
 import { trackEvent, identifyUser, resetAnalytics } from "../telemetry/analytics";
@@ -606,10 +606,10 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
         if (opts?.undo) undo = opts.undo;
         sink = opts?.sink ?? null;
         const res = await callEndpoint(action.method, path, body, opts?.call);
-        // Any write can change what a screen renders. Dropping every cached
-        // screen after one is the difference between a settings toggle that
-        // sticks and one that appears to revert when you navigate back.
-        if (action.method && action.method.toUpperCase() !== "GET") invalidateScreens();
+        // Any write can change what a screen renders. A screen kept for long is dropped (a settings toggle that sticks,
+        // not one that appears to revert when you navigate back); one checked on every visit anyway is kept and checked
+        // again on its next one, so the other tabs still open at once after a message is sent (client/screens.ts).
+        if (action.method && action.method.toUpperCase() !== "GET") settleAfterWrite();
         if (action.assignTo) ctx.store.set(action.assignTo, res);
         await runAction(action.onSuccess, ctx);
         if (action.path === "/v1/profile" && body != null && typeof body === "object" && "language" in body) {
