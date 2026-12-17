@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Shri; src: url("fonts/shrikhand-latin-400-normal.woff2"); }
+html, body { margin: 0; background: #06242A; } svg { display: block; }
+.ink { stroke: #170F12; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.line { stroke: #170F12; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+</style>
+<div id="root"></div>
+<script>
+// WEIGHTLESS. One person on their back in still water at night, seen from straight above; the rings going out
+// from them; the moon lying on the water. Nothing else.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1080, H = +q.get("h") || 1920, wide = W > H, u = Math.min(W, H) / 1080;
+const k = (wide ? 1.2 : 1.5) * u, cx = wide ? W * .62 : W * .5, cy = wide ? H * .54 : H * .58;
+const o = [];
+o.push(`<defs>
+  <radialGradient id="water" cx="${cx / W}" cy="${cy / H}" r=".8"><stop offset="0" stop-color="#1F6E6C"/><stop offset=".45" stop-color="#114A50"/><stop offset="1" stop-color="#051E24"/></radialGradient>
+  <radialGradient id="moonG"><stop offset="0" stop-color="#F8F4D4"/><stop offset=".7" stop-color="#E4F2C8" stop-opacity=".85"/><stop offset="1" stop-color="#BFE9C8" stop-opacity="0"/></radialGradient>
+  <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="${5 * k}" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="wob2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="8" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="${1.4 * k}" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="${30 * u}"/></filter>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${10 * k}"/></filter>
+  <filter id="lit" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feOffset in="SourceAlpha" dx="${-3 * k}" dy="${3 * k}" result="a2"/><feComposite in="SourceAlpha" in2="a2" operator="out" result="band"/><feFlood flood-color="#F4FFE2" flood-opacity=".7"/><feComposite in2="band" operator="in" result="r0"/><feGaussianBlur in="r0" stdDeviation="${.8 * k}" result="r1"/><feComposite in="r1" in2="SourceAlpha" operator="in" result="rim"/>
+    <feOffset in="SourceAlpha" dx="${12 * k}" dy="${-12 * k}" result="a3"/><feComposite in="SourceAlpha" in2="a3" operator="out" result="b2"/><feFlood flood-color="#052228" flood-opacity=".5"/><feComposite in2="b2" operator="in" result="s0"/><feGaussianBlur in="s0" stdDeviation="${6 * k}" result="s1"/><feComposite in="s1" in2="SourceAlpha" operator="in" result="shade"/>
+    <feFlood flood-color="#0E4A4C" flood-opacity=".14"/><feComposite in2="SourceAlpha" operator="in" result="wash"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="wash"/><feMergeNode in="shade"/><feMergeNode in="rim"/></feMerge></filter>
+  <radialGradient id="vig" cx="50%" cy="50%" r="72%"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#010E10" stop-opacity=".75"/></radialGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 .9  0 0 0 .5 -.2"/></filter>
+</defs>`);
+o.push(`<rect width="${W}" height="${H}" fill="url(#water)"/>`);
+// the moon on the water: a disc, broken by the surface into bands
+const mx = wide ? W * .2 : W * .74, my = wide ? H * .3 : H * .27, mr = 96 * u;
+o.push(`<circle cx="${mx}" cy="${my}" r="${mr * 2.6}" fill="#CFF3D2" opacity=".22" filter="url(#glow)"/>`);
+o.push(`<g filter="url(#wob)"><circle cx="${mx}" cy="${my}" r="${mr}" fill="url(#moonG)"/>${[-.55, -.2, .16, .5, .8].map((t, i) => `<rect x="${mx - mr * 1.5}" y="${my + mr * t}" width="${mr * 3}" height="${(5 + i * 1.5) * u}" fill="#0F474C" opacity=".85"/>`).join("")}${[1.2, 1.5, 1.85].map((t, i) => `<rect x="${mx - mr * (.7 - i * .18)}" y="${my + mr * t}" width="${mr * (1.4 - i * .36)}" height="${6 * u}" rx="${3 * u}" fill="#EAF6CF" opacity="${.6 - i * .15}"/>`).join("")}</g>`);
+// the rings going out
+o.push(`<g filter="url(#wob)" fill="none" stroke="#D8F6E4">`);
+[150, 230, 330, 450, 590, 760, 960].forEach((r, i) => o.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r * k}" ry="${r * k * .94}" stroke-width="${(3.4 - i * .35) * u}" opacity="${.5 - i * .06}" stroke-dasharray="${(260 - i * 20) * u} ${(40 + i * 26) * u}" stroke-dashoffset="${i * 97}"/>`));
+o.push(`</g>`);
+
+// the person, from above, in a 300 x 520 box, head at the top
+const SK = "#B97A52", DR = "#EADFC6", HR = "#120E16";
+const f = [];
+// hair let loose in the water
+f.push(`<path class="ink" d="M150 92 C96 60 40 76 22 120 C52 112 70 124 78 142 C50 150 34 172 40 200 C66 178 96 176 112 190 C104 150 120 110 150 92 Z" fill="${HR}"/><path class="ink" d="M150 92 C204 60 262 74 282 116 C252 110 232 122 224 140 C254 148 268 172 262 202 C236 178 206 176 190 190 C198 150 182 110 150 92 Z" fill="${HR}"/><path class="ink" d="M112 100 C104 56 132 22 150 14 C170 24 198 58 188 100 Z" fill="${HR}"/>`);
+// arms out, legs easy
+f.push(`<path class="ink" d="M114 178 C84 176 50 190 16 220 C8 228 14 240 26 236 C58 222 90 214 118 212 Z" fill="${SK}"/><path class="ink" d="M186 178 C218 170 254 172 288 190 C298 196 294 208 282 206 C250 200 216 204 184 212 Z" fill="${SK}"/>`);
+f.push(`<path class="ink" d="M122 372 C118 410 116 450 122 492 C124 504 140 504 142 492 C144 452 146 414 148 376 Z" fill="${SK}"/><path class="ink" d="M156 376 C160 414 168 452 180 486 C186 498 200 492 198 480 C192 444 186 408 180 372 Z" fill="${SK}"/>`);
+// a loose dress, its hem spread on the water
+f.push(`<path class="ink" d="M114 172 C130 164 170 164 186 172 C196 220 198 260 204 300 C224 334 238 360 244 386 C222 378 210 392 196 384 C184 398 166 386 152 396 C138 386 122 398 110 386 C96 394 78 380 58 390 C66 360 82 332 98 300 C102 260 104 220 114 172 Z" fill="${DR}"/>`);
+f.push(`<path class="line" d="M132 200 C128 250 120 300 96 360 M150 196 C150 260 150 320 152 380 M168 200 C172 250 182 300 208 364" style="opacity:.28"/><path class="line" d="M118 176 C134 188 166 188 182 176" style="stroke:#8E3B40;stroke-width:4"/>`);
+// neck, face: eyes shut, a small smile
+f.push(`<path class="ink" d="M136 150 L164 150 L168 174 L132 174 Z" fill="${SK}"/><path class="ink" d="M150 78 C176 78 190 100 188 124 C186 148 170 162 150 162 C130 162 114 148 112 124 C110 100 124 78 150 78 Z" fill="${SK}"/>`);
+f.push(`<path class="ink" d="M112 112 C120 84 180 84 188 112 C170 100 130 100 112 112 Z" fill="${HR}"/><path class="line" d="M126 122 q8 6 16 0 M158 122 q8 6 16 0 M140 142 q10 8 20 0" style="stroke-width:2.6"/><path class="line" d="M150 126 l-2 10 l5 0" style="stroke-width:1.8;opacity:.7"/><ellipse cx="124" cy="136" rx="8" ry="5" fill="#E0705A" opacity=".3"/><ellipse cx="176" cy="136" rx="8" ry="5" fill="#E0705A" opacity=".3"/>`);
+const at = `translate(${cx - 150 * k} ${cy - 250 * k}) scale(${k})`;
+o.push(`<g opacity=".5" filter="url(#soft)" transform="translate(${14 * k} ${-14 * k})"><g transform="${at}"><path d="M150 14 C40 40 0 200 60 390 L122 500 L200 490 L244 386 C300 200 260 40 150 14 Z" fill="#031A1E"/></g></g>`);
+o.push(`<g filter="url(#lit)"><g filter="url(#wob2)"><g transform="${at}">${f.join("")}</g></g></g>`);
+
+o.push(`<rect width="${W}" height="${H}" fill="url(#vig)"/>`);
+const m = (wide ? 96 : 64) * u;
+o.push(`<text x="${m}" y="${wide ? H - m - 60 * u : 210 * u}" font-family="Shri" font-size="${(wide ? 110 : 114) * u}" letter-spacing="${2 * u}" fill="#F1EAD2">WEIGHTLESS.</text>`);
+o.push(`<text x="${m}" y="${wide ? H - m : H - m}" font-family="Shri" font-size="${34 * u}" letter-spacing="${1 * u}" fill="#8DFFD2">YOUR BOTS HAVE THE REST.</text>`);
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".28" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+document.fonts.load("20px Shri"); document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
+</script>
