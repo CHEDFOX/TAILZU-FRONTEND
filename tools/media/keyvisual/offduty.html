@@ -76,16 +76,17 @@ body.push(part2([[150, 112], [170, 84], [200, 76], [230, 84], [250, 112], [256, 
 body.push(`<polygon points="${P([[150, 194], [170, 208], [200, 202], [230, 208], [250, 194], [244, 226], [224, 246], [200, 254], [176, 246], [156, 226]])}" fill="#101010"/>`);
 body.push(`<polygon points="${P([[144, 134], [150, 98], [174, 72], [200, 64], [226, 72], [250, 98], [256, 134], [238, 116], [200, 108], [162, 116]])}" fill="${HAIR}"/>`);
 body.push(`<path d="M160 152 Q174 162 188 152 M214 152 Q228 162 242 152" stroke="#0A0A0A" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M158 134 L188 130 M214 130 L244 134" stroke="#0A0A0A" stroke-width="8" stroke-linecap="round"/><path d="M201 154 L195 186 L208 186" stroke="#2C2C2C" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M184 220 Q200 232 218 218" stroke="#5A5A5A" stroke-width="5" stroke-linecap="round" fill="none"/>`);
-const sc = wide ? .86 : 1.08, ang = wide ? -62 : -20, cx = wide ? 1180 : 560, cy = wide ? 540 : 1060;
+const B = q.get("behind") === "1";   // the words on the floor: he lies in the space between them, so both read whole
+const sc = B ? (wide ? .84 : .9) : wide ? .86 : 1.08, ang = B ? (wide ? -8 : -82) : wide ? -62 : -20, cx = B ? (wide ? 774 : 540) : wide ? 1180 : 560, cy = B ? (wide ? 548 : 985) : wide ? 540 : 1060;
 const lay = (inner, extra = "") => `<g transform="translate(${cx} ${cy}) rotate(${ang}) scale(${sc}) translate(-200 -600) ${extra}">${inner}</g>`;
-if (q.get("behind") === "1") o.push(wide
-  ? `<text x="${W / 2}" y="${H * .5 + 118}" text-anchor="middle" font-family="Shri" font-size="330" letter-spacing="6" fill="#E4E4E4">OFF DUTY.</text>`
-  : `<text text-anchor="middle" font-family="Shri" font-size="290" letter-spacing="2" fill="#E4E4E4"><tspan x="${W / 2}" y="${H * .5 - 40}">OFF</tspan><tspan x="${W / 2}" y="${H * .5 + 230}">DUTY.</tspan></text>`);
+if (B) o.push(wide
+  ? `<g font-family="Shri" font-size="250" letter-spacing="4" fill="#E4E4E4"><text x="672" y="632" text-anchor="end">OFF</text><text x="884" y="632">DUTY.</text></g>`
+  : `<g font-family="Shri" font-size="290" letter-spacing="2" fill="#E4E4E4" text-anchor="middle"><text x="${W / 2}" y="820">OFF</text><text x="${W / 2}" y="1372">DUTY.</text></g>`);
 o.push(`<g opacity=".75" filter="url(#shade)">${lay(`<polygon points="104,288 14,198 160,114 136,62 200,40 264,62 240,114 386,198 296,288 310,470 300,656 250,842 300,1050 290,1200 110,1200 100,1050 150,842 100,656 90,470" fill="#000"/>`, "translate(-26 22)")}</g>`);
 o.push(lay(body.join("")));
 
 // the phone, face down, a reach away
-const ph = wide ? [560, 640, 24] : [190, 1380, -22];
+const ph = B ? (wide ? [1660, 800, 20] : [820, 1560, 16]) : wide ? [560, 640, 24] : [190, 1380, -22];
 o.push(`<g transform="translate(${ph[0]} ${ph[1]}) rotate(${ph[2]}) scale(${u * (wide ? 1 : 1.25)})"><rect x="-4" y="6" width="74" height="140" rx="14" fill="#000" opacity=".6" filter="url(#soft)"/><rect width="70" height="136" rx="13" fill="#9A9A9A"/><rect x="-3" y="2.5" width="70" height="136" rx="13" fill="#1A1A1A" clip-path="inset(0 round 13px)"/><rect x="8" y="10" width="22" height="22" rx="7" fill="#0A0A0A"/><circle cx="19" cy="21" r="5" fill="#3A3A3A"/></g>`);
 
 const m = 96 * u, behind = q.get("behind") === "1";
