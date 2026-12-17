@@ -50,8 +50,9 @@ struct BlipView: View {
 }
 
 private let TAU = Double.pi * 2
-/// The neck at its longest, as a fraction of his height.
-private let NECK = 0.42
+/// The neck at its longest, as a fraction of his height: a little shorter than the desktop's .42, so the watch's small
+/// window can hold him bigger and still keep his antenna in it when he cranes.
+private let NECK = 0.34
 private let BAYER: [Double] = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
   3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21]
 private let pale = Color(rgb: 0xF3E2C6)
@@ -129,9 +130,9 @@ final class BlipMotion {
     }
 
     // ---- the figure, in his own box: W wide, the card's edge at EDGE·H, room above for the neck and the antennae
-    let H = Double(size.height) / 0.98
+    let H = Double(size.height) / 0.82
     let W = 1.3 * H, EDGE = 0.5
-    let ox = (Double(size.width) - W) / 2, oy = 0.46 * H
+    let ox = (Double(size.width) - W) / 2, oy = 0.32 * H
     let cell = max(1.4, H / 60)
     let edgeY = oy + EDGE * H
 
