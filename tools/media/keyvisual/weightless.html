@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Shri; src: url("fonts/shrikhand-latin-400-normal.woff2"); }
+html, body { margin: 0; background: #0C0C0C; } svg { display: block; }
+</style>
+<div id="root"></div>
+<script>
+// WEIGHTLESS. In the hand of HANDLED and OFF DUTY: black and white, flat planes, one lit edge. Seen from above,
+// someone on their back in still water, arms out; the rings going out from them; the moon lying on the water.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1920, H = +q.get("h") || 1080, wide = W > H, u = Math.min(W, H) / 1080;
+const o = []; let n = 0;
+const P = (pts) => pts.map((p) => p.join(",")).join(" "), mir = (pts) => pts.map(([x, y]) => [400 - x, y]);
+const part = (pts, fill, lit = "#A8A8A8", d = [-6, 5]) => { const id = "c" + (n++);
+  return `<clipPath id="${id}"><polygon points="${P(pts)}"/></clipPath><polygon points="${P(pts)}" fill="${lit}"/><g clip-path="url(#${id})"><polygon points="${P(pts)}" fill="${fill}" transform="translate(${d[0]} ${d[1]})"/></g>`; };
+const part2 = (pts, fill, mid, lit) => { const id = "c" + (n++);
+  return `<clipPath id="${id}"><polygon points="${P(pts)}"/></clipPath><polygon points="${P(pts)}" fill="${lit}"/><g clip-path="url(#${id})"><polygon points="${P(pts)}" fill="${mid}" transform="translate(-5 4)"/><polygon points="${P(pts)}" fill="${fill}" transform="translate(-15 11)"/></g>`; };
+const sc = wide ? .62 : .98, ang = wide ? -14 : -8, cx = wide ? 1180 : 540, cy = wide ? 548 : 1040;
+o.push(`<defs>
+  <radialGradient id="water" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${1100 * u}"><stop offset="0" stop-color="#262626"/><stop offset=".5" stop-color="#151515"/><stop offset="1" stop-color="#0A0A0A"/></radialGradient>
+  <linearGradient id="moonG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6E6E6"/><stop offset="1" stop-color="#A8A8A8"/></linearGradient>
+  <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="${34 * u}"/></filter>
+  <filter id="shade" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.2"/></filter>
+</defs>`);
+o.push(`<rect width="${W}" height="${H}" fill="url(#water)"/>`);
+// the moon on the water: a disc cut into bands by the surface
+const mx = wide ? 330 : 800, my = wide ? 300 : 470, mr = (wide ? 110 : 120) * u;
+o.push(`<circle cx="${mx}" cy="${my}" r="${mr}" fill="#BDBDBD" opacity=".4" filter="url(#bloom)"/><clipPath id="mc"><circle cx="${mx}" cy="${my}" r="${mr}"/></clipPath><g clip-path="url(#mc)"><rect x="${mx - mr}" y="${my - mr}" width="${mr * 2}" height="${mr * 2}" fill="url(#moonG)"/>${[-.2, .1, .36, .58, .78].map((t, i) => `<rect x="${mx - mr}" y="${my + mr * t}" width="${mr * 2}" height="${(8 + i * 4) * u}" fill="#141414"/>`).join("")}</g>`);
+[1.25, 1.5, 1.75].forEach((t, i) => o.push(`<rect x="${mx - mr * (.62 - i * .16)}" y="${my + mr * t}" width="${mr * (1.24 - i * .32)}" height="${7 * u}" fill="#CFCFCF" opacity="${.55 - i * .14}"/>`));
+// the rings going out: twelve-sided, so they are cut like everything else here
+const ring = (r, w, op, turn) => { const pts = []; for (let i = 0; i < 12; i++) { const a = (i * 30 + turn) * Math.PI / 180; pts.push([(cx + Math.cos(a) * r).toFixed(1), (cy + Math.sin(a) * r * .96).toFixed(1)]); } return `<polygon points="${P(pts)}" fill="none" stroke="#D0D0D0" stroke-width="${w}" opacity="${op}" stroke-dasharray="${r * 1.2} ${r * .28}" stroke-linejoin="miter"/>`; };
+[[300, 4, .5, 8], [430, 3.4, .4, 20], [590, 3, .3, 2], [790, 2.6, .22, 14], [1040, 2.2, .15, 26], [1360, 2, .1, 6]].forEach(([r, w, op, t]) => o.push(ring(r * sc, w * u, op, t)));
+
+// the person, in the 400 x 1180 box OFF DUTY uses: arms out, legs easy, hair loose on the water
+const SK = "#5C5C5C", SKM = "#808080", SKL = "#B8B8B8", HD = "#343434", HDS = "#2A2A2A", HAIR = "#060606";
+const b = [];
+b.push(part([[200, 14], [248, 58], [312, 46], [292, 110], [346, 150], [284, 172], [266, 236], [134, 236], [116, 172], [54, 150], [108, 110], [88, 46], [152, 58]], HAIR, "#4A4A4A"));
+const upL = [[108, 286], [112, 338], [-22, 352], [-28, 306]], foL = [[-28, 306], [-22, 352], [-156, 332], [-156, 290]], haL = [[-156, 290], [-156, 332], [-204, 324], [-210, 298]];
+b.push(part2(upL, SK, SKM, SKL), part2(foL, "#666666", "#8A8A8A", "#C0C0C0"), part(haL, "#6E6E6E", "#C8C8C8"));
+b.push(part2(mir(upL), SK, SKM, SKL), part2(mir(foL), "#666666", "#8A8A8A", "#C0C0C0"), part(mir(haL), "#6E6E6E", "#C8C8C8"));
+const legL = [[108, 770], [192, 770], [176, 1060], [118, 1060]], ftL = [[118, 1056], [176, 1056], [170, 1136], [126, 1136]];
+b.push(part2(legL, SK, SKM, SKL), part(ftL, "#666666", "#C0C0C0"), part2(mir(legL), SK, SKM, SKL), part(mir(ftL), "#666666", "#C0C0C0"));
+b.push(part([[98, 640], [302, 640], [308, 790], [206, 790], [200, 716], [194, 790], [92, 790]], "#1C1C1C"));
+const torso = [[150, 262], [250, 262], [304, 292], [310, 470], [300, 656], [100, 656], [90, 470], [96, 292]];
+b.push(part(torso, HD), `<clipPath id="cTor"><polygon points="${P(torso)}"/></clipPath><g clip-path="url(#cTor)"><polygon points="${P([[80, 250], [196, 250], [186, 670], [80, 670]])}" fill="${HDS}"/></g>`);
+b.push(part([[96, 292], [150, 262], [160, 330], [104, 352]], "#2E2E2E"), part(mir([[96, 292], [150, 262], [160, 330], [104, 352]]), "#3C3C3C"));
+b.push(`<g transform="translate(232 340)"><svg x="0" y="0" width="46" height="46" viewBox="0 0 1024 1024" opacity=".9"><defs><clipPath id="tile8"><rect width="1024" height="1024" rx="229"/></clipPath></defs><g clip-path="url(#tile8)"><defs><mask id="vmk8"><rect width="2000" height="2000" fill="#C9C9C9"/><path d="M480 938C480 919.2 495.2 904 514 904H1487C1505.8 904 1521 919.2 1521 938V1108C1521 1214 1440.4 1300 1341 1300H660C560.6 1300 480 1214 480 1108Z" fill="#000"/></mask></defs><g transform="translate(512 -10.6) scale(0.74000) translate(-1000.5 0)"><g mask="url(#vmk8)"><g fill="#C9C9C9"><path d="M1154 1777.1C1175.1 1775.2 1192.6 1773 1214.1 1769.5C1321.2 1751.8 1423.3 1707.3 1505.5 1642.5C1623.3 1549.5 1698.4 1420.2 1716 1279.8C1717.2 1270.3 1718.4 1261.5 1718.6 1260.3C1719 1258.2 1719.2 1258.2 1748.7 1257.8C1777.6 1257.4 1778.7 1257.3 1786.3 1254.8C1809.8 1247 1826.5 1228.3 1831 1205.2C1831.8 1201.4 1832 1183.1 1831.8 1150.5C1831.5 1102.2 1831.5 1101.4 1829.2 1095C1822 1074.9 1807.4 1060.2 1787.9 1053.5L1779.5 1050.6L1749 1050.2L1718.4 1049.8L1716.6 1035.7C1716.6 706.7 1396 440 1000.5 440C604.8 440 284 712.4 284 1048.5C284 1049.6 277.6 1049.9 253.8 1050.2C220.7 1050.7 217.6 1051.1 205.7 1057.1C193.7 1063 182.1 1074.8 176.5 1086.6C175.1 1089.6 173 1095.5 171.9 1099.7C170.2 1106.7 170 1111 170 1154C170 1196.8 170.2 1201.3 171.9 1208.2C177.6 1230.5 194 1247.7 216.5 1255.1C223 1257.2 225.6 1257.4 253.8 1257.8L284 1258.2L284 1261.8C284 1263.9 285.1 1273.4 286.5 1283C296.1 1351.3 315.6 1409.6 348.8 1470.2C387.4 1540.6 449.3 1609.7 515.5 1656.6C584.8 1705.7 648.4 1735.4 732.5 1757.9C774.5 1769.1 829.3 1776.9 876.5 1778.4C903.8 1779.2 1142.6 1778.1 1154 1777.1Z"/><path d="M1356.8 525C1354.1 524 1352 523 1352 522.7C1352 520 1357.8 486.9 1360.1 476.5C1368.1 440.5 1378.7 410.9 1396.4 375.6C1416.9 334.8 1438.7 304.5 1470 273.4C1495.9 247.7 1516.4 232.8 1545.5 218.5C1570.1 206.4 1592.9 199.4 1617 196.5C1636.1 194.2 1649.3 199.3 1658.4 212.3L1661 216.2L1658.6 220.6C1648.7 238.2 1652.2 261.4 1667 276.1C1674 283.1 1678.6 285.9 1686.9 288.5C1709.4 295.5 1733.4 284.6 1743.9 262.5C1747 255.9 1747.5 253.9 1747.8 245.3C1748.2 237.6 1747.8 234.2 1746.2 228.8C1743.9 221.4 1737.6 211.6 1731.9 206.7C1727.1 202.5 1718.1 197.9 1713.3 197C1709.8 196.4 1709.2 195.8 1705.1 188.5C1697 173.7 1681.6 159.5 1665.9 152C1652.5 145.7 1644.7 144.1 1626 144.1C1608.2 144.1 1598.8 145.3 1578 150.5C1493.8 171.7 1418.8 232.9 1363.7 325.5C1334.7 374.4 1310.7 441.3 1302.9 495.5C1302.2 500.2 1301.6 504.1 1301.5 504.3C1301.4 504.4 1295.9 503 1289.4 501.1Z"/><path d="M718.2 500.8C710.1 503 702.9 504.9 702.2 505C701.3 505.1 699.9 501.4 698 494.1C689.4 460.5 674.9 434.2 635.1 379.8C595.2 325.4 581.2 295.3 577.5 256.4L576.8 249.6L583.8 242.9C603.3 223.9 603.9 197 585.3 177.5C568.4 159.7 539 159.5 521.6 176.9C503.8 194.7 503.4 222.5 520.7 241.3C525 246 525 246.1 525 253.6C525.1 270.5 530.3 296.5 537.6 316.3C542.8 330.3 553.5 352.2 562 366.1C566 372.7 579.5 392.3 591.9 409.6C625.2 456.2 634.3 471.1 642.3 492.2C646.1 502.1 650 516.9 650 521.4C650 524 649.4 524.5 645.2 526.1Z"/></g></g></g></g></svg></g>`);
+b.push(`<polygon points="${P([[170, 232], [230, 232], [238, 296], [162, 296]])}" fill="#4A4A4A"/>`);
+b.push(`<polygon points="${P([[146, 150], [134, 156], [136, 186], [150, 192]])}" fill="#4A4A4A"/><polygon points="${P(mir([[146, 150], [134, 156], [136, 186], [150, 192]]))}" fill="#7A7A7A"/>`);
+b.push(part2([[150, 112], [170, 84], [200, 76], [230, 84], [250, 112], [256, 160], [248, 206], [226, 240], [200, 250], [174, 240], [152, 206], [144, 160]], SK, SKM, SKL));
+b.push(`<polygon points="${P([[144, 134], [152, 96], [176, 74], [200, 68], [224, 74], [248, 96], [256, 134], [236, 112], [200, 104], [164, 112]])}" fill="${HAIR}"/>`);
+b.push(`<path d="M160 152 Q174 162 188 152 M214 152 Q228 162 242 152" stroke="#0A0A0A" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M158 134 L188 130 M214 130 L244 134" stroke="#0A0A0A" stroke-width="7" stroke-linecap="round"/><path d="M201 154 L195 186 L208 186" stroke="#2C2C2C" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M180 214 Q200 232 222 212" stroke="#0A0A0A" stroke-width="5" stroke-linecap="round" fill="none"/>`);
+const lay = (inner, extra = "") => `<g transform="translate(${cx} ${cy}) rotate(${ang}) scale(${sc}) translate(-200 -600) ${extra}">${inner}</g>`;
+o.push(`<g opacity=".8" filter="url(#shade)">${lay(`<polygon points="200,14 346,150 304,292 610,298 610,330 310,352 308,790 282,1136 118,1136 92,790 90,352 -210,330 -210,298 96,292 54,150" fill="#000"/>`, "translate(-22 20)")}</g>`);
+o.push(lay(b.join("")));
+
+const m = 96 * u;
+o.push(`<text x="${wide ? m : 64 * u}" y="${wide ? H - m : 200 * u}" font-family="Shri" font-size="${(wide ? 96 : 118) * u}" letter-spacing="${2 * u}" fill="#E9E9E9">WEIGHTLESS.</text>`);
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+document.fonts.load("20px Shri"); document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
+</script>
