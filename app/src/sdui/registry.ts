@@ -199,6 +199,11 @@ export const CORE_COMPONENTS = [
    * when what it asked for lands above them (Screen.tsx). Talk scrolls back through the whole chat with it.
    */
   "ScreenStart",
+  /**
+   * The bot's face that a finger turns, as one component (bots/TurnHead.tsx): the head from every angle on one sheet, the drag on the
+   * UI thread, home on a spring. On any page, with or without the gesture and motion blocks, so a long chat never loses it.
+   */
+  "TurnHead",
   /** NOT A COMPONENT — a Camera's `everyMs`: a picture every few seconds by itself, each one `onComplete` (Camera.tsx). */
   "CameraEvery",
   /** NOT A COMPONENT — the action `sendFile`: a file the phone already has (a Camera's picture) to one of our paths (media.ts). */
