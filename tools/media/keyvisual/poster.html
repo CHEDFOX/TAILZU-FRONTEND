@@ -3,102 +3,101 @@
 <style>
 @font-face { font-family: Brico; src: url("../trailer/fonts/bricolage-grotesque-latin-800-normal.woff2"); font-weight: 800; }
 @font-face { font-family: Geist; src: url("../trailer/fonts/Geist[wght].ttf"); font-weight: 100 900; }
-html, body { margin: 0; background: #1C2BD6; }
+@font-face { font-family: News; src: url("../trailer/fonts/newsreader-latin-400-italic.woff2"); font-style: italic; }
+html, body { margin: 0; background: #0F0C0B; }
 svg { display: block; }
-.h { font-family: Brico; font-weight: 800; font-size: 132px; letter-spacing: -4px; fill: #FFF1DC; }
-.s { font-family: Geist; font-weight: 500; font-size: 34px; fill: #FFF1DC; }
-.n { font-family: Geist; font-weight: 700; font-size: 40px; letter-spacing: -1px; fill: #FFF1DC; }
+.h { font-family: Brico; font-weight: 800; font-size: 132px; letter-spacing: -4px; fill: #F3E7D3; }
+.q { font-family: News; font-style: italic; font-size: 42px; fill: #F3E7D3; }
+.s { font-family: Geist; font-weight: 400; font-size: 30px; fill: #F3E7D3; }
+.n { font-family: Geist; font-weight: 700; font-size: 34px; letter-spacing: -.5px; fill: #F3E7D3; }
 </style>
-<svg id="p" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
   <defs>
     <filter id="grain" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/>
-      <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 -.14"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .85  0 0 0 .5 -.2"/>
     </filter>
-    <clipPath id="coat"><path d="M392 1085 L250 1150 Q170 1190 150 1300 L92 1920 L1010 1920 L968 1290 Q950 1180 862 1140 L720 1080 Z"/></clipPath>
-    <clipPath id="face"><path id="faceP" d="M405 700 Q400 560 520 520 Q640 490 690 560 L708 628 L704 650 L752 716 L716 734 L728 760 L714 774 L724 794 L706 812 L708 852 Q690 880 640 876 L560 868 L470 800 Z"/></clipPath>
+    <filter id="far" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="26"/></filter>
+    <filter id="near" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <radialGradient id="room" cx="78%" cy="40%" r="75%"><stop offset="0" stop-color="#2A1A14"/><stop offset=".55" stop-color="#16100E"/><stop offset="1" stop-color="#0D0A09"/></radialGradient>
+    <path id="coatP" d="M392 1085 L250 1150 Q170 1190 150 1300 L92 1920 L1010 1920 L968 1290 Q950 1180 862 1140 L720 1080 Z"/>
+    <path id="faceP" d="M405 700 Q400 560 520 520 Q640 490 690 560 L708 628 L704 650 L752 716 L716 734 L728 760 L714 774 L724 794 L706 812 L708 852 Q690 880 640 876 L560 868 L470 800 Z"/>
+    <path id="neckP" d="M470 820 L640 850 L668 1120 L430 1120 Z"/>
+    <clipPath id="coat"><use href="#coatP"/></clipPath>
+    <clipPath id="face"><use href="#faceP"/></clipPath>
+    <clipPath id="neck"><use href="#neckP"/></clipPath>
   </defs>
 
-  <!-- the ground: one blue, and a sun the size of a thought -->
-  <rect width="1080" height="1920" fill="#1C2BD6"/>
-  <circle cx="610" cy="810" r="430" fill="#2E3FF0"/>
+  <!-- the evening: a warm dark, and the lights of a street out of focus -->
+  <rect width="1080" height="1920" fill="url(#room)"/>
+  <g filter="url(#far)">
+    <circle cx="930" cy="560" r="120" fill="#E39A32" opacity=".5"/>
+    <circle cx="1030" cy="940" r="170" fill="#C8552A" opacity=".42"/>
+    <circle cx="760" cy="420" r="60" fill="#F0B85A" opacity=".4"/>
+    <circle cx="90" cy="1240" r="130" fill="#C8552A" opacity=".16"/>
+    <circle cx="210" cy="620" r="70" fill="#E39A32" opacity=".12"/>
+  </g>
+  <g filter="url(#near)">
+    <circle cx="880" cy="1090" r="34" fill="#F0B85A" opacity=".5"/>
+    <circle cx="1000" cy="700" r="22" fill="#F6CF8A" opacity=".55"/>
+  </g>
 
-  <!-- the person -->
-  <g id="figure" transform="translate(0 40)">
-    <!-- neck -->
-    <path d="M470 820 L640 850 L668 1120 L430 1120 Z" fill="#5A2E1F"/>
-    <path d="M560 868 L648 878 L668 1120 L590 1120 Z" fill="#43200F" opacity=".0"/>
+  <g transform="translate(0 40)">
+    <!-- neck: lit down its front edge -->
+    <use href="#neckP" fill="#A85F33"/>
+    <g clip-path="url(#neck)"><use href="#neckP" fill="#2E1A12" transform="translate(-22 0)"/></g>
 
-    <!-- coat -->
-    <path d="M392 1085 L250 1150 Q170 1190 150 1300 L92 1920 L1010 1920 L968 1290 Q950 1180 862 1140 L720 1080 Z" fill="#F6B50A"/>
+    <!-- coat: dark wool, the light catching its far shoulder and edge -->
+    <use href="#coatP" fill="#B36A3A"/>
     <g clip-path="url(#coat)">
-      <!-- the side away from the light -->
-      <path d="M60 1100 L470 1100 L420 1920 L60 1920 Z" fill="#DC9200"/>
-      <!-- sleeves: a seam of shadow where arm meets body -->
-      <path d="M150 1250 Q120 1520 226 1770 L340 1776 Q296 1520 306 1290 Z" fill="#C07C00"/>
-      <path d="M806 1300 Q800 1520 756 1776 L872 1770 Q990 1500 968 1250 Z" fill="#FFC61A"/>
-      <!-- pockets: a dark slit, the hand gone into it -->
-      <path d="M232 1742 Q300 1716 372 1760 L362 1800 Q296 1764 236 1786 Z" fill="#7A4A00"/>
-      <path d="M724 1760 Q800 1716 868 1742 L864 1786 Q800 1764 734 1800 Z" fill="#7A4A00"/>
-      <!-- buttons -->
-      <circle cx="600" cy="1420" r="20" fill="#141026"/><circle cx="604" cy="1620" r="20" fill="#141026"/><circle cx="608" cy="1820" r="20" fill="#141026"/>
-      <path d="M548 1180 L560 1920" stroke="#B87400" stroke-width="6" fill="none"/>
+      <use href="#coatP" fill="#2B1E1A" transform="translate(-16 14)"/>
+      <path d="M400 1070 L250 1150 Q170 1190 150 1300" stroke="#2B1E1A" stroke-width="44" fill="none"/>
+      <path d="M60 1100 L470 1100 L420 1920 L60 1920 Z" fill="#1C1311"/>
+      <path d="M150 1250 Q120 1520 226 1770 L340 1776 Q296 1520 306 1290 Z" fill="#150E0C"/>
+      <path d="M806 1300 Q800 1520 756 1776 L872 1770 Q990 1500 952 1264 Z" fill="#3A2822"/>
+      <path d="M232 1742 Q300 1716 372 1760 L362 1800 Q296 1764 236 1786 Z" fill="#0A0706"/>
+      <path d="M724 1760 Q800 1716 868 1742 L864 1786 Q800 1764 734 1800 Z" fill="#0A0706"/>
+      <circle cx="600" cy="1420" r="18" fill="#0A0706"/><circle cx="604" cy="1620" r="18" fill="#0A0706"/><circle cx="608" cy="1820" r="18" fill="#0A0706"/>
+      <path d="M548 1180 L560 1920" stroke="#150E0C" stroke-width="6" fill="none"/>
     </g>
     <!-- collar, turned up -->
-    <path d="M392 1085 L452 940 L560 1180 L470 1300 Z" fill="#FFCB2E"/>
-    <path d="M720 1080 L672 950 L560 1180 L640 1310 Z" fill="#DC9200"/>
+    <path d="M392 1085 L452 940 L560 1180 L470 1300 Z" fill="#33231E"/>
+    <path d="M720 1080 L672 950 L560 1180 L640 1310 Z" fill="#B36A3A"/>
+    <path d="M706 1080 L664 968 L560 1180 L634 1300 Z" fill="#231815"/>
     <!-- the jumper in the V -->
-    <path d="M452 1000 L560 1180 L662 1010 L640 900 L470 880 Z" fill="#141026"/>
-    <path d="M470 880 L640 900 L650 960 Q560 1000 462 940 Z" fill="#221A3D"/>
-    <!-- chest pocket, and the phone in it -->
-    <path d="M726 1300 L846 1312 L842 1336 L724 1324 Z" fill="#B87400" clip-path="url(#coat)"/>
-    <g transform="rotate(5 786 1270)">
-      <rect x="746" y="1226" width="78" height="96" rx="12" fill="#141026"/>
-      <rect x="756" y="1250" width="58" height="18" rx="7" fill="#FF3B30"/>
-    </g>
-    <path d="M722 1304 L848 1316 L847 1352 L722 1340 Z" fill="#F6B50A"/>
-    <path d="M722 1304 L848 1316 L847 1330 L722 1318 Z" fill="#DC9200"/>
+    <path d="M452 1000 L560 1180 L662 1010 L640 900 L470 880 Z" fill="#0A0706"/>
+    <path d="M470 880 L640 900 L650 960 Q560 1000 462 940 Z" fill="#17100E"/>
 
     <!-- head, tipped back -->
     <g transform="rotate(-13 560 720)">
-      <!-- hair behind -->
-      <circle cx="455" cy="600" r="215" fill="#141026"/>
-      <circle cx="545" cy="505" r="138" fill="#141026"/>
-      <circle cx="330" cy="720" r="120" fill="#141026"/>
-      <!-- face -->
-      <use href="#faceP" fill="#7A4129"/>
+      <circle cx="455" cy="600" r="215" fill="#070505"/>
+      <circle cx="545" cy="505" r="138" fill="#070505"/>
+      <circle cx="330" cy="720" r="120" fill="#070505"/>
+      <!-- the face: the street's light along the profile, the rest in shade -->
+      <use href="#faceP" fill="#D98A45"/>
       <g clip-path="url(#face)">
-        <!-- the shadow plane: jaw and neck side -->
-        <path d="M380 740 L540 752 L612 836 L664 884 L400 900 Z" fill="#5A2E1F"/>
-        <!-- cheek light -->
-        <path d="M640 600 L700 640 L690 720 L630 700 Z" fill="#8C4E33" opacity=".7"/>
+        <use href="#faceP" fill="#8A4A2A" transform="translate(-14 4)"/>
+        <use href="#faceP" fill="#4A2618" transform="translate(-46 10)"/>
+        <path d="M380 740 L540 752 L612 836 L664 884 L400 900 Z" fill="#2E1A12"/>
       </g>
-      <!-- hairline over the brow -->
-      <path d="M400 720 Q380 520 540 480 Q640 462 684 546 Q636 526 590 560 Q520 600 520 700 Q470 660 430 760 Z" fill="#141026"/>
-      <!-- ear and ring -->
-      <ellipse cx="500" cy="716" rx="26" ry="38" fill="#5A2E1F"/>
-      <circle cx="496" cy="800" r="40" fill="none" stroke="#FFF1DC" stroke-width="11"/>
-      <!-- eye closed, brow easy, the mouth just starting to smile -->
-      <path d="M636 632 Q664 652 692 634" stroke="#141026" stroke-width="9" stroke-linecap="round" fill="none"/>
-      <path d="M622 588 Q660 566 698 584" stroke="#141026" stroke-width="13" stroke-linecap="round" fill="none"/>
-      <path d="M672 770 Q700 786 722 764" stroke="#3A1408" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M400 720 Q380 520 540 480 Q640 462 684 546 Q636 526 590 560 Q520 600 520 700 Q470 660 430 760 Z" fill="#070505"/>
+      <ellipse cx="500" cy="716" rx="26" ry="38" fill="#2E1A12"/>
+      <circle cx="496" cy="800" r="40" fill="none" stroke="#E39A32" stroke-width="9"/>
+      <path d="M636 632 Q664 652 692 634" stroke="#120907" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M622 588 Q660 566 698 584" stroke="#120907" stroke-width="13" stroke-linecap="round" fill="none"/>
+      <path d="M672 770 Q700 786 722 764" stroke="#120907" stroke-width="9" stroke-linecap="round" fill="none"/>
     </g>
   </g>
 
-  <!-- what was said, already done -->
-  <g id="said" fill="#FFF1DC" transform="translate(0 40)">
-    <circle cx="806" cy="700" r="9"/><circle cx="846" cy="664" r="13"/>
-    <g transform="rotate(-8 930 590)"><rect x="872" y="556" width="150" height="72" rx="36"/><path d="M918 592 L940 612 L980 574" stroke="#1C2BD6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
-  </g>
+  <!-- what she said -->
+  <text class="q"><tspan x="792" y="800">Dentist,</tspan><tspan x="792" y="852">Friday at five.</tspan></text>
 
-  <text class="h"><tspan x="64" y="196">Hands in your</tspan><tspan x="64" y="318" fill="#F6B50A">pockets.</tspan></text>
+  <text class="h"><tspan x="64" y="196">Hands in your</tspan><tspan x="64" y="318" fill="#E39A32">pockets.</tspan></text>
 
-  <g id="lock">
-    <image href="../../../app/assets/icon.png" x="64" y="900" width="84" height="84" clip-path="inset(0 round 20px)"/>
-    <text class="n" x="64" y="1034">X0 Bot</text>
-    <text class="s" x="64" y="1080" opacity=".85">Say it. It's done.</text>
-  </g>
+  <text class="n" x="64" y="960">X0 Bot</text>
+  <text class="s" x="64" y="1002" opacity=".7">Say it once.</text>
+  <text class="s" x="64" y="1040" opacity=".7">It's on your day.</text>
 
-  <rect width="1080" height="1920" filter="url(#grain)" opacity=".5" style="mix-blend-mode:multiply"/>
+  <rect width="1080" height="1920" filter="url(#grain)" opacity=".35" style="mix-blend-mode:soft-light"/>
 </svg>
 <script>document.fonts.ready.then(() => { window.__ready = true; });</script>
