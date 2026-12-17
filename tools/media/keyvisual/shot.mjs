@@ -12,7 +12,7 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1 });
-await page.goto(`http://localhost:${server.address().port}/tools/media/keyvisual/${page_}`);
+await page.goto(`http://localhost:${server.address().port}/tools/media/keyvisual/${page_}${page_.includes("?") ? "&" : "?"}w=${w}&h=${h}`);
 await page.waitForFunction("window.__ready"); fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 await page.screenshot({ path: out, clip: { x: 0, y: 0, width: +w, height: +h } });
 await browser.close(); server.close();

@@ -30,18 +30,6 @@ svg { display: block; }
 
   <!-- the evening: a warm dark, and the lights of a street out of focus -->
   <rect width="1080" height="1920" fill="url(#room)"/>
-  <g filter="url(#far)">
-    <circle cx="930" cy="560" r="120" fill="#E39A32" opacity=".5"/>
-    <circle cx="1030" cy="940" r="170" fill="#C8552A" opacity=".42"/>
-    <circle cx="760" cy="420" r="60" fill="#F0B85A" opacity=".4"/>
-    <circle cx="90" cy="1240" r="130" fill="#C8552A" opacity=".16"/>
-    <circle cx="210" cy="620" r="70" fill="#E39A32" opacity=".12"/>
-  </g>
-  <g filter="url(#near)">
-    <circle cx="880" cy="1090" r="34" fill="#F0B85A" opacity=".5"/>
-    <circle cx="1000" cy="700" r="22" fill="#F6CF8A" opacity=".55"/>
-  </g>
-
   <g transform="translate(0 40)">
     <!-- neck: lit down its front edge -->
     <use href="#neckP" fill="#A85F33"/>
@@ -89,14 +77,7 @@ svg { display: block; }
     </g>
   </g>
 
-  <!-- what she said -->
-  <text class="q"><tspan x="792" y="800">Dentist,</tspan><tspan x="792" y="852">Friday at five.</tspan></text>
-
   <text class="h"><tspan x="64" y="196">Hands in your</tspan><tspan x="64" y="318" fill="#E39A32">pockets.</tspan></text>
-
-  <text class="n" x="64" y="960">X0 Bot</text>
-  <text class="s" x="64" y="1002" opacity=".7">Say it once.</text>
-  <text class="s" x="64" y="1040" opacity=".7">It's on your day.</text>
 
   <rect width="1080" height="1920" filter="url(#grain)" opacity=".35" style="mix-blend-mode:soft-light"/>
 </svg>

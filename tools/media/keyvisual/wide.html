@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Brico; src: url("../trailer/fonts/bricolage-grotesque-latin-800-normal.woff2"); font-weight: 800; }
+@font-face { font-family: Geist; src: url("../trailer/fonts/Geist[wght].ttf"); font-weight: 100 900; }
+@font-face { font-family: News; src: url("../trailer/fonts/newsreader-latin-400-italic.woff2"); font-style: italic; }
+html, body { margin: 0; background: #0B0908; }
+svg { display: block; }
+</style>
+<div id="root"></div>
+<script>
+// A wide, low look down an empty street at night: one lamp, one person under it with nothing left to do.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1080, H = +q.get("h") || 1920, wide = W > H;
+const u = Math.min(W, H) / 1080;
+const hy = H * (wide ? .56 : .60);                    // horizon
+const vp = [W * (wide ? .24 : .22), hy];              // where the street runs to
+const fh = wide ? H * .30 : H * .135;                 // the person's height: small in the frame
+const fx = W * (wide ? .66 : .62), fy = hy + (H - hy) * (wide ? .58 : .52);
+const lampBase = [fx + fh * .62, fy - fh * .06], lampH = fh * 2.5, head = [fx + fh * .08, lampBase[1] - lampH];
+const o = [];
+const P = (pts) => pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+const mix = (a, b, s) => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
+
+o.push(`<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090706"/><stop offset="1" stop-color="#1A110D"/></linearGradient>
+  <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17100D"/><stop offset="1" stop-color="#0A0807"/></linearGradient>
+  <radialGradient id="pool"><stop offset="0" stop-color="#F2B45C" stop-opacity=".95"/><stop offset=".45" stop-color="#D9822F" stop-opacity=".5"/><stop offset="1" stop-color="#D9822F" stop-opacity="0"/></radialGradient>
+  <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6C777" stop-opacity=".34"/><stop offset="1" stop-color="#F6C777" stop-opacity=".03"/></linearGradient>
+  <filter id="b1" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="${18 * u}"/></filter>
+  <filter id="b2" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="${6 * u}"/></filter>
+  <filter id="b3" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="${3 * u}"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .85  0 0 0 .5 -.2"/></filter>
+</defs>`);
+o.push(`<rect width="${W}" height="${hy}" fill="url(#sky)"/><rect y="${hy}" width="${W}" height="${H - hy}" fill="url(#road)"/>`);
+
+// the town, far off: a low dark line and its lights
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let x = -20; const town = [[-20, hy]];
+while (x < W + 40) { const w = (30 + rnd() * 70) * u, h = (10 + rnd() * 46) * u * (1 - Math.min(1, Math.abs(x - vp[0]) / W) * .5); town.push([x, hy - h], [x + w, hy - h]); x += w; }
+town.push([W + 40, hy]);
+o.push(`<polygon points="${P(town)}" fill="#0E0A08"/>`);
+// the street: its lines fan out from one point, as a wide lens bends them
+for (let i = -14; i <= 22; i++) { const bx = vp[0] + i * W * .16; o.push(`<line x1="${vp[0]}" y1="${vp[1]}" x2="${bx + (bx - vp[0]) * 1.2}" y2="${H + (H - hy) * 1.2}" stroke="#F3E7D3" stroke-opacity=".035" stroke-width="${1.5 * u}"/>`); }
+for (let d = 1; d <= 16; d++) { const y = hy + (H - hy) * 1.15 / d; o.push(`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#F3E7D3" stroke-opacity="${.05 / Math.sqrt(d) + .012}" stroke-width="${1.5 * u}"/>`); }
+// tram rails sweeping past the camera
+for (const bx of [-.42, -.05]) o.push(`<line x1="${vp[0]}" y1="${vp[1]}" x2="${W * bx}" y2="${H}" stroke="#C98A4A" stroke-opacity=".34" stroke-width="${5 * u}"/>`);
+
+// the lamps down the street, each a smaller copy of the near one
+for (const s of [.46, .25, .14, .08, .045]) {
+  const b = mix(vp, lampBase, s), hh = lampH * s, hd = [b[0] - (lampBase[0] - head[0]) * s, b[1] - hh], f = mix(vp, [fx, fy], s);
+  o.push(`<ellipse cx="${f[0]}" cy="${f[1]}" rx="${fh * 1.3 * s}" ry="${fh * .3 * s}" fill="url(#pool)" opacity=".7"/>`);
+  o.push(`<path d="M${b[0]} ${b[1]} L${b[0]} ${hd[1] + hh * .08} Q${b[0]} ${hd[1]} ${hd[0]} ${hd[1]}" stroke="#231712" stroke-width="${Math.max(1.2, 9 * u * s)}" fill="none"/>`);
+  o.push(`<circle cx="${hd[0]}" cy="${hd[1]}" r="${30 * u * s + 3 * u}" fill="#F0B85A" opacity=".8" filter="url(#b2)"/>`);
+}
+
+// the near lamp: its cone, and the pool it makes
+const rx = fh * 1.35, ry = fh * .33;
+o.push(`<polygon points="${P([head, [fx - rx, fy], [fx + rx, fy]])}" fill="url(#cone)" filter="url(#b2)"/>`);
+o.push(`<ellipse cx="${fx}" cy="${fy}" rx="${rx}" ry="${ry}" fill="url(#pool)"/>`);
+o.push(`<path d="M${lampBase[0]} ${lampBase[1]} L${lampBase[0]} ${head[1] + lampH * .08} Q${lampBase[0]} ${head[1]} ${head[0]} ${head[1]}" stroke="#2A1C16" stroke-width="${10 * u}" fill="none" stroke-linecap="round"/>`);
+o.push(`<path d="M${lampBase[0] - 1.5 * u} ${lampBase[1]} L${lampBase[0] - 1.5 * u} ${head[1] + lampH * .3}" stroke="#B8763E" stroke-width="${2.5 * u}" opacity=".7"/>`);
+o.push(`<circle cx="${head[0]}" cy="${head[1]}" r="${46 * u}" fill="#F0B85A" opacity=".75" filter="url(#b1)"/><ellipse cx="${head[0]}" cy="${head[1]}" rx="${20 * u}" ry="${8 * u}" fill="#FFE9BE"/>`);
+
+// the person: head back, hands in the coat's pockets; drawn in a 100 x 300 box
+const k = fh / 262, fig = (inner, extra = "") => `<g transform="translate(${fx - 50 * k} ${fy - 290 * k}) scale(${k}) ${extra}">${inner}</g>`;
+const body = `
+  <path d="M38 212 L36 280 L26 284 L26 290 L50 290 L52 214 Z M56 214 L58 290 L82 290 L82 284 L70 280 L66 212 Z"/>
+  <path d="M33 82 Q22 86 19 104 L13 150 Q12 160 20 164 L22 218 L80 218 L81 164 Q90 160 88 150 L82 104 Q79 86 68 82 L58 76 L44 76 Z"/>
+  <g transform="rotate(-14 52 58)"><circle cx="43" cy="46" r="27"/><circle cx="54" cy="56" r="18.5"/><path d="M68 46 L76 58 L70 61 L71 68 L62 74 L54 60 Z"/><rect x="44" y="66" width="16" height="16"/></g>`;
+// her shadow, thrown long across the street toward us
+o.push(`<g transform="translate(${fx} ${fy}) skewX(-58) scale(1 -.62) translate(${-fx} ${-fy})" opacity=".8" filter="url(#b3)">${fig(body.replace(/<path|<circle|<rect/g, (m) => m + ' fill="#070504"'))}</g>`);
+o.push(fig(body.replace(/<path|<circle|<rect/g, (m) => m + ' fill="#F2B45C"'), "translate(2.6 -1.6)"));
+o.push(fig(body.replace(/<path|<circle|<rect/g, (m) => m + ' fill="#120C0A"')));
+o.push(fig(`<path d="M20 160 L30 156 L32 166 L22 170 Z M80 160 L70 156 L68 166 L78 170 Z" fill="#050303"/><path d="M50 96 L51 218" stroke="#050303" stroke-width="1.4"/>`));
+
+// the words: small, and where the eye already is
+const T = (x, y, size, text, o_ = {}) => `<text x="${x}" y="${y}" font-family="${o_.f || "Geist"}" font-size="${size * u}" font-weight="${o_.w || 400}" font-style="${o_.i ? "italic" : "normal"}" letter-spacing="${(o_.ls || 0) * u}" fill="${o_.c || "#F3E7D3"}" opacity="${o_.o || 1}" text-anchor="${o_.a || "start"}">${text}</text>`;
+const m = 64 * u;
+o.push(T(m, H - m, wide ? 44 : 48, "Hands in your pockets.", { f: "Brico", w: 800, ls: -1 }));
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+document.fonts.load("800 20px Brico"); document.fonts.load("italic 20px News"); document.fonts.load("20px Geist");
+document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
+</script>
