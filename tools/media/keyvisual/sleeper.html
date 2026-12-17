@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Shri; src: url("fonts/shrikhand-latin-400-normal.woff2"); }
+html, body { margin: 0; background: #0A2227; } svg { display: block; }
+.ink { stroke: #170F12; stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; }
+.line { stroke: #170F12; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.sh { fill: #170F12; opacity: .2; }
+</style>
+<div id="root"></div>
+<script>
+// WAKE ME WHEN IT'S DONE. / IT'S DONE. A night train, a sleeper coach: an old man asleep against the barred window,
+// shawl round him, glasses slipping, the town going by as streaks; on the little table his tea and his phone, lit.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1080, H = +q.get("h") || 1920, wide = W > H, u = Math.min(W, H) / 1080;
+const k = wide ? 1.2 : 1.52, tx = wide ? 520 : -236, ty = H - 900 * k + (wide ? 60 : 70) * u;
+const o = [], f = [];
+o.push(`<defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B272C"/><stop offset="1" stop-color="#184348"/></linearGradient>
+  <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#061A22"/><stop offset=".7" stop-color="#103A44"/><stop offset="1" stop-color="#1B5A5A"/></linearGradient>
+  <filter id="streak" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="16 3"/></filter>
+  <filter id="mid" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${5 * k}"/></filter>
+  <filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="${26 * k}"/></filter>
+  <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="${1.5 * k}" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="lit" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feOffset in="SourceAlpha" dx="${-3.4 * k}" dy="${1 * k}" result="a2"/><feComposite in="SourceAlpha" in2="a2" operator="out" result="band"/><feFlood flood-color="#D8FFF0" flood-opacity=".62"/><feComposite in2="band" operator="in" result="rim0"/><feGaussianBlur in="rim0" stdDeviation="${.8 * k}" result="rim1"/><feComposite in="rim1" in2="SourceAlpha" operator="in" result="rim"/>
+    <feOffset in="SourceAlpha" dx="${18 * k}" dy="${-4 * k}" result="a3"/><feComposite in="SourceAlpha" in2="a3" operator="out" result="b2"/><feFlood flood-color="#041C20" flood-opacity=".55"/><feComposite in2="b2" operator="in" result="sh0"/><feGaussianBlur in="sh0" stdDeviation="${8 * k}" result="sh1"/><feComposite in="sh1" in2="SourceAlpha" operator="in" result="shade"/>
+    <feFlood flood-color="#0E4A4C" flood-opacity=".2"/><feComposite in2="SourceAlpha" operator="in" result="wash"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="wash"/><feMergeNode in="shade"/><feMergeNode in="rim"/></feMerge></filter>
+  <radialGradient id="vig" cx="55%" cy="52%" r="75%"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#01100F" stop-opacity=".7"/></radialGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 .9  0 0 0 .5 -.2"/></filter>
+  <clipPath id="glass"><rect x="392" y="72" width="560" height="436" rx="18"/></clipPath>
+</defs>`);
+o.push(`<rect width="${W}" height="${H}" fill="url(#wall)"/>`);
+
+// ---- the coach, in the same 600 x 900 box as him (it runs on past the frame)
+// wall panels and rivets
+f.push(`<path class="line" d="M-400 20 L1200 20 M-400 560 L1200 560 M340 20 L340 560" style="opacity:.35"/>`);
+for (let x = -380; x < 1200; x += 120) f.push(`<circle cx="${x}" cy="38" r="3.5" fill="#0A2227" opacity=".7"/>`);
+// the window: night outside, the town as streaks, four bars across it
+let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let out = `<rect x="392" y="72" width="560" height="436" fill="url(#night)"/><path d="M392 420 L470 400 L520 414 L600 380 L690 404 L760 372 L860 400 L952 384 L952 508 L392 508 Z" fill="#082026"/>`;
+out += `<g filter="url(#streak)">`; for (let i = 0; i < 16; i++) out += `<ellipse cx="${400 + rnd() * 540}" cy="${150 + rnd() * 300}" rx="${30 + rnd() * 70}" ry="${4 + rnd() * 6}" fill="${["#F4D27A", "#8FE9C2", "#F0A860", "#EAF7E4"][i % 4]}" opacity="${.45 + rnd() * .45}"/>`; out += `</g>`;
+f.push(`<rect class="ink" x="372" y="52" width="600" height="476" rx="30" fill="#0E3237"/><g clip-path="url(#glass)">${out}<path d="M392 72 L560 72 L470 508 L392 508 Z" fill="#fff" opacity=".05"/></g><rect class="ink" x="392" y="72" width="560" height="436" rx="18" fill="none"/>`);
+for (const y of [150, 236, 322, 408]) f.push(`<path class="ink" d="M392 ${y} L952 ${y}" style="stroke:#0B272C;stroke-width:13"/><path d="M392 ${y - 4} L952 ${y - 4}" stroke="#4F8F86" stroke-width="2.4" opacity=".8"/>`);
+// the seat's back behind him, stitched; the berth above, on its chain
+f.push(`<path class="ink" d="M84 380 C84 350 110 336 150 336 L300 336 C330 336 344 352 344 380 L344 940 L84 940 Z" fill="#1B4D57"/><path class="line" d="M108 400 L320 400 M108 520 L320 520 M108 640 L320 640 M108 760 L320 760" style="opacity:.35;stroke-dasharray:10 8"/>`);
+f.push(`<path class="ink" d="M-400 -120 L330 -120 L330 -52 L-400 -52 Z" fill="#12383E"/><path class="line" d="M300 -52 L300 20 M300 -30 l8 8 l-8 8 l8 8" style="opacity:.6"/>`);
+// the fold-down table: a steel tumbler of tea, the phone
+f.push(`<path class="ink" d="M560 600 L1000 600 L1000 622 L560 622 Z" fill="#2B6665"/><path class="ink" d="M600 622 L640 622 L610 700 Z" fill="#12383E"/>`);
+f.push(`<path class="ink" d="M612 536 L662 536 L656 600 L618 600 Z" fill="#B9C6C4"/><path class="ink" d="M612 536 C624 530 650 530 662 536 C650 543 624 543 612 536 Z" fill="#8A5A3A"/><path class="line" d="M626 548 L628 592" style="stroke:#fff;opacity:.6"/><path class="line" d="M630 520 C622 504 640 494 632 478 M646 518 C640 506 650 498 646 486" style="stroke:#EAF7E4;opacity:.5"/>`);
+
+// ---- him
+const SK = "#B07A50", SHW = "#D3C7A6", SHW2 = "#B9AC8A", TUR = "#8E3B40", BRD = "#EEEADF";
+// legs under the shawl's hem, cut by the frame
+f.push(`<path class="ink" d="M300 760 C380 740 470 750 520 790 L540 940 L300 940 Z" fill="#E6DAC0"/><path class="line" d="M360 790 C420 780 470 790 505 812" style="opacity:.4"/>`);
+// the shawl round his shoulders and body, its border; arms folded inside it
+f.push(`<path class="ink" d="M214 438 C186 520 176 680 188 940 L452 940 C482 800 474 610 432 478 C400 420 300 402 214 438 Z" fill="${SHW}"/>`);
+f.push(`<path class="sh" d="M214 438 C186 520 176 680 188 940 L260 940 C246 760 252 560 286 420 Z" style="opacity:.16"/><path class="line" d="M300 470 C290 560 290 660 300 760 M350 480 C356 540 356 600 350 640 M410 500 C424 560 428 620 424 670" style="opacity:.35"/>`);
+f.push(`<path class="line" d="M236 452 C300 520 380 600 452 690" style="stroke:${TUR};stroke-width:6;opacity:.85"/><path class="line" d="M226 468 C292 536 370 612 444 704" style="opacity:.35"/>`);
+f.push(`<path class="ink" d="M226 640 C296 664 380 676 462 664 L466 704 C384 720 296 708 230 686 Z" fill="${SHW2}"/><path class="ink" d="M226 640 C214 644 210 676 230 686 C240 672 238 652 226 640 Z" fill="${SK}"/>`);
+f.push(`<path class="ink" d="M474 604 C402 612 318 632 246 672 L262 704 C330 672 408 652 478 646 Z" fill="${SHW}"/><path class="line" d="M286 668 C340 644 404 630 462 626" style="opacity:.35"/><path class="ink" d="M474 604 C492 600 500 628 478 646 C468 634 468 616 474 604 Z" fill="${SK}"/><path class="line" d="M480 612 l8 6 M478 624 l10 4" style="opacity:.6"/>`);
+f.push(`<g transform="translate(330 548)"><svg x="0" y="0" width="34" height="34" viewBox="0 0 1024 1024" opacity=".9"><defs><clipPath id="tile7"><rect width="1024" height="1024" rx="229"/></clipPath></defs><g clip-path="url(#tile7)"><defs><mask id="vmk7"><rect width="2000" height="2000" fill="#8E3B40"/><path d="M480 938C480 919.2 495.2 904 514 904H1487C1505.8 904 1521 919.2 1521 938V1108C1521 1214 1440.4 1300 1341 1300H660C560.6 1300 480 1214 480 1108Z" fill="#000"/></mask></defs><g transform="translate(512 -10.6) scale(0.74000) translate(-1000.5 0)"><g mask="url(#vmk7)"><g fill="#8E3B40"><path d="M1154 1777.1C1175.1 1775.2 1192.6 1773 1214.1 1769.5C1321.2 1751.8 1423.3 1707.3 1505.5 1642.5C1623.3 1549.5 1698.4 1420.2 1716 1279.8C1717.2 1270.3 1718.4 1261.5 1718.6 1260.3C1719 1258.2 1719.2 1258.2 1748.7 1257.8C1777.6 1257.4 1778.7 1257.3 1786.3 1254.8C1809.8 1247 1826.5 1228.3 1831 1205.2C1831.8 1201.4 1832 1183.1 1831.8 1150.5C1831.5 1102.2 1831.5 1101.4 1829.2 1095C1822 1074.9 1807.4 1060.2 1787.9 1053.5L1779.5 1050.6L1749 1050.2L1718.4 1049.8L1716.6 1035.7C1716.6 706.7 1396 440 1000.5 440C604.8 440 284 712.4 284 1048.5C284 1049.6 277.6 1049.9 253.8 1050.2C220.7 1050.7 217.6 1051.1 205.7 1057.1C193.7 1063 182.1 1074.8 176.5 1086.6C175.1 1089.6 173 1095.5 171.9 1099.7C170.2 1106.7 170 1111 170 1154C170 1196.8 170.2 1201.3 171.9 1208.2C177.6 1230.5 194 1247.7 216.5 1255.1C223 1257.2 225.6 1257.4 253.8 1257.8L284 1258.2L284 1261.8C284 1263.9 285.1 1273.4 286.5 1283C296.1 1351.3 315.6 1409.6 348.8 1470.2C387.4 1540.6 449.3 1609.7 515.5 1656.6C584.8 1705.7 648.4 1735.4 732.5 1757.9C774.5 1769.1 829.3 1776.9 876.5 1778.4C903.8 1779.2 1142.6 1778.1 1154 1777.1Z"/><path d="M1356.8 525C1354.1 524 1352 523 1352 522.7C1352 520 1357.8 486.9 1360.1 476.5C1368.1 440.5 1378.7 410.9 1396.4 375.6C1416.9 334.8 1438.7 304.5 1470 273.4C1495.9 247.7 1516.4 232.8 1545.5 218.5C1570.1 206.4 1592.9 199.4 1617 196.5C1636.1 194.2 1649.3 199.3 1658.4 212.3L1661 216.2L1658.6 220.6C1648.7 238.2 1652.2 261.4 1667 276.1C1674 283.1 1678.6 285.9 1686.9 288.5C1709.4 295.5 1733.4 284.6 1743.9 262.5C1747 255.9 1747.5 253.9 1747.8 245.3C1748.2 237.6 1747.8 234.2 1746.2 228.8C1743.9 221.4 1737.6 211.6 1731.9 206.7C1727.1 202.5 1718.1 197.9 1713.3 197C1709.8 196.4 1709.2 195.8 1705.1 188.5C1697 173.7 1681.6 159.5 1665.9 152C1652.5 145.7 1644.7 144.1 1626 144.1C1608.2 144.1 1598.8 145.3 1578 150.5C1493.8 171.7 1418.8 232.9 1363.7 325.5C1334.7 374.4 1310.7 441.3 1302.9 495.5C1302.2 500.2 1301.6 504.1 1301.5 504.3C1301.4 504.4 1295.9 503 1289.4 501.1Z"/><path d="M718.2 500.8C710.1 503 702.9 504.9 702.2 505C701.3 505.1 699.9 501.4 698 494.1C689.4 460.5 674.9 434.2 635.1 379.8C595.2 325.4 581.2 295.3 577.5 256.4L576.8 249.6L583.8 242.9C603.3 223.9 603.9 197 585.3 177.5C568.4 159.7 539 159.5 521.6 176.9C503.8 194.7 503.4 222.5 520.7 241.3C525 246 525 246.1 525 253.6C525.1 270.5 530.3 296.5 537.6 316.3C542.8 330.3 553.5 352.2 562 366.1C566 372.7 579.5 392.3 591.9 409.6C625.2 456.2 634.3 471.1 642.3 492.2C646.1 502.1 650 516.9 650 521.4C650 524 649.4 524.5 645.2 526.1Z"/></g></g></g></g></svg></g>`);
+// his head, tipped against the window's frame
+const hd = [];
+hd.push(`<path class="ink" d="M272 252 L382 250 C390 268 396 284 412 302 L394 314 L398 322 C388 330 380 330 372 332 L300 366 L278 372 C266 332 264 290 272 252 Z" fill="${SK}"/><path class="sh" d="M272 252 L312 252 C300 290 300 330 306 364 L278 372 C266 332 264 290 272 252 Z" style="opacity:.14"/>`);
+hd.push(`<path class="ink" d="M300 284 C288 278 280 292 284 306 C288 318 300 318 304 308 Z" fill="${SK}"/>`);
+// beard and moustache
+hd.push(`<path class="ink" d="M372 326 C394 348 398 382 388 424 C376 474 352 506 326 522 C300 482 276 420 276 336 C300 326 340 320 372 326 Z" fill="${BRD}"/><path class="line" d="M330 356 C326 400 330 450 334 500 M354 346 C356 392 352 440 344 486 M374 348 C378 384 372 426 362 462 M312 366 C308 410 314 452 322 492" style="opacity:.3"/>`);
+hd.push(`<path class="ink" d="M366 316 C380 310 398 314 408 324 C396 334 378 336 366 332 C358 328 358 320 366 316 Z" fill="${BRD}"/>`);
+// glasses slipping down his nose; eye shut behind them; a white brow
+hd.push(`<circle cx="374" cy="292" r="21" fill="#BFE9E0" fill-opacity=".16" class="ink" style="stroke-width:3.6"/><path class="line" d="M354 288 L302 282" style="stroke-width:3.2"/><path class="line" d="M362 292 q10 7 20 0" style="stroke-width:2.6"/><path class="line" d="M356 262 q14 -8 30 -2" style="stroke:${BRD};stroke-width:6"/>`);
+// the turban: a dome, its folds meeting over the brow
+hd.push(`<path class="ink" d="M250 256 C234 178 296 124 362 136 C416 146 426 212 394 254 L382 250 C352 240 318 242 292 252 C278 260 262 262 250 256 Z" fill="${TUR}"/>`);
+hd.push(`<path class="line" d="M300 250 C304 210 330 170 372 150 M318 246 C326 214 350 186 392 174 M340 244 C350 222 372 206 406 204 M268 248 C262 208 280 170 316 146" style="opacity:.5"/><path class="ink" d="M292 252 C318 240 352 240 382 250 C352 254 318 256 292 252 Z" fill="#6E2C32"/>`);
+f.push(`<g transform="rotate(15 330 420)">${hd.join("")}</g>`);
+
+const at = `translate(${tx} ${ty}) scale(${k})`;
+o.push(`<g filter="url(#lit)"><g filter="url(#wob)"><g transform="${at}">${f.join("")}</g></g></g>`);
+// the phone on the table, last, so its light lies over everything near it
+const P = (x, y) => [tx + x * k, ty + y * k], [px, py] = P(720, 600);
+o.push(`<ellipse cx="${px + 60 * k}" cy="${py - 30 * k}" rx="${190 * k}" ry="${120 * k}" fill="#7CFFCB" opacity=".3" filter="url(#glow)" style="mix-blend-mode:screen"/>`);
+o.push(`<path class="ink" d="M${px} ${py - 4 * k} L${px + 118 * k} ${py - 4 * k} L${px + 104 * k} ${py - 22 * k} L${px + 14 * k} ${py - 22 * k} Z" fill="#B8FFE2" style="stroke-width:${3 * k}"/><path class="ink" d="M${px} ${py - 4 * k} L${px + 118 * k} ${py - 4 * k} L${px + 118 * k} ${py + 4 * k} L${px} ${py + 4 * k} Z" fill="#0E2B2E" style="stroke-width:${3 * k}"/>`);
+o.push(`<path d="M${px + 44 * k} ${py - 13 * k} l${8 * k} ${5 * k} l${16 * k} ${-9 * k}" stroke="#0E2B2E" stroke-width="${3.4 * k}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
+
+o.push(`<rect width="${W}" height="${H}" fill="url(#vig)"/>`);
+const m = (wide ? 96 : 64) * u, fs = (wide ? 64 : 84) * u, y0 = (wide ? 170 : 190) * u;
+const lines = wide ? [["WAKE ME WHEN IT'S DONE.", "#F1EAD2"], ["IT'S DONE.", "#8DFFD2"]] : [["WAKE ME WHEN", "#F1EAD2"], ["IT'S DONE.", "#F1EAD2"], ["IT'S DONE.", "#8DFFD2"]];
+o.push(`<text font-family="Shri" letter-spacing="${1.5 * u}" font-size="${fs}">${lines.map(([t, c], i) => `<tspan x="${m}" y="${y0 + i * fs * 1.16}" fill="${c}">${t}</tspan>`).join("")}</text>`);
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".28" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+document.fonts.load("20px Shri"); document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
+</script>
