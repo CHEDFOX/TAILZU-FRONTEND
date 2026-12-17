@@ -49,7 +49,7 @@ struct TalkView: View {
         }
         .frame(maxWidth: .infinity)
       }
-      .navigationTitle("Talk")
+      // No title: Blip is the page.
     }
     .onDisappear { talk.cancel() }
   }
