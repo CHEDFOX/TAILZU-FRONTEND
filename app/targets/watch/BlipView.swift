@@ -70,6 +70,8 @@ final class BlipMotion {
   private var waveK = 0.0, eyeK = 0.0, mouthK = 0.0, springK = 0.0, talkK = 0.0
   private var springX = 0.0, springV = 0.0, springSign = 1.0
   private var lastLevel = 0.0, loud = false, lastOnset = -1e9, slowBlinkAt = -1e9
+  /// Each syllable's ring of amber dots, flowing out from his antenna's ball (the desktop's `ripple`): when, and how loud.
+  private var ripples: [(t0: Double, s: Double)] = []
 
   func draw(_ context: GraphicsContext, size: CGSize, t: Double, k: Double, act: BlipAct, level: Double, talkSeconds: Double) {
     // ---- what the moment asks of him
@@ -116,10 +118,13 @@ final class BlipMotion {
     if act == .listening {
       if level > lastLevel + 0.12 && level > 0.25 && t - lastOnset > 0.1 {
         lastOnset = t; springSign = -springSign; springV += springSign * (1.6 + 2.6 * level)
+        ripples.append((t, 0.55 + 0.45 * level))
+        if ripples.count > 5 { ripples.removeFirst() }
       }
       if level > 0.3 { loud = true } else if loud && level < 0.12 { loud = false; slowBlinkAt = t; springV += -springSign * 1.2 }
     }
     lastLevel = level
+    ripples.removeAll { t - $0.t0 > 0.9 }
     let tt = talking ? voice : 0
     talkK += (tt - talkK) * (1 - exp(-(tt > talkK ? 45 : 16) * dt))
     let n = max(1, Int(ceil(dt / 0.008)))
@@ -248,16 +253,25 @@ final class BlipMotion {
     stalks.addLine(to: CGPoint(x: hx + 0.092 * H - spr * 0.012 * H, y: hy - R * 1.24))
     stalks.addLine(to: CGPoint(x: hx + 0.142 * H - spr * 0.03 * H, y: hy - R * 1.17 + abs(spr) * 0.01 * H))
     head.stroke(stalks, with: .color(pale), style: StrokeStyle(lineWidth: max(1.2, 0.016 * H), lineCap: .round, lineJoin: .round))
-    let br = 0.03 * H
+    // The ball: amber while live, a little fuller as the voice rises.
+    let br = 0.03 * H * (1 + 0.25 * waveK * clamp(level))
     head.fill(Path(ellipseIn: CGRect(x: kx - br, y: ky - br, width: 2 * br, height: 2 * br)), with: .color(live ? amber : pale))
-    // HEARING YOU: three arcs coming in to the ball, brighter the louder the voice.
+    // HEARING YOU: each syllable a ring of small amber dots, flowing out from the ball and fading as it goes; nothing
+    // between words. Dots, like the rest of him.
     if waveK > 0.01 {
-      for w in 0..<3 {
-        let ph = (t * 1.3 + Double(w) / 3).truncatingRemainder(dividingBy: 1)
-        let rr = br * (5.4 - 3.6 * ph)
-        var arc = Path()
-        arc.addArc(center: CGPoint(x: kx, y: ky), radius: rr, startAngle: .radians(-Double.pi * 0.82), endAngle: .radians(-Double.pi * 0.18), clockwise: false)
-        head.stroke(arc, with: .color(amber.opacity(waveK * (0.3 + 0.7 * clamp(level)) * sin(Double.pi * ph))), lineWidth: max(1.2, 0.02 * H))
+      for rp in ripples {
+        let a = clamp((t - rp.t0) / 0.9)
+        let ring = br * 1.8 + a * 0.3 * H
+        let alpha = waveK * rp.s * pow(1 - a, 1.5)
+        let count = 12
+        let dr = max(0.6, cell * 0.38)
+        var ringDots = Path()
+        for d in 0..<count {
+          let th = Double(d) / Double(count) * TAU + a * 0.6
+          let x = kx + cos(th) * ring, y = ky + sin(th) * ring
+          ringDots.addEllipse(in: CGRect(x: x - dr, y: y - dr, width: 2 * dr, height: 2 * dr))
+        }
+        head.fill(ringDots, with: .color(amber.opacity(alpha)))
       }
     }
 
