@@ -37,42 +37,59 @@ o.push(`</g>`);
 for (let i = -30; i < 60; i++) { const x = i * 120 * u; o.push(`<line x1="${x}" y1="0" x2="${x + H * .22}" y2="${H}" stroke="#fff" stroke-opacity=".028" stroke-width="${2 * u}"/>`); }
 
 // the person, drawn standing in a 400 x 1160 box, then laid down
-const SK = "#474747", SKL = "#8E8E8E", HD = "#343434", HDS = "#2A2A2A", TR = "#1F1F1F", TR2 = "#262626", HAIR = "#060606";
+const SK = "#5C5C5C", SKL = "#8E8E8E", HD = "#343434", HDS = "#2A2A2A", TR = "#1F1F1F", TR2 = "#262626", HAIR = "#060606";
 const body = [];
-// arms behind the head: shoulder, elbow far out, hand tucked under
-// upper arm out to the elbow, forearm back under the head: two planes each
-body.push(part([[100, 292], [150, 330], [62, 196], [6, 172]], HDS));
-body.push(part([[6, 172], [62, 196], [176, 150], [166, 96]], "#303030"));
-body.push(part([[300, 292], [250, 330], [338, 196], [394, 172]], HD));
-body.push(part([[394, 172], [338, 196], [224, 150], [234, 96]], "#3C3C3C"));
-// legs, ankles crossed; shoes
-body.push(part([[104, 610], [202, 610], [286, 1016], [214, 1032]], TR));
-body.push(`<g transform="rotate(16 250 1070)">${part([[214, 1010], [286, 1010], [292, 1120], [272, 1150], [228, 1150], [208, 1120]], "#8C8C8C", "#E0E0E0")}</g>`);
-body.push(part([[198, 610], [296, 610], [186, 1032], [114, 1016]], TR2));
-body.push(`<g transform="rotate(-16 150 1070)">${part([[114, 1010], [186, 1010], [192, 1120], [172, 1150], [128, 1150], [108, 1120]], "#9A9A9A", "#EDEDED")}</g>`);
-// hoodie: body, the hood flat on the floor round the head, pocket, the mark
-body.push(part([[108, 286], [292, 286], [304, 640], [96, 640]], HD));
-body.push(`<polygon points="${P([[108, 286], [200, 286], [200, 640], [96, 640]])}" fill="${HDS}" opacity=".7"/>`);
-body.push(`<path d="M140 520 L260 520 L282 606 L118 606 Z" fill="none" stroke="#161616" stroke-width="5"/>`);
-body.push(`<path d="M182 290 L176 400 M218 290 L226 384" stroke="#BDBDBD" stroke-width="5" stroke-linecap="round"/>`);
-body.push(`<g transform="translate(226 330)"><svg x="0" y="0" width="46" height="46" viewBox="0 0 1024 1024" opacity=".9"><defs><clipPath id="tile2"><rect width="1024" height="1024" rx="229"/></clipPath></defs><g clip-path="url(#tile2)"><defs><mask id="vmk2"><rect width="2000" height="2000" fill="#C9C9C9"/><path d="M480 938C480 919.2 495.2 904 514 904H1487C1505.8 904 1521 919.2 1521 938V1108C1521 1214 1440.4 1300 1341 1300H660C560.6 1300 480 1214 480 1108Z" fill="#000"/></mask></defs><g transform="translate(512 -10.6) scale(0.74000) translate(-1000.5 0)"><g mask="url(#vmk2)"><g fill="#C9C9C9"><path d="M1154 1777.1C1175.1 1775.2 1192.6 1773 1214.1 1769.5C1321.2 1751.8 1423.3 1707.3 1505.5 1642.5C1623.3 1549.5 1698.4 1420.2 1716 1279.8C1717.2 1270.3 1718.4 1261.5 1718.6 1260.3C1719 1258.2 1719.2 1258.2 1748.7 1257.8C1777.6 1257.4 1778.7 1257.3 1786.3 1254.8C1809.8 1247 1826.5 1228.3 1831 1205.2C1831.8 1201.4 1832 1183.1 1831.8 1150.5C1831.5 1102.2 1831.5 1101.4 1829.2 1095C1822 1074.9 1807.4 1060.2 1787.9 1053.5L1779.5 1050.6L1749 1050.2L1718.4 1049.8L1716.6 1035.7C1716.6 706.7 1396 440 1000.5 440C604.8 440 284 712.4 284 1048.5C284 1049.6 277.6 1049.9 253.8 1050.2C220.7 1050.7 217.6 1051.1 205.7 1057.1C193.7 1063 182.1 1074.8 176.5 1086.6C175.1 1089.6 173 1095.5 171.9 1099.7C170.2 1106.7 170 1111 170 1154C170 1196.8 170.2 1201.3 171.9 1208.2C177.6 1230.5 194 1247.7 216.5 1255.1C223 1257.2 225.6 1257.4 253.8 1257.8L284 1258.2L284 1261.8C284 1263.9 285.1 1273.4 286.5 1283C296.1 1351.3 315.6 1409.6 348.8 1470.2C387.4 1540.6 449.3 1609.7 515.5 1656.6C584.8 1705.7 648.4 1735.4 732.5 1757.9C774.5 1769.1 829.3 1776.9 876.5 1778.4C903.8 1779.2 1142.6 1778.1 1154 1777.1Z"/><path d="M1356.8 525C1354.1 524 1352 523 1352 522.7C1352 520 1357.8 486.9 1360.1 476.5C1368.1 440.5 1378.7 410.9 1396.4 375.6C1416.9 334.8 1438.7 304.5 1470 273.4C1495.9 247.7 1516.4 232.8 1545.5 218.5C1570.1 206.4 1592.9 199.4 1617 196.5C1636.1 194.2 1649.3 199.3 1658.4 212.3L1661 216.2L1658.6 220.6C1648.7 238.2 1652.2 261.4 1667 276.1C1674 283.1 1678.6 285.9 1686.9 288.5C1709.4 295.5 1733.4 284.6 1743.9 262.5C1747 255.9 1747.5 253.9 1747.8 245.3C1748.2 237.6 1747.8 234.2 1746.2 228.8C1743.9 221.4 1737.6 211.6 1731.9 206.7C1727.1 202.5 1718.1 197.9 1713.3 197C1709.8 196.4 1709.2 195.8 1705.1 188.5C1697 173.7 1681.6 159.5 1665.9 152C1652.5 145.7 1644.7 144.1 1626 144.1C1608.2 144.1 1598.8 145.3 1578 150.5C1493.8 171.7 1418.8 232.9 1363.7 325.5C1334.7 374.4 1310.7 441.3 1302.9 495.5C1302.2 500.2 1301.6 504.1 1301.5 504.3C1301.4 504.4 1295.9 503 1289.4 501.1Z"/><path d="M718.2 500.8C710.1 503 702.9 504.9 702.2 505C701.3 505.1 699.9 501.4 698 494.1C689.4 460.5 674.9 434.2 635.1 379.8C595.2 325.4 581.2 295.3 577.5 256.4L576.8 249.6L583.8 242.9C603.3 223.9 603.9 197 585.3 177.5C568.4 159.7 539 159.5 521.6 176.9C503.8 194.7 503.4 222.5 520.7 241.3C525 246 525 246.1 525 253.6C525.1 270.5 530.3 296.5 537.6 316.3C542.8 330.3 553.5 352.2 562 366.1C566 372.7 579.5 392.3 591.9 409.6C625.2 456.2 634.3 471.1 642.3 492.2C646.1 502.1 650 516.9 650 521.4C650 524 649.4 524.5 645.2 526.1Z"/></g></g></g></g></svg></g>`);
-// neck, head, hair, beard; eyes shut
-body.push(`<polygon points="${P([[172, 236], [228, 236], [236, 300], [164, 300]])}" fill="${SK}"/>`);
-body.push(part([[146, 108], [176, 78], [224, 78], [254, 108], [258, 190], [232, 244], [168, 244], [142, 190]], SK, SKL));
-body.push(`<polygon points="${P([[146, 190], [168, 206], [232, 206], [256, 186], [234, 246], [200, 258], [166, 246]])}" fill="#141414"/>`);
-body.push(`<polygon points="${P([[140, 128], [150, 84], [182, 60], [222, 60], [252, 84], [262, 128], [240, 112], [200, 104], [160, 112]])}" fill="${HAIR}"/>`);
-body.push(`<path d="M160 150 Q174 160 188 150 M214 150 Q228 160 242 150" stroke="#0A0A0A" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M158 132 L188 128 M214 128 L244 132" stroke="#0A0A0A" stroke-width="8" stroke-linecap="round"/><path d="M200 152 L194 184 L206 184" stroke="#2A2A2A" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M184 214 Q200 226 218 212" stroke="#4A4A4A" stroke-width="5" stroke-linecap="round" fill="none"/>`);
+const mir = (pts) => pts.map(([x, y]) => [400 - x, y]);
+/** A plane with two steps of light along its lit edge, as on her face in HANDLED. */
+const part2 = (pts, fill, mid, lit) => { const id = "c" + (n++);
+  return `<clipPath id="${id}"><polygon points="${P(pts)}"/></clipPath><polygon points="${P(pts)}" fill="${lit}"/><g clip-path="url(#${id})"><polygon points="${P(pts)}" fill="${mid}" transform="translate(-5 4)"/><polygon points="${P(pts)}" fill="${fill}" transform="translate(-15 11)"/></g>`; };
+// the hood, flat on the floor behind the head
+body.push(part([[136, 62], [200, 40], [264, 62], [292, 132], [284, 236], [116, 236], [108, 132]], "#222222", "#7A7A7A"));
+// arms behind the head: upper arm out to the elbow, forearm back in under the hood, a cuff at each wrist
+const upL = [[104, 288], [152, 328], [72, 216], [14, 198]], foL = [[14, 198], [72, 216], [172, 170], [160, 114]], cuL = [[146, 120], [160, 114], [172, 170], [156, 177]];
+body.push(part(upL, HDS), part(foL, "#303030"), part(cuL, "#1C1C1C", "#8A8A8A"));
+body.push(part(mir(upL), HD), part(mir(foL), "#3D3D3D"), part(mir(cuL), "#222222", "#9A9A9A"));
+// legs: thigh, knee, shin; the far one first, the near one over it at the ankles; a sock at each cuff
+const legA = [[102, 648], [204, 648], [214, 840], [254, 1034], [194, 1048], [140, 842]], legB = mir(legA);
+body.push(part(legA, TR));
+body.push(part([[194, 1048], [254, 1034], [260, 1056], [200, 1070]], "#B8B8B8", "#F0F0F0"));
+body.push(part(legB, TR2));
+body.push(part(mir([[194, 1048], [254, 1034], [260, 1056], [200, 1070]]), "#C6C6C6", "#F4F4F4"));
+// trainers, seen from above: sole, upper, toe cap, three laces
+const shoe = (x, y, r, up) => `<g transform="translate(${x} ${y}) rotate(${r}) translate(-36 0)">
+  <path d="M10 0 L62 0 Q74 62 66 112 Q58 152 36 152 Q14 152 6 112 Q-2 62 10 0 Z" fill="#EDEDED"/>
+  <path d="M10 0 L62 0 Q74 62 66 112 Q58 152 36 152 Q14 152 6 112 Q-2 62 10 0 Z" fill="${up}" transform="translate(-4 3) translate(36 76) scale(.86) translate(-36 -76)"/>
+  <path d="M12 104 Q36 92 60 104" stroke="#5A5A5A" stroke-width="4" fill="none"/>
+  <path d="M22 26 L50 26 M21 44 L51 44 M20 62 L52 62" stroke="#F2F2F2" stroke-width="5" stroke-linecap="round"/></g>`;
+body.push(shoe(232, 1054, -16, "#8A8A8A"), shoe(168, 1054, 16, "#9C9C9C"));
+// the hoodie: shoulders and body, the shaded side, hem, pocket, strings, the mark
+const torso = [[150, 262], [250, 262], [304, 292], [310, 470], [300, 656], [100, 656], [90, 470], [96, 292]];
+body.push(part(torso, HD));
+body.push(`<clipPath id="cTor"><polygon points="${P(torso)}"/></clipPath><g clip-path="url(#cTor)"><polygon points="${P([[80, 250], [196, 250], [186, 670], [80, 670]])}" fill="${HDS}"/><rect x="80" y="630" width="240" height="30" fill="#232323"/></g>`);
+body.push(part([[144, 516], [256, 516], [284, 606], [116, 606]], "#2B2B2B", "#6E6E6E", [0, 5]));
+body.push(`<path d="M184 286 L178 398 M216 286 L224 380" stroke="#C4C4C4" stroke-width="5" stroke-linecap="round"/><circle cx="178" cy="402" r="5" fill="#C4C4C4"/><circle cx="224" cy="384" r="5" fill="#C4C4C4"/>`);
+body.push(`<g transform="translate(232 326)"><svg x="0" y="0" width="46" height="46" viewBox="0 0 1024 1024" opacity=".9"><defs><clipPath id="tile2"><rect width="1024" height="1024" rx="229"/></clipPath></defs><g clip-path="url(#tile2)"><defs><mask id="vmk2"><rect width="2000" height="2000" fill="#C9C9C9"/><path d="M480 938C480 919.2 495.2 904 514 904H1487C1505.8 904 1521 919.2 1521 938V1108C1521 1214 1440.4 1300 1341 1300H660C560.6 1300 480 1214 480 1108Z" fill="#000"/></mask></defs><g transform="translate(512 -10.6) scale(0.74000) translate(-1000.5 0)"><g mask="url(#vmk2)"><g fill="#C9C9C9"><path d="M1154 1777.1C1175.1 1775.2 1192.6 1773 1214.1 1769.5C1321.2 1751.8 1423.3 1707.3 1505.5 1642.5C1623.3 1549.5 1698.4 1420.2 1716 1279.8C1717.2 1270.3 1718.4 1261.5 1718.6 1260.3C1719 1258.2 1719.2 1258.2 1748.7 1257.8C1777.6 1257.4 1778.7 1257.3 1786.3 1254.8C1809.8 1247 1826.5 1228.3 1831 1205.2C1831.8 1201.4 1832 1183.1 1831.8 1150.5C1831.5 1102.2 1831.5 1101.4 1829.2 1095C1822 1074.9 1807.4 1060.2 1787.9 1053.5L1779.5 1050.6L1749 1050.2L1718.4 1049.8L1716.6 1035.7C1716.6 706.7 1396 440 1000.5 440C604.8 440 284 712.4 284 1048.5C284 1049.6 277.6 1049.9 253.8 1050.2C220.7 1050.7 217.6 1051.1 205.7 1057.1C193.7 1063 182.1 1074.8 176.5 1086.6C175.1 1089.6 173 1095.5 171.9 1099.7C170.2 1106.7 170 1111 170 1154C170 1196.8 170.2 1201.3 171.9 1208.2C177.6 1230.5 194 1247.7 216.5 1255.1C223 1257.2 225.6 1257.4 253.8 1257.8L284 1258.2L284 1261.8C284 1263.9 285.1 1273.4 286.5 1283C296.1 1351.3 315.6 1409.6 348.8 1470.2C387.4 1540.6 449.3 1609.7 515.5 1656.6C584.8 1705.7 648.4 1735.4 732.5 1757.9C774.5 1769.1 829.3 1776.9 876.5 1778.4C903.8 1779.2 1142.6 1778.1 1154 1777.1Z"/><path d="M1356.8 525C1354.1 524 1352 523 1352 522.7C1352 520 1357.8 486.9 1360.1 476.5C1368.1 440.5 1378.7 410.9 1396.4 375.6C1416.9 334.8 1438.7 304.5 1470 273.4C1495.9 247.7 1516.4 232.8 1545.5 218.5C1570.1 206.4 1592.9 199.4 1617 196.5C1636.1 194.2 1649.3 199.3 1658.4 212.3L1661 216.2L1658.6 220.6C1648.7 238.2 1652.2 261.4 1667 276.1C1674 283.1 1678.6 285.9 1686.9 288.5C1709.4 295.5 1733.4 284.6 1743.9 262.5C1747 255.9 1747.5 253.9 1747.8 245.3C1748.2 237.6 1747.8 234.2 1746.2 228.8C1743.9 221.4 1737.6 211.6 1731.9 206.7C1727.1 202.5 1718.1 197.9 1713.3 197C1709.8 196.4 1709.2 195.8 1705.1 188.5C1697 173.7 1681.6 159.5 1665.9 152C1652.5 145.7 1644.7 144.1 1626 144.1C1608.2 144.1 1598.8 145.3 1578 150.5C1493.8 171.7 1418.8 232.9 1363.7 325.5C1334.7 374.4 1310.7 441.3 1302.9 495.5C1302.2 500.2 1301.6 504.1 1301.5 504.3C1301.4 504.4 1295.9 503 1289.4 501.1Z"/><path d="M718.2 500.8C710.1 503 702.9 504.9 702.2 505C701.3 505.1 699.9 501.4 698 494.1C689.4 460.5 674.9 434.2 635.1 379.8C595.2 325.4 581.2 295.3 577.5 256.4L576.8 249.6L583.8 242.9C603.3 223.9 603.9 197 585.3 177.5C568.4 159.7 539 159.5 521.6 176.9C503.8 194.7 503.4 222.5 520.7 241.3C525 246 525 246.1 525 253.6C525.1 270.5 530.3 296.5 537.6 316.3C542.8 330.3 553.5 352.2 562 366.1C566 372.7 579.5 392.3 591.9 409.6C625.2 456.2 634.3 471.1 642.3 492.2C646.1 502.1 650 516.9 650 521.4C650 524 649.4 524.5 645.2 526.1Z"/></g></g></g></g></svg></g>`);
+// neck, ears, head, hair, beard; eyes shut, the start of a smile
+body.push(`<polygon points="${P([[170, 232], [230, 232], [238, 296], [162, 296]])}" fill="#4A4A4A"/>`);
+body.push(`<polygon points="${P([[146, 150], [134, 156], [136, 186], [150, 192]])}" fill="#3A3A3A"/><polygon points="${P(mir([[146, 150], [134, 156], [136, 186], [150, 192]]))}" fill="#7A7A7A"/>`);
+body.push(part2([[150, 112], [170, 84], [200, 76], [230, 84], [250, 112], [256, 160], [248, 206], [226, 240], [200, 250], [174, 240], [152, 206], [144, 160]], SK, "#808080", "#B8B8B8"));
+body.push(`<polygon points="${P([[150, 194], [170, 208], [200, 202], [230, 208], [250, 194], [244, 226], [224, 246], [200, 254], [176, 246], [156, 226]])}" fill="#101010"/>`);
+body.push(`<polygon points="${P([[144, 134], [150, 98], [174, 72], [200, 64], [226, 72], [250, 98], [256, 134], [238, 116], [200, 108], [162, 116]])}" fill="${HAIR}"/>`);
+body.push(`<path d="M160 152 Q174 162 188 152 M214 152 Q228 162 242 152" stroke="#0A0A0A" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M158 134 L188 130 M214 130 L244 134" stroke="#0A0A0A" stroke-width="8" stroke-linecap="round"/><path d="M201 154 L195 186 L208 186" stroke="#2C2C2C" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M184 220 Q200 232 218 218" stroke="#5A5A5A" stroke-width="5" stroke-linecap="round" fill="none"/>`);
 const sc = wide ? .86 : 1.08, ang = wide ? -62 : -20, cx = wide ? 1180 : 560, cy = wide ? 540 : 1060;
 const lay = (inner, extra = "") => `<g transform="translate(${cx} ${cy}) rotate(${ang}) scale(${sc}) translate(-200 -600) ${extra}">${inner}</g>`;
-o.push(`<g opacity=".75" filter="url(#shade)">${lay(`<polygon points="100,292 6,172 166,96 234,96 394,172 300,292" fill="#000"/><polygon points="96,70 304,70 330,250 304,640 286,1016 290,1150 110,1150 114,1016 96,640 70,250" fill="#000"/>`, "translate(-26 22)")}</g>`);
+if (q.get("behind") === "1") o.push(wide
+  ? `<text x="${W / 2}" y="${H * .5 + 118}" text-anchor="middle" font-family="Shri" font-size="330" letter-spacing="6" fill="#E4E4E4">OFF DUTY.</text>`
+  : `<text text-anchor="middle" font-family="Shri" font-size="290" letter-spacing="2" fill="#E4E4E4"><tspan x="${W / 2}" y="${H * .5 - 40}">OFF</tspan><tspan x="${W / 2}" y="${H * .5 + 230}">DUTY.</tspan></text>`);
+o.push(`<g opacity=".75" filter="url(#shade)">${lay(`<polygon points="104,288 14,198 160,114 136,62 200,40 264,62 240,114 386,198 296,288 310,470 300,656 250,842 300,1050 290,1200 110,1200 100,1050 150,842 100,656 90,470" fill="#000"/>`, "translate(-26 22)")}</g>`);
 o.push(lay(body.join("")));
 
 // the phone, face down, a reach away
 const ph = wide ? [560, 640, 24] : [190, 1380, -22];
 o.push(`<g transform="translate(${ph[0]} ${ph[1]}) rotate(${ph[2]}) scale(${u * (wide ? 1 : 1.25)})"><rect x="-4" y="6" width="74" height="140" rx="14" fill="#000" opacity=".6" filter="url(#soft)"/><rect width="70" height="136" rx="13" fill="#9A9A9A"/><rect x="-3" y="2.5" width="70" height="136" rx="13" fill="#1A1A1A" clip-path="inset(0 round 13px)"/><rect x="8" y="10" width="22" height="22" rx="7" fill="#0A0A0A"/><circle cx="19" cy="21" r="5" fill="#3A3A3A"/></g>`);
 
-const m = 96 * u;
-o.push(`<text x="${wide ? m : 64 * u}" y="${wide ? H - m : 200 * u}" font-family="Shri" font-size="${(wide ? 96 : 150) * u}" letter-spacing="${2 * u}" fill="#E9E9E9">OFF DUTY.</text>`);
+const m = 96 * u, behind = q.get("behind") === "1";
+if (!behind) o.push(`<text x="${wide ? m : 64 * u}" y="${wide ? H - m : 200 * u}" font-family="Shri" font-size="${(wide ? 96 : 150) * u}" letter-spacing="${2 * u}" fill="#E9E9E9">OFF DUTY.</text>`);
 o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
 document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
 document.fonts.load("20px Shri"); document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
