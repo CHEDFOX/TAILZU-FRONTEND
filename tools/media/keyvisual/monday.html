@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Shri; src: url("fonts/shrikhand-latin-400-normal.woff2"); }
+html, body { margin: 0; background: #0B0B0B; } svg { display: block; }
+</style>
+<div id="root"></div>
+<script>
+// MONDAY CALLED. THE BOTS PICKED UP. Dawn from a rooftop: someone on the ledge with a mug, legs over the edge,
+// the sun coming up huge behind the town, the phone ringing on the ledge behind her and left to ring.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1920, H = +q.get("h") || 1080, wide = W > H, u = Math.min(W, H) / 1080;
+const sun = wide ? [840, 700, 440] : [470, 1010, 430], ledgeY = wide ? 700 : 1190, ledgeX = wide ? 1090 : 520, k = wide ? 1.25 : 1.5;
+const base = wide ? 830 : 1400;
+const o = []; let n = 0;
+const P = (pts) => pts.map((p) => p.join(",")).join(" "), poly = (pts, fill) => `<polygon points="${P(pts)}" fill="${fill}"/>`;
+const part = (pts, fill, lit = "#9A9A9A", d = [5, 3]) => { const id = "c" + (n++);
+  return `<clipPath id="${id}"><polygon points="${P(pts)}"/></clipPath><polygon points="${P(pts)}" fill="${lit}"/><g clip-path="url(#${id})"><polygon points="${P(pts)}" fill="${fill}" transform="translate(${d[0]} ${d[1]})"/></g>`; };
+o.push(`<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#080808"/><stop offset="1" stop-color="#1E1E1E"/></linearGradient>
+  <linearGradient id="sunG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2E2E2"/><stop offset="1" stop-color="#8E8E8E"/></linearGradient>
+  <filter id="bloom" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${46 * u}"/></filter>
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${7 * u}"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.2"/></filter>
+</defs>`);
+o.push(`<rect width="${W}" height="${H}" fill="url(#sky)"/>`);
+o.push(`<circle cx="${sun[0]}" cy="${sun[1]}" r="${sun[2]}" fill="#BDBDBD" opacity=".42" filter="url(#bloom)"/><circle cx="${sun[0]}" cy="${sun[1]}" r="${sun[2]}" fill="url(#sunG)"/>`);
+// the town against the sun: two rows of roofs, a few windows already lit
+let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const row = (y0, hMin, hMax, fill, wins) => { let x = -30; const pts = [[-30, H]]; const w0 = [];
+  while (x < W + 30) { const w = (50 + rnd() * 110) * u, h = (hMin + rnd() * (hMax - hMin)) * u; pts.push([x, y0 - h], [x + w, y0 - h]);
+    if (wins) for (let i = 0; i < 3; i++) if (rnd() < .5) w0.push(`<rect x="${x + 10 * u + rnd() * (w - 30 * u)}" y="${y0 - h + (14 + rnd() * 60) * u}" width="${7 * u}" height="${10 * u}" fill="#CFCFCF" opacity="${.25 + rnd() * .5}"/>`);
+    x += w; }
+  pts.push([W + 30, H]); return poly(pts, fill) + w0.join(""); };
+o.push(row(base, 60, 230, "#161616", false), row(base + 70 * u, 30, 170, "#0D0D0D", true));
+o.push(`<rect y="${base + 70 * u}" width="${W}" height="${H}" fill="#0D0D0D"/>`);
+// the roof she sits on: its top, lit along the front edge, and the wall dropping away under her knees
+o.push(poly([[ledgeX, ledgeY], [W, ledgeY], [W, H], [ledgeX, H]], "#070707"), poly([[ledgeX, ledgeY], [W, ledgeY], [W, ledgeY + 26 * u], [ledgeX, ledgeY + 26 * u]], "#1D1D1D"), `<line x1="${ledgeX}" y1="${ledgeY}" x2="${W}" y2="${ledgeY}" stroke="#8A8A8A" stroke-width="${3 * u}"/><line x1="${ledgeX}" y1="${ledgeY}" x2="${ledgeX}" y2="${H}" stroke="#6A6A6A" stroke-width="${3 * u}"/>`);
+// the phone, ringing on the ledge behind her
+const px = ledgeX + (wide ? 420 : 330) * u * (wide ? 1 : 1.1);
+o.push(`<ellipse cx="${px + 34 * u}" cy="${ledgeY - 22 * u}" rx="${70 * u}" ry="${34 * u}" fill="#DADADA" opacity=".3" filter="url(#soft)"/>`, poly([[px, ledgeY - 3 * u], [px + 72 * u, ledgeY - 3 * u], [px + 64 * u, ledgeY - 11 * u], [px + 8 * u, ledgeY - 11 * u]], "#EDEDED"), poly([[px, ledgeY - 3 * u], [px + 72 * u, ledgeY - 3 * u], [px + 72 * u, ledgeY + 2 * u], [px, ledgeY + 2 * u]], "#2A2A2A"));
+for (const [dx, r] of [[-16, 20], [-30, 34], [88, 20], [102, 34]]) o.push(`<path d="M${px + dx * u} ${ledgeY - (8 + r * .5) * u} q${(dx < 0 ? -1 : 1) * r * .3 * u} ${r * .5 * u} 0 ${r * u}" stroke="#BDBDBD" stroke-width="${3 * u}" fill="none" stroke-linecap="round" opacity=".7"/>`);
+
+// her, in a 320 x 450 box: the knee at x 120, the ledge at y 300
+const J = "#141414", J2 = "#1C1C1C", T = "#0E0E0E", T2 = "#131313", SK = "#2C2C2C", SKL = "#C8C8C8";
+const b = [];
+b.push(part([[232, 158], [258, 160], [302, 294], [276, 300]], "#101010"));                                   // the arm she leans back on
+b.push(part([[108, 268], [146, 274], [120, 420], [86, 414]], T), part([[86, 410], [122, 418], [118, 446], [70, 440], [72, 424]], "#242424"));
+b.push(part([[118, 260], [236, 258], [252, 302], [118, 304]], T2));                                          // thigh along the ledge
+b.push(part([[116, 262], [160, 268], [152, 424], [114, 424]], T2), part([[114, 420], [154, 422], [152, 450], [98, 450], [98, 436]], "#2A2A2A"));
+b.push(part([[190, 150], [246, 150], [258, 300], [190, 300]], J2));                                          // jacket
+b.push(`<g transform="translate(222 176)"><svg x="0" y="0" width="24" height="24" viewBox="0 0 1024 1024" opacity=".9"><defs><clipPath id="tile4"><rect width="1024" height="1024" rx="229"/></clipPath></defs><g clip-path="url(#tile4)"><defs><mask id="vmk4"><rect width="2000" height="2000" fill="#B4B4B4"/><path d="M480 938C480 919.2 495.2 904 514 904H1487C1505.8 904 1521 919.2 1521 938V1108C1521 1214 1440.4 1300 1341 1300H660C560.6 1300 480 1214 480 1108Z" fill="#000"/></mask></defs><g transform="translate(512 -10.6) scale(0.74000) translate(-1000.5 0)"><g mask="url(#vmk4)"><g fill="#B4B4B4"><path d="M1154 1777.1C1175.1 1775.2 1192.6 1773 1214.1 1769.5C1321.2 1751.8 1423.3 1707.3 1505.5 1642.5C1623.3 1549.5 1698.4 1420.2 1716 1279.8C1717.2 1270.3 1718.4 1261.5 1718.6 1260.3C1719 1258.2 1719.2 1258.2 1748.7 1257.8C1777.6 1257.4 1778.7 1257.3 1786.3 1254.8C1809.8 1247 1826.5 1228.3 1831 1205.2C1831.8 1201.4 1832 1183.1 1831.8 1150.5C1831.5 1102.2 1831.5 1101.4 1829.2 1095C1822 1074.9 1807.4 1060.2 1787.9 1053.5L1779.5 1050.6L1749 1050.2L1718.4 1049.8L1716.6 1035.7C1716.6 706.7 1396 440 1000.5 440C604.8 440 284 712.4 284 1048.5C284 1049.6 277.6 1049.9 253.8 1050.2C220.7 1050.7 217.6 1051.1 205.7 1057.1C193.7 1063 182.1 1074.8 176.5 1086.6C175.1 1089.6 173 1095.5 171.9 1099.7C170.2 1106.7 170 1111 170 1154C170 1196.8 170.2 1201.3 171.9 1208.2C177.6 1230.5 194 1247.7 216.5 1255.1C223 1257.2 225.6 1257.4 253.8 1257.8L284 1258.2L284 1261.8C284 1263.9 285.1 1273.4 286.5 1283C296.1 1351.3 315.6 1409.6 348.8 1470.2C387.4 1540.6 449.3 1609.7 515.5 1656.6C584.8 1705.7 648.4 1735.4 732.5 1757.9C774.5 1769.1 829.3 1776.9 876.5 1778.4C903.8 1779.2 1142.6 1778.1 1154 1777.1Z"/><path d="M1356.8 525C1354.1 524 1352 523 1352 522.7C1352 520 1357.8 486.9 1360.1 476.5C1368.1 440.5 1378.7 410.9 1396.4 375.6C1416.9 334.8 1438.7 304.5 1470 273.4C1495.9 247.7 1516.4 232.8 1545.5 218.5C1570.1 206.4 1592.9 199.4 1617 196.5C1636.1 194.2 1649.3 199.3 1658.4 212.3L1661 216.2L1658.6 220.6C1648.7 238.2 1652.2 261.4 1667 276.1C1674 283.1 1678.6 285.9 1686.9 288.5C1709.4 295.5 1733.4 284.6 1743.9 262.5C1747 255.9 1747.5 253.9 1747.8 245.3C1748.2 237.6 1747.8 234.2 1746.2 228.8C1743.9 221.4 1737.6 211.6 1731.9 206.7C1727.1 202.5 1718.1 197.9 1713.3 197C1709.8 196.4 1709.2 195.8 1705.1 188.5C1697 173.7 1681.6 159.5 1665.9 152C1652.5 145.7 1644.7 144.1 1626 144.1C1608.2 144.1 1598.8 145.3 1578 150.5C1493.8 171.7 1418.8 232.9 1363.7 325.5C1334.7 374.4 1310.7 441.3 1302.9 495.5C1302.2 500.2 1301.6 504.1 1301.5 504.3C1301.4 504.4 1295.9 503 1289.4 501.1Z"/><path d="M718.2 500.8C710.1 503 702.9 504.9 702.2 505C701.3 505.1 699.9 501.4 698 494.1C689.4 460.5 674.9 434.2 635.1 379.8C595.2 325.4 581.2 295.3 577.5 256.4L576.8 249.6L583.8 242.9C603.3 223.9 603.9 197 585.3 177.5C568.4 159.7 539 159.5 521.6 176.9C503.8 194.7 503.4 222.5 520.7 241.3C525 246 525 246.1 525 253.6C525.1 270.5 530.3 296.5 537.6 316.3C542.8 330.3 553.5 352.2 562 366.1C566 372.7 579.5 392.3 591.9 409.6C625.2 456.2 634.3 471.1 642.3 492.2C646.1 502.1 650 516.9 650 521.4C650 524 649.4 524.5 645.2 526.1Z"/></g></g></g></g></svg></g>`);
+b.push(part([[196, 156], [224, 160], [214, 240], [184, 238]], J), part([[184, 238], [214, 240], [150, 226], [150, 204]], J));   // the arm with the mug
+b.push(poly([[134, 200], [152, 202], [150, 228], [134, 224]], SK));
+b.push(poly([[112, 188], [138, 188], [136, 222], [114, 222]], "#DADADA"), `<path d="M112 196 q-12 2 -10 12 q2 8 12 6" stroke="#DADADA" stroke-width="4" fill="none"/>`);
+b.push(`<path d="M120 178 q-8 -12 0 -22 q8 -10 0 -22 M132 176 q-6 -10 0 -18" stroke="#DADADA" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>`);
+b.push(poly([[204, 138], [228, 138], [232, 158], [200, 158]], SK));
+b.push(part([[196, 70], [226, 66], [246, 84], [248, 120], [232, 146], [206, 150], [190, 140], [184, 128], [176, 126], [182, 112], [172, 104], [184, 96], [186, 80]], SK, SKL, [7, 2]));
+b.push(poly([[188, 76], [206, 54], [238, 56], [258, 78], [264, 130], [246, 158], [238, 122], [228, 94], [204, 88]], "#050505"), poly([[246, 118], [266, 126], [274, 204], [256, 200]], "#050505"));
+b.push(`<path d="M190 100 q6 4 12 0" stroke="#0A0A0A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M186 132 q6 4 12 -2" stroke="#0A0A0A" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+o.push(`<g transform="translate(${ledgeX - 120 * k} ${ledgeY - 302 * k}) scale(${k})">${b.join("")}</g>`);
+
+const m = (wide ? 96 : 64) * u, fs = (wide ? 62 : 68) * u, y0 = wide ? H - m - fs * 1.12 : 190 * u;
+o.push(`<text font-family="Shri" font-size="${fs}" letter-spacing="${1.5 * u}" fill="#E9E9E9"><tspan x="${m}" y="${y0}">MONDAY CALLED.</tspan><tspan x="${m}" y="${y0 + fs * 1.12}">THE BOTS PICKED UP.</tspan></text>`);
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+document.fonts.load("20px Shri"); document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
+</script>
