@@ -50,12 +50,8 @@ svg { display: block; filter: grayscale(1); }
       <circle cx="566" cy="1420" r="18" fill="#0A0706"/><circle cx="566" cy="1610" r="18" fill="#0A0706"/><circle cx="566" cy="1800" r="18" fill="#0A0706"/>
       <path d="M530 1180 L530 2400" stroke="#1C1311" stroke-width="6" fill="none"/>
     </g>
-    <!-- the label on the chest: the bot's head, small and plain, one tone -->
-    <g transform="translate(684 1322) scale(.48)" fill="#A88E7E" stroke="#A88E7E">
-      <path d="M8 84 L8 66 A42 42 0 0 1 92 66 L92 84 Z" stroke="none"/>
-      <path d="M36 30 L28 10 M64 30 L76 6" fill="none" stroke-width="7" stroke-linecap="round"/>
-      <rect x="22" y="52" width="56" height="18" rx="9" fill="#3A2A25" stroke="none"/>
-    </g>
+    <!-- the label on the chest: the icon's own face (brand/visor-icon/face.svg), nothing redrawn -->
+    <image href="../brand/visor-icon/face.svg" x="664" y="1290" width="84" height="84"/>
     <!-- left arm: the far side of the light, its inner edge just caught -->
     <use href="#armL" fill="#8E5E40"/>
     <g clip-path="url(#cL)"><use href="#armL" fill="#2A1D19" transform="translate(-12 8)"/><path d="M112 1520 L262 1512" stroke="#150E0C" stroke-width="5"/></g>

@@ -4,7 +4,7 @@ import http from "node:http"; import fs from "node:fs"; import path from "node:p
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../../..");
 const { chromium } = createRequire(path.join(process.env.PW_ROOT || here, "/"))("playwright");
 const [page_, out, w = 1080, h = 1920] = process.argv.slice(2);
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".ttf": "font/ttf", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".woff2": "font/woff2" };
 const server = http.createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404).end(); return; }
