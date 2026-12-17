@@ -30,24 +30,39 @@ svg { display: block; filter: grayscale(1); }
 
   <!-- the evening: a warm dark, and the lights of a street out of focus -->
   <rect width="1080" height="1920" fill="url(#room)"/>
-  <g transform="translate(0 40)">
+  <g transform="translate(0 -30)">
     <!-- neck: lit down its front edge -->
     <use href="#neckP" fill="#A85F33"/>
     <g clip-path="url(#neck)"><use href="#neckP" fill="#2E1A12" transform="translate(-22 0)"/></g>
 
-    <!-- coat: dark wool, the light catching its far shoulder and edge -->
-    <use href="#coatP" fill="#B36A3A"/>
-    <g clip-path="url(#coat)">
-      <use href="#coatP" fill="#2B1E1A" transform="translate(-16 14)"/>
-      <path d="M400 1070 L250 1150 Q170 1190 150 1300" stroke="#2B1E1A" stroke-width="44" fill="none"/>
-      <path d="M60 1100 L470 1100 L420 1920 L60 1920 Z" fill="#1C1311"/>
-      <path d="M150 1250 Q120 1520 226 1770 L340 1776 Q296 1520 306 1290 Z" fill="#150E0C"/>
-      <path d="M806 1300 Q800 1520 756 1776 L872 1770 Q990 1500 952 1264 Z" fill="#3A2822"/>
-      <path d="M232 1742 Q300 1716 372 1760 L362 1800 Q296 1764 236 1786 Z" fill="#0A0706"/>
-      <path d="M724 1760 Q800 1716 868 1742 L864 1786 Q800 1764 734 1800 Z" fill="#0A0706"/>
-      <circle cx="600" cy="1420" r="18" fill="#0A0706"/><circle cx="604" cy="1620" r="18" fill="#0A0706"/><circle cx="608" cy="1820" r="18" fill="#0A0706"/>
-      <path d="M548 1180 L560 1920" stroke="#150E0C" stroke-width="6" fill="none"/>
+    <!-- coat: a body and two arms, elbows out, so the night shows between arm and side -->
+    <defs>
+      <path id="torsoP" d="M392 1085 L296 1136 L338 1300 L316 2400 L816 2400 L790 1300 L832 1130 L720 1080 Z"/>
+      <path id="armL" d="M300 1130 Q196 1168 172 1290 L112 1520 L318 1812 L404 1752 L262 1512 L340 1300 L350 1180 Z"/>
+      <path id="armR" d="M826 1124 Q938 1166 962 1290 L1012 1520 L812 1812 L724 1752 L866 1512 L788 1300 L780 1176 Z"/>
+      <clipPath id="cT"><use href="#torsoP"/></clipPath><clipPath id="cL"><use href="#armL"/></clipPath><clipPath id="cR"><use href="#armR"/></clipPath>
+    </defs>
+    <use href="#torsoP" fill="#C98A5E"/>
+    <g clip-path="url(#cT)">
+      <use href="#torsoP" fill="#3A2A25" transform="translate(-14 10)"/>
+      <path d="M280 1100 L470 1100 L440 2400 L280 2400 Z" fill="#2C1F1B"/>
+      <!-- the hands, under the cloth -->
+      <ellipse cx="452" cy="1834" rx="74" ry="52" transform="rotate(38 452 1834)" fill="#48352E"/>
+      <ellipse cx="678" cy="1834" rx="74" ry="52" transform="rotate(-38 678 1834)" fill="#523D35"/>
+      <circle cx="566" cy="1420" r="18" fill="#0A0706"/><circle cx="566" cy="1610" r="18" fill="#0A0706"/><circle cx="566" cy="1800" r="18" fill="#0A0706"/>
+      <path d="M530 1180 L530 2400" stroke="#1C1311" stroke-width="6" fill="none"/>
     </g>
+    <!-- left arm: the far side of the light, its inner edge just caught -->
+    <use href="#armL" fill="#8E5E40"/>
+    <g clip-path="url(#cL)"><use href="#armL" fill="#2A1D19" transform="translate(-12 8)"/><path d="M112 1520 L262 1512" stroke="#150E0C" stroke-width="5"/></g>
+    <!-- right arm: lit down its outside -->
+    <use href="#armR" fill="#E0A070"/>
+    <g clip-path="url(#cR)"><use href="#armR" fill="#4A3630" transform="translate(-18 12)"/><path d="M866 1512 L1012 1520" stroke="#2A1D19" stroke-width="5"/></g>
+    <!-- the pockets' mouths over the wrists, and a thumb left out of each -->
+    <path d="M330 1726 L436 1806" stroke="#070505" stroke-width="20" stroke-linecap="round"/>
+    <path d="M798 1726 L692 1806" stroke="#070505" stroke-width="20" stroke-linecap="round"/>
+    <rect x="388" y="1722" width="62" height="26" rx="13" transform="rotate(37 388 1722)" fill="#8A4A2A"/>
+    <rect x="690" y="1760" width="62" height="26" rx="13" transform="rotate(-37 690 1760)" fill="#C98A5E"/>
     <!-- collar, turned up -->
     <path d="M392 1085 L452 940 L560 1180 L470 1300 Z" fill="#33231E"/>
     <path d="M720 1080 L672 950 L560 1180 L640 1310 Z" fill="#B36A3A"/>
