@@ -49,19 +49,11 @@ svg { display: block; filter: grayscale(1); }
       <circle cx="566" cy="1420" r="18" fill="#0A0706"/><circle cx="566" cy="1610" r="18" fill="#0A0706"/><circle cx="566" cy="1800" r="18" fill="#0A0706"/>
       <path d="M530 1180 L530 2400" stroke="#1C1311" stroke-width="6" fill="none"/>
     </g>
-    <!-- the label on the chest: the app's icon as a sewn patch, stitched round its edge -->
-    <g transform="translate(652 1296)">
-      <defs><clipPath id="cP"><rect x="0" y="0" width="104" height="104" rx="22"/></clipPath></defs>
-      <rect x="0" y="0" width="104" height="104" rx="22" fill="#D8B49A"/>
-      <rect x="-3" y="2" width="104" height="104" rx="22" fill="#5A463E" clip-path="url(#cP)"/>
-      <rect x="6" y="6" width="92" height="92" rx="17" fill="none" stroke="#B99C88" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="5 4"/>
-      <g clip-path="url(#cP)">
-        <path d="M34 48 Q31 28 24 20" fill="none" stroke="#0A0706" stroke-width="5" stroke-linecap="round"/><circle cx="23" cy="18" r="6" fill="#0A0706"/>
-        <path d="M70 46 Q74 14 104 12" fill="none" stroke="#0A0706" stroke-width="5" stroke-linecap="round"/>
-        <ellipse cx="52" cy="92" rx="54" ry="54" fill="#0A0706"/>
-        <rect x="14" y="66" width="76" height="28" rx="8" fill="#B99C88"/>
-        <path d="M34 66 L42 66 L34 94 L26 94 Z M50 66 L54 66 L46 94 L42 94 Z" fill="#E8D6C8"/>
-      </g>
+    <!-- the label on the chest: the bot's head, small and plain, one tone -->
+    <g transform="translate(684 1322) scale(.48)" fill="#A88E7E" stroke="#A88E7E">
+      <path d="M8 84 L8 66 A42 42 0 0 1 92 66 L92 84 Z" stroke="none"/>
+      <path d="M36 30 L28 10 M64 30 L76 6" fill="none" stroke-width="7" stroke-linecap="round"/>
+      <rect x="22" y="52" width="56" height="18" rx="9" fill="#3A2A25" stroke="none"/>
     </g>
     <!-- left arm: the far side of the light, its inner edge just caught -->
     <use href="#armL" fill="#8E5E40"/>
