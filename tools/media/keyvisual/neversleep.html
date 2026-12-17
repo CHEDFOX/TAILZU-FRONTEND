@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <style>
-@font-face { font-family: Shri; src: url("fonts/shrikhand-latin-400-normal.woff2"); }
+@font-face { font-family: Mono; src: url("../trailer/fonts/geist-mono-500.woff2"); }
 html, body { margin: 0; background: #0C0C0C; } svg { display: block; }
 </style>
 <div id="root"></div>
@@ -90,10 +90,11 @@ const bot = (x, y, rot, s) => `<g transform="translate(${x} ${y}) rotate(${rot})
   <path d="M-56 8 A58 58 0 0 0 56 8 L46 44 A62 62 0 0 1 -46 44 Z" fill="#FF2A22" filter="url(#hot)"/><path d="M-56 8 A58 58 0 0 0 56 8 L46 44 A62 62 0 0 1 -46 44 Z" fill="#FF4A3E"/><path d="M-30 30 l8 12 M-16 34 l5 10" stroke="#FFD2CC" stroke-width="4" stroke-linecap="round" opacity=".8"/></g>`;
 for (let i = 0; i < N; i++) { const a = (i + .5) / N * Math.PI * 2, x = cx + Math.cos(a) * RX, y = cy + Math.sin(a) * RY, rot = Math.atan2(cy - y, cx - x) * 180 / Math.PI - 90;
   o.push(bot(x, y, rot, (wide ? .78 : .8) * u)); }
-const m = 64 * u, fs = (wide ? 56 : 84) * u;
-o.push(wide ? `<text font-family="Shri" letter-spacing="${2 * u}" font-size="${fs}" text-anchor="middle" x="${W / 2}" y="${H - 56 * u}"><tspan fill="#E9E9E9">THEY NEVER SLEEP. </tspan><tspan fill="#FF4A3E">SO YOU CAN.</tspan></text>`
-  : `<text font-family="Shri" letter-spacing="${2 * u}" font-size="${fs}"><tspan x="${m}" y="${170 * u}" fill="#E9E9E9">THEY NEVER SLEEP.</tspan><tspan x="${m}" y="${170 * u + fs * 1.12}" fill="#FF4A3E">SO YOU CAN.</tspan></text>`);
+// the words: small, in a typewriter face, like the caption on a camera's feed
+const m = 64 * u, fs = (wide ? 26 : 30) * u;
+o.push(wide ? `<text font-family="Mono" letter-spacing="${fs * .22}" font-size="${fs}" text-anchor="middle" x="${W / 2}" y="${H - 64 * u}"><tspan fill="#D8D8D8">THEY NEVER SLEEP.</tspan><tspan fill="#FF4A3E" dx="${fs * .9}">SO YOU CAN.</tspan></text>`
+  : `<text font-family="Mono" letter-spacing="${fs * .22}" font-size="${fs}"><tspan x="${m}" y="${150 * u}" fill="#D8D8D8">THEY NEVER SLEEP.</tspan><tspan x="${m}" y="${150 * u + fs * 1.5}" fill="#FF4A3E">SO YOU CAN.</tspan></text>`);
 o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
 document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
-document.fonts.load("20px Shri"); document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
+document.fonts.load("20px Mono"); document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
 </script>
