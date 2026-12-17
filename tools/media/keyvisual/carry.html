@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html, body { margin: 0; background: #0C0C0C; } svg { display: block; }</style>
+<div id="root"></div>
+<script>
+// THEY CARRY IT. From above, the way one watches ants: a trail of bots, feelers up, each with something of
+// yours on its back that is bigger than it is; and at the head of the trail, you, with your hands empty.
+// Made for a very wide frame (the trail runs the whole width); also 16:9 and 9:16.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 3840, H = +q.get("h") || 1080, wide = W > H, ultra = W / H > 2.4, u = Math.min(W, H) / 1080;
+const o = []; let n = 0;
+const P = (pts) => pts.map((p) => p.join(",")).join(" ");
+const part = (pts, fill, lit = "#A8A8A8", d = [-5, 5]) => { const id = "c" + (n++);
+  return `<clipPath id="${id}"><polygon points="${P(pts)}"/></clipPath><polygon points="${P(pts)}" fill="${lit}"/><g clip-path="url(#${id})"><polygon points="${P(pts)}" fill="${fill}" transform="translate(${d[0]} ${d[1]})"/></g>`; };
+const box = (w, h, fill = "#B4B4B4", lit = "#F2F2F2") => part([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], fill, lit, [-7, 7]);
+const disc = (r, fill = "#B4B4B4", lit = "#F2F2F2") => `<circle r="${r}" fill="${lit}"/><clipPath id="d${++n}"><circle r="${r}"/></clipPath><circle r="${r}" cx="-7" cy="7" fill="${fill}" clip-path="url(#d${n})"/>`;
+o.push(`<defs>
+  <radialGradient id="pool"><stop offset="0" stop-color="#3A3A3A"/><stop offset=".6" stop-color="#1A1A1A" stop-opacity=".6"/><stop offset="1" stop-color="#0C0C0C" stop-opacity="0"/></radialGradient>
+  <filter id="hot" x="-100%" y="-200%" width="300%" height="500%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="shade" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="under" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.2"/></filter>
+</defs>`);
+o.push(`<rect width="${W}" height="${H}" fill="#0C0C0C"/>`);
+const bot = (x, y, rot, s) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
+  <rect x="-92" y="-66" width="184" height="84" rx="40" fill="#5A5A5A"/><rect x="-96" y="-62" width="184" height="84" rx="40" fill="#111111"/>
+  <path d="M-26 -34 L-58 -96 M26 -34 L72 -104" stroke="#2A2A2A" stroke-width="7" stroke-linecap="round"/><circle cx="-58" cy="-96" r="10" fill="#2A2A2A"/><circle cx="72" cy="-104" r="10" fill="#2A2A2A"/>
+  <circle cx="2" cy="-2" r="62" fill="#6A6A6A"/><circle cx="-2" cy="1" r="62" fill="#070707"/>
+  <path d="M-56 8 A58 58 0 0 0 56 8 L46 44 A62 62 0 0 1 -46 44 Z" fill="#FF2A22" filter="url(#hot)"/><path d="M-56 8 A58 58 0 0 0 56 8 L46 44 A62 62 0 0 1 -46 44 Z" fill="#FF4A3E"/><path d="M-30 30 l8 12 M-16 34 l5 10" stroke="#FFD2CC" stroke-width="4" stroke-linecap="round" opacity=".8"/></g>`;
+
+
+// what they carry, each drawn from above, about three times the size of its carrier's head
+const D = "#3A3A3A", L = (d, w = 7) => `<path d="${d}" stroke="${D}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const THINGS = [
+  () => box(300, 200) + L("M-150 -100 L0 20 L150 -100"),                                                              // a letter
+  () => box(240, 320, "#9A9A9A") + L("M-60 -160 V160 M60 -160 V160") + `<rect x="-40" y="-190" width="80" height="34" rx="12" fill="none" stroke="#D8D8D8" stroke-width="10"/>`,   // a suitcase
+  () => box(260, 280) + `<rect x="-130" y="-140" width="260" height="56" fill="${D}"/>` + L("M-130 -10 H130 M-130 62 H130 M-44 -84 V140 M44 -84 V140", 5) + `<circle cx="-70" cy="-140" r="12" fill="#E8E8E8"/><circle cx="70" cy="-140" r="12" fill="#E8E8E8"/>`,   // a calendar
+  () => box(270, 270, "#8E8E8E") + L("M0 -135 V135 M-135 0 H135", 22),                                              // a parcel
+  () => disc(112) + `<circle r="84" fill="#1A1A1A"/>` + L("M0 0 V-58 M0 0 L42 24", 10) + `<circle r="8" fill="#E8E8E8"/>`,   // a clock
+  () => box(340, 220, "#A4A4A4") + `<circle r="16" fill="${D}"/>`,                                                    // a laptop, shut
+  () => `<g transform="translate(-70 0)">${disc(74)}<circle r="26" fill="#0C0C0C"/></g>` + part([[0, -18], [210, -18], [210, 18], [0, 18]], "#B4B4B4", "#F2F2F2", [-5, 6]) + part([[150, 18], [176, 18], [176, 56], [150, 56]], "#B4B4B4", "#F2F2F2") + part([[190, 18], [210, 18], [210, 44], [190, 44]], "#B4B4B4", "#F2F2F2"),   // a key
+  () => box(230, 270, "#9E9E9E") + `<path d="M-60 -135 q0 -70 60 -70 q60 0 60 70" stroke="#D8D8D8" stroke-width="10" fill="none"/>` + L("M-115 -70 H115", 5),   // a shopping bag
+  () => disc(96, "#C4C4C4") + `<circle r="70" fill="#2A2A2A"/>` + `<path d="M96 -20 q60 0 60 30 q0 30 -60 30" stroke="#E0E0E0" stroke-width="14" fill="none"/>`,   // a cup of tea
+  () => part([[-24, -190], [24, -190], [24, 130], [-24, 130]], "#B4B4B4", "#F2F2F2") + `<polygon points="-24,130 24,130 0,196" fill="#E0E0E0"/><polygon points="-9,172 9,172 0,196" fill="#1A1A1A"/><rect x="-24" y="-190" width="48" height="34" fill="${D}"/>`,   // a pencil
+];
+// the trail: a slow wave across the frame; each bot faces the way it runs
+const N = ultra ? 10 : wide ? 6 : 6, bs = (ultra ? .78 : wide ? .74 : .66) * u;
+const at = (t) => ultra ? [W * (.06 + .74 * t), H * (.5 + .2 * Math.sin(t * Math.PI * 2.1 + .4))]
+  : wide ? [W * (.08 + .68 * t), H * (.62 - .2 * t + .1 * Math.sin(t * Math.PI * 2))]
+  : [W * (.5 + .26 * Math.sin(t * Math.PI * 2 + .6)), H * (.9 - .62 * t)];
+const dir = (t) => { const a = at(t - .01), b = at(t + .01); return Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; };
+// a faint worn line along the trail
+{ let d = ""; for (let i = -4; i <= 104; i++) { const p = at(i / 100); d += (i === -4 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1); } o.push(`<path d="${d}" stroke="#141414" stroke-width="${120 * u}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#2A2A2A" stroke-width="${3 * u}" fill="none" stroke-dasharray="${30 * u} ${40 * u}"/>`); }
+for (let i = 0; i < N; i++) { const t = (i + .15) / (N + .2) * .92, [x, y] = at(t), a = dir(t), tilt = [8, -12, 6, -5, 14, -9, 10, -14, 5, -7][i];
+  o.push(bot(x, y, a - 90, bs));
+  o.push(`<g transform="translate(${x} ${y}) rotate(${a - 90}) scale(${bs})"><g transform="translate(0 -34) rotate(${tilt}) scale(.5)"><g opacity=".6" filter="url(#under)" transform="translate(-18 18)"><rect x="-130" y="-130" width="260" height="260" rx="40" fill="#000"/></g>${THINGS[i % THINGS.length]()}</g></g>`); }
+// you, at the head of it, hands empty, in a pool of light
+const f = []; f.push(`<circle cx="0" cy="-20" r="300" fill="url(#pool)"/>`);
+f.push(`<g transform="scale(1.7)"><polygon points="-70,30 70,30 120,330 -120,330" fill="#000" opacity=".55" filter="url(#shade)"/>`);
+f.push(part([[-34, -150], [10, -150], [8, -40], [-36, -40]], "#3A3A3A"), part([[10, 40], [50, 40], [52, 140], [8, 140]], "#2A2A2A"));        // shoes: one ahead, one behind
+f.push(part([[-128, -46], [-92, -62], [-74, 70], [-112, 84]], "#262626"), part([[92, -62], [128, -46], [118, -150], [84, -160]], "#3A3A3A"));    // arms
+f.push(part([[-104, -64], [-40, -84], [40, -84], [104, -64], [112, 30], [60, 62], [-60, 62], [-112, 30]], "#303030", "#B0B0B0"));
+f.push(`<polygon points="-104,-64 -40,-84 -4,-84 -8,62 -60,62 -112,30" fill="#262626" opacity=".8"/>`);
+f.push(part([[-44, -58], [-22, -84], [22, -84], [44, -58], [48, -8], [28, 26], [-28, 26], [-48, -8]], "#5C5C5C", "#C0C0C0"));
+f.push(`<polygon points="${P([[-48, -8], [-44, -58], [-22, -84], [22, -84], [44, -58], [48, -8], [40, -40], [0, -52], [-40, -40]])}" fill="#060606"/><polygon points="${P([[-48, -8], [-40, -40], [0, -52], [40, -40], [48, -8], [34, 30], [0, 44], [-34, 30]])}" fill="#0A0A0A"/><circle cx="0" cy="34" r="20" fill="#0A0A0A"/></g>`);
+
+
+{ const [x, y] = at(1.06), a = dir(1.04); o.push(`<g transform="translate(${x} ${y}) rotate(${a + 90}) scale(${(ultra ? .6 : .56) * u})">${f.join("")}</g>`); }
+
+// the words, in the letters drawn for THEY NEVER SLEEP
+{ const R = 15, G = {   // each letter in a box 100 tall: [width, path]
+    T: [44, "M0 0H44M22 0V100"], H: [44, "M0 0V100M44 0V100M0 50H44"], E: [38, "M38 0H0V100H38M0 50H32"], Y: [44, "M0 0L22 54L44 0M22 54V100"],
+    N: [44, "M0 100V0L44 100V0"], V: [44, "M0 0L22 100L44 0"], A: [44, "M0 100L22 0L44 100"], L: [38, "M0 0V100H38"],
+    R: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${50 - R}a${R} ${R} 0 0 1 -${R} ${R}H0M24 50L44 100`],
+    P: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${54 - R}a${R} ${R} 0 0 1 -${R} ${R}H0`],
+    O: [44, `M${R} 0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${R}a${R} ${R} 0 0 1 ${R} -${R}Z`],
+    U: [44, `M0 0V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V0`],
+    C: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V${94 - R}`],
+    S: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${50 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${94 - R}`],
+    M: [54, "M0 100V0L27 58L54 0V100"], W: [60, "M0 0L15 100L30 38L45 100L60 0"], I: [4, "M2 0V100"], ".": [8, "M4 97V98"], " ": [26, ""] };
+  const words = "THEY CARRY IT.", capH = (wide ? 38 : 33) * u, k2 = capH / 100, gap = 62, sw = 16;
+  const total = [...words].reduce((t, ch) => t + G[ch][0] + gap, -gap), x0t = W / 2 - total * k2 / 2, y0t = wide ? H - 110 * u : 150 * u;
+  let x = 0, h = ""; for (const ch of words) { h += `<path d="${G[ch][1]}" transform="translate(${x} 0)"/>`; x += G[ch][0] + gap; }
+  o.push(`<g transform="translate(${x0t} ${y0t}) scale(${k2})" fill="none" stroke="#E6E6E6" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${h}</g>`); }
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+window.__ready = true;
+</script>
