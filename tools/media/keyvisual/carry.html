@@ -31,7 +31,7 @@ const bot = (x, y, rot, s) => `<g transform="translate(${x} ${y}) rotate(${rot})
 
 // what they carry: one card each, all the same size, each with one sign on it drawn in the same line.
 // A set, not a pile: same stroke, same box, the card always square to the frame so the signs read.
-const IC = (d) => `<path d="${d}" fill="none" stroke="#161616" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+const IC = (d) => `<path d="${d}" fill="none" stroke="#EDEDED" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
 const SIGNS = [
   "M-34 -24H34V24H-34Z M-34 -24L0 4L34 -24",                                             // a letter
   "M-30 -16H30V30H-30Z M-12 -16V-30H12V-16",                                             // a case
@@ -46,16 +46,17 @@ const SIGNS = [
 ];
 const CARD = 132, card = (i) => `<g opacity=".7" filter="url(#under)" transform="translate(-16 18)"><rect x="${-CARD / 2}" y="${-CARD / 2}" width="${CARD}" height="${CARD}" rx="10" fill="#000"/></g>` + box(CARD, CARD, "#C6C6C6", "#F4F4F4") + IC(SIGNS[i % SIGNS.length]);
 // the trail: a slow wave across the frame; each bot faces the way it runs
-const N = ultra ? 10 : wide ? 6 : 6, bs = (ultra ? .78 : wide ? .74 : .66) * u;
+const N = ultra ? 10 : wide ? 6 : 6, bs = (ultra ? 1.02 : wide ? .96 : .86) * u;
 const at = (t) => ultra ? [W * (.06 + .74 * t), H * (.5 + .2 * Math.sin(t * Math.PI * 2.1 + .4))]
   : wide ? [W * (.08 + .68 * t), H * (.62 - .2 * t + .1 * Math.sin(t * Math.PI * 2))]
   : [W * (.5 + .26 * Math.sin(t * Math.PI * 2 + .6)), H * (.9 - .62 * t)];
 const dir = (t) => { const a = at(t - .01), b = at(t + .01); return Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; };
 // a faint worn line along the trail
 { let d = ""; for (let i = -4; i <= 104; i++) { const p = at(i / 100); d += (i === -4 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1); } o.push(`<path d="${d}" stroke="#141414" stroke-width="${120 * u}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#2A2A2A" stroke-width="${3 * u}" fill="none" stroke-dasharray="${30 * u} ${40 * u}"/>`); }
-for (let i = 0; i < N; i++) { const t = (i + .15) / (N + .2) * .92, [x, y] = at(t), a = dir(t), r = a * Math.PI / 180, back = 44 * bs;
+// each sign sits inside its bot's head: drawn in light on the black dome, upright, the visor still showing ahead of it
+for (let i = 0; i < N; i++) { const t = (i + .15) / (N + .2) * .92, [x, y] = at(t), a = dir(t), r = a * Math.PI / 180;
   o.push(bot(x, y, a - 90, bs));
-  o.push(`<g transform="translate(${x - Math.cos(r) * back} ${y - Math.sin(r) * back}) scale(${bs})">${card(i)}</g>`); }
+  o.push(`<g transform="translate(${x - Math.cos(r) * 6 * bs} ${y - Math.sin(r) * 6 * bs}) scale(${bs * .78})">${IC(SIGNS[i % SIGNS.length])}</g>`); }
 // you, at the head of it, hands empty, in a pool of light
 const f = []; f.push(`<circle cx="0" cy="-20" r="300" fill="url(#pool)"/>`);
 f.push(`<g transform="scale(1.7)"><polygon points="-70,30 70,30 120,330 -120,330" fill="#000" opacity=".55" filter="url(#shade)"/>`);
