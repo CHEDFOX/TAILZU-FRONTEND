@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Shri; src: url("fonts/shrikhand-latin-400-normal.woff2"); }
+html, body { margin: 0; background: #0B0B0B; } svg { display: block; }
+</style>
+<div id="root"></div>
+<script>
+// LOOK, NO HANDS. Night, a long hill, someone freewheeling down it with both arms in the air, the lamp's beam
+// cutting the dark ahead and a scarf out behind. The one with speed in it.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1920, H = +q.get("h") || 1080, wide = W > H, u = Math.min(W, H) / 1080;
+const g0 = wide ? 560 : 1010, g1 = wide ? 880 : 1330, ang = Math.atan2(g1 - g0, W) * 180 / Math.PI, gy = (x) => g0 + (g1 - g0) * x / W;
+const k = wide ? 1.3 : 1.72, px = wide ? 840 : 430;
+const o = []; let n = 0;
+const P = (pts) => pts.map((p) => p.join(",")).join(" "), poly = (pts, fill) => `<polygon points="${P(pts)}" fill="${fill}"/>`;
+const part = (pts, fill, lit = "#B0B0B0", d = [-5, 3]) => { const id = "c" + (n++);
+  return `<clipPath id="${id}"><polygon points="${P(pts)}"/></clipPath><polygon points="${P(pts)}" fill="${lit}"/><g clip-path="url(#${id})"><polygon points="${P(pts)}" fill="${fill}" transform="translate(${d[0]} ${d[1]})"/></g>`; };
+o.push(`<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#080808"/><stop offset="1" stop-color="#1A1A1A"/></linearGradient>
+  <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EDEDED" stop-opacity=".62"/><stop offset=".5" stop-color="#EDEDED" stop-opacity=".2"/><stop offset="1" stop-color="#EDEDED" stop-opacity="0"/></linearGradient>
+  <radialGradient id="pool"><stop offset="0" stop-color="#BDBDBD" stop-opacity=".55"/><stop offset="1" stop-color="#BDBDBD" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="${6 * u}"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.2"/></filter>
+</defs>`);
+o.push(`<rect width="${W}" height="${H}" fill="url(#sky)"/>`);
+// a thin moon, far hills, then the hill itself with its edge caught
+const mo = wide ? [330, 210, 62] : [820, 470, 70];
+o.push(`<circle cx="${mo[0]}" cy="${mo[1]}" r="${mo[2]}" fill="#D8D8D8"/><circle cx="${mo[0] + mo[2] * .42}" cy="${mo[1] - mo[2] * .16}" r="${mo[2] * .94}" fill="#0B0B0B"/>`);
+o.push(poly([[0, g0 - 60 * u], [W * .22, g0 - 150 * u], [W * .5, g0 - 20 * u], [W * .74, g0 + 10 * u], [W, g1 - 190 * u], [W, H], [0, H]], "#121212"));
+o.push(poly([[0, g0], [W, g1], [W, H], [0, H]], "#0A0A0A"), `<line x1="0" y1="${g0}" x2="${W}" y2="${g1}" stroke="#5A5A5A" stroke-width="${3 * u}"/>`);
+for (let i = 0; i < 9; i++) { const x0 = (i * 260 - 40) * u * (wide ? 1 : .8); o.push(`<line x1="${x0}" y1="${gy(x0) + 34 * u}" x2="${x0 + 110 * u}" y2="${gy(x0 + 110 * u) + 34 * u}" stroke="#3A3A3A" stroke-width="${5 * u}"/>`); }
+
+// everything that rides: drawn in a 520 x 430 box on flat ground at y 400, then tipped to the hill
+const J = "#262626", J2 = "#303030", T = "#151515", T2 = "#1D1D1D", SK = "#5A5A5A", SKL = "#C0C0C0", ST = "#8E8E8E";
+const b = [];
+// the beam, and its pool on the road ahead
+b.push(`<g filter="url(#soft)"><polygon points="372,172 1250,40 1250,430" fill="url(#beam)"/><ellipse cx="760" cy="402" rx="330" ry="22" fill="url(#pool)"/></g>`);
+// speed, said in four lines
+for (const [x, y, l] of [[-150, 110, 150], [-230, 190, 210], [-120, 270, 120], [-260, 340, 180]]) b.push(`<line x1="${x}" y1="${y}" x2="${x + l}" y2="${y}" stroke="#BDBDBD" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>`);
+// the far leg, pedal up
+b.push(poly([[196, 172], [226, 174], [262, 236], [236, 250]], "#101010"), poly([[236, 232], [264, 238], [228, 300], [204, 292]], "#101010"), poly([[196, 288], [236, 298], [232, 314], [194, 304]], "#4A4A4A"));
+// wheels
+const wheel = (cx) => { let s = `<circle cx="${cx}" cy="320" r="76" fill="none" stroke="#C8C8C8" stroke-width="8"/><circle cx="${cx}" cy="320" r="67" fill="none" stroke="#2A2A2A" stroke-width="6"/>`;
+  for (let i = 0; i < 10; i++) { const a = i * 18 * Math.PI / 180 + .2; s += `<line x1="${cx - Math.cos(a) * 64}" y1="${320 - Math.sin(a) * 64}" x2="${cx + Math.cos(a) * 64}" y2="${320 + Math.sin(a) * 64}" stroke="#7A7A7A" stroke-opacity=".5" stroke-width="1.6"/>`; }
+  return s + `<circle cx="${cx}" cy="320" r="9" fill="#9A9A9A"/>`; };
+b.push(wheel(120), wheel(400));
+// frame, fork, bars, saddle, crank, lamp
+b.push(`<g stroke="${ST}" stroke-width="9" stroke-linecap="round" fill="none"><path d="M232 320 L208 196 M212 208 L348 198 M352 214 L232 320 M232 320 L120 320 M210 204 L120 320"/><path d="M348 190 L400 320" stroke="#B4B4B4"/><path d="M348 196 L354 164 M338 160 L384 158" stroke="#B4B4B4"/><path d="M232 320 L252 352" stroke="#6A6A6A"/></g>`);
+b.push(poly([[178, 184], [236, 182], [230, 196], [186, 198]], "#0A0A0A"), `<circle cx="232" cy="320" r="17" fill="none" stroke="#6A6A6A" stroke-width="5"/>`, poly([[362, 166], [384, 168], [384, 184], [362, 184]], "#EDEDED"));
+// the near leg, on the down pedal
+b.push(part([[196, 170], [242, 172], [288, 246], [254, 262]], T2), part([[254, 246], [288, 250], [268, 350], [238, 346]], T2), part([[232, 344], [288, 348], [288, 366], [232, 362]], "#BDBDBD", "#F2F2F2"));
+// scarf out behind
+b.push(part([[192, 52], [198, 72], [124, 60], [58, 82], [20, 70], [70, 54], [120, 40]], "#8A8A8A", "#E0E0E0", [3, 4]));
+// the arm on the far side, up
+b.push(part([[198, 66], [218, 72], [168, -58], [146, -50]], "#1C1C1C"), poly([[146, -50], [168, -58], [160, -92], [136, -84]], "#4A4A4A"));
+// jacket, the mark on its chest
+b.push(part([[180, 60], [244, 56], [254, 182], [186, 186]], J2));
+b.push(`<g transform="translate(212 92)"><svg x="0" y="0" width="22" height="22" viewBox="0 0 1024 1024" opacity=".9"><defs><clipPath id="tile5"><rect width="1024" height="1024" rx="229"/></clipPath></defs><g clip-path="url(#tile5)"><defs><mask id="vmk5"><rect width="2000" height="2000" fill="#C4C4C4"/><path d="M480 938C480 919.2 495.2 904 514 904H1487C1505.8 904 1521 919.2 1521 938V1108C1521 1214 1440.4 1300 1341 1300H660C560.6 1300 480 1214 480 1108Z" fill="#000"/></mask></defs><g transform="translate(512 -10.6) scale(0.74000) translate(-1000.5 0)"><g mask="url(#vmk5)"><g fill="#C4C4C4"><path d="M1154 1777.1C1175.1 1775.2 1192.6 1773 1214.1 1769.5C1321.2 1751.8 1423.3 1707.3 1505.5 1642.5C1623.3 1549.5 1698.4 1420.2 1716 1279.8C1717.2 1270.3 1718.4 1261.5 1718.6 1260.3C1719 1258.2 1719.2 1258.2 1748.7 1257.8C1777.6 1257.4 1778.7 1257.3 1786.3 1254.8C1809.8 1247 1826.5 1228.3 1831 1205.2C1831.8 1201.4 1832 1183.1 1831.8 1150.5C1831.5 1102.2 1831.5 1101.4 1829.2 1095C1822 1074.9 1807.4 1060.2 1787.9 1053.5L1779.5 1050.6L1749 1050.2L1718.4 1049.8L1716.6 1035.7C1716.6 706.7 1396 440 1000.5 440C604.8 440 284 712.4 284 1048.5C284 1049.6 277.6 1049.9 253.8 1050.2C220.7 1050.7 217.6 1051.1 205.7 1057.1C193.7 1063 182.1 1074.8 176.5 1086.6C175.1 1089.6 173 1095.5 171.9 1099.7C170.2 1106.7 170 1111 170 1154C170 1196.8 170.2 1201.3 171.9 1208.2C177.6 1230.5 194 1247.7 216.5 1255.1C223 1257.2 225.6 1257.4 253.8 1257.8L284 1258.2L284 1261.8C284 1263.9 285.1 1273.4 286.5 1283C296.1 1351.3 315.6 1409.6 348.8 1470.2C387.4 1540.6 449.3 1609.7 515.5 1656.6C584.8 1705.7 648.4 1735.4 732.5 1757.9C774.5 1769.1 829.3 1776.9 876.5 1778.4C903.8 1779.2 1142.6 1778.1 1154 1777.1Z"/><path d="M1356.8 525C1354.1 524 1352 523 1352 522.7C1352 520 1357.8 486.9 1360.1 476.5C1368.1 440.5 1378.7 410.9 1396.4 375.6C1416.9 334.8 1438.7 304.5 1470 273.4C1495.9 247.7 1516.4 232.8 1545.5 218.5C1570.1 206.4 1592.9 199.4 1617 196.5C1636.1 194.2 1649.3 199.3 1658.4 212.3L1661 216.2L1658.6 220.6C1648.7 238.2 1652.2 261.4 1667 276.1C1674 283.1 1678.6 285.9 1686.9 288.5C1709.4 295.5 1733.4 284.6 1743.9 262.5C1747 255.9 1747.5 253.9 1747.8 245.3C1748.2 237.6 1747.8 234.2 1746.2 228.8C1743.9 221.4 1737.6 211.6 1731.9 206.7C1727.1 202.5 1718.1 197.9 1713.3 197C1709.8 196.4 1709.2 195.8 1705.1 188.5C1697 173.7 1681.6 159.5 1665.9 152C1652.5 145.7 1644.7 144.1 1626 144.1C1608.2 144.1 1598.8 145.3 1578 150.5C1493.8 171.7 1418.8 232.9 1363.7 325.5C1334.7 374.4 1310.7 441.3 1302.9 495.5C1302.2 500.2 1301.6 504.1 1301.5 504.3C1301.4 504.4 1295.9 503 1289.4 501.1Z"/><path d="M718.2 500.8C710.1 503 702.9 504.9 702.2 505C701.3 505.1 699.9 501.4 698 494.1C689.4 460.5 674.9 434.2 635.1 379.8C595.2 325.4 581.2 295.3 577.5 256.4L576.8 249.6L583.8 242.9C603.3 223.9 603.9 197 585.3 177.5C568.4 159.7 539 159.5 521.6 176.9C503.8 194.7 503.4 222.5 520.7 241.3C525 246 525 246.1 525 253.6C525.1 270.5 530.3 296.5 537.6 316.3C542.8 330.3 553.5 352.2 562 366.1C566 372.7 579.5 392.3 591.9 409.6C625.2 456.2 634.3 471.1 642.3 492.2C646.1 502.1 650 516.9 650 521.4C650 524 649.4 524.5 645.2 526.1Z"/></g></g></g></g></svg></g>`);
+// the near arm, up
+b.push(part([[214, 62], [238, 70], [294, -52], [272, -62]], J), part([[272, -62], [294, -52], [304, -72], [282, -82]], "#101010", "#7A7A7A"), poly([[282, -82], [304, -72], [318, -104], [308, -122], [290, -114]], SK), `<path d="M296 -112 L290 -92 M306 -108 L300 -86" stroke="#2A2A2A" stroke-width="2.5"/>`);
+// neck, head thrown back a little, laughing; hair blown back
+b.push(poly([[202, 40], [226, 40], [230, 62], [198, 62]], "#4A4A4A"));
+b.push(`<g transform="rotate(-10 214 10)">` + part([[190, -36], [220, -40], [236, -24], [240, -8], [250, 0], [238, 6], [240, 20], [226, 44], [202, 46], [188, 30], [184, 0]], SK, SKL, [-6, 2]) + poly([[184, -8], [188, -40], [212, -52], [236, -40], [226, -30], [206, -28], [200, 6], [190, 34], [176, 20], [150, 26], [168, 4], [142, 2], [170, -14]], "#050505") + `<path d="M224 -12 q7 -5 12 0" stroke="#0A0A0A" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M226 22 L240 16 L236 30 Z" fill="#0A0A0A"/></g>`);
+o.push(`<g transform="translate(${px} ${gy(px)}) rotate(${ang}) scale(${k}) translate(-260 -397)">${b.join("")}</g>`);
+
+const m = (wide ? 96 : 64) * u;
+o.push(`<text x="${m}" y="${wide ? H - m : 200 * u}" font-family="Shri" font-size="${(wide ? 92 : 92) * u}" letter-spacing="${2 * u}" fill="#E9E9E9">LOOK, NO HANDS.</text>`);
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+document.fonts.load("20px Shri"); document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
+</script>
