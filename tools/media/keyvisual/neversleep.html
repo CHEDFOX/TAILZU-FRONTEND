@@ -91,9 +91,8 @@ const bot = (x, y, rot, s) => `<g transform="translate(${x} ${y}) rotate(${rot})
 for (let i = 0; i < N; i++) { const a = (i + .5) / N * Math.PI * 2, x = cx + Math.cos(a) * RX, y = cy + Math.sin(a) * RY, rot = Math.atan2(cy - y, cx - x) * 180 / Math.PI - 90;
   o.push(bot(x, y, rot, (wide ? .78 : .8) * u)); }
 // the words: small, in a typewriter face, like the caption on a camera's feed
-const m = 64 * u, fs = (wide ? 26 : 30) * u;
-o.push(wide ? `<text font-family="Mono" letter-spacing="${fs * .22}" font-size="${fs}" text-anchor="middle" x="${W / 2}" y="${H - 64 * u}"><tspan fill="#D8D8D8">THEY NEVER SLEEP.</tspan><tspan fill="#FF4A3E" dx="${fs * .9}">SO YOU CAN.</tspan></text>`
-  : `<text font-family="Mono" letter-spacing="${fs * .22}" font-size="${fs}"><tspan x="${m}" y="${150 * u}" fill="#D8D8D8">THEY NEVER SLEEP.</tspan><tspan x="${m}" y="${150 * u + fs * 1.5}" fill="#FF4A3E">SO YOU CAN.</tspan></text>`);
+const m = 64 * u, fs = (wide ? 26 : 28) * u;
+o.push(`<text font-family="Mono" letter-spacing="${fs * .22}" font-size="${fs}" fill="#D8D8D8" ${wide ? `text-anchor="middle" x="${W / 2}" y="${H - 64 * u}"` : `x="${m}" y="${150 * u}"`}>THEY NEVER SLEEP. SO YOU CAN.</text>`);
 o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
 document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
 document.fonts.load("20px Mono"); document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
