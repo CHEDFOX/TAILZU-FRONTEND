@@ -47,9 +47,6 @@ svg { display: block; filter: grayscale(1); }
     <g clip-path="url(#cT)">
       <use href="#torsoP" fill="#3A2A25" transform="translate(-14 10)"/>
       <path d="M280 1100 L470 1100 L440 2400 L280 2400 Z" fill="#2C1F1B"/>
-      <!-- the hands, under the cloth -->
-      <ellipse cx="452" cy="1834" rx="74" ry="52" transform="rotate(38 452 1834)" fill="#48352E"/>
-      <ellipse cx="678" cy="1834" rx="74" ry="52" transform="rotate(-38 678 1834)" fill="#523D35"/>
       <circle cx="566" cy="1420" r="18" fill="#0A0706"/><circle cx="566" cy="1610" r="18" fill="#0A0706"/><circle cx="566" cy="1800" r="18" fill="#0A0706"/>
       <path d="M530 1180 L530 2400" stroke="#1C1311" stroke-width="6" fill="none"/>
     </g>
@@ -59,11 +56,13 @@ svg { display: block; filter: grayscale(1); }
     <!-- right arm: lit down its outside -->
     <use href="#armR" fill="#E0A070"/>
     <g clip-path="url(#cR)"><use href="#armR" fill="#4A3630" transform="translate(-18 12)"/><path d="M866 1512 L1012 1520" stroke="#2A1D19" stroke-width="5"/></g>
-    <!-- the pockets' mouths over the wrists, and a thumb left out of each -->
-    <path d="M330 1726 L436 1806" stroke="#070505" stroke-width="20" stroke-linecap="round"/>
-    <path d="M798 1726 L692 1806" stroke="#070505" stroke-width="20" stroke-linecap="round"/>
-    <rect x="388" y="1722" width="62" height="26" rx="13" transform="rotate(37 388 1722)" fill="#8A4A2A"/>
-    <rect x="690" y="1760" width="62" height="26" rx="13" transform="rotate(-37 690 1760)" fill="#C98A5E"/>
+    <!-- the pockets: a slanted welt each, the sleeve running in under its lip -->
+    <g clip-path="url(#cL)"><path d="M294 1775 L380 1715" stroke="#150E0C" stroke-width="5"/></g>
+    <g clip-path="url(#cR)"><path d="M836 1775 L748 1715" stroke="#2A1D19" stroke-width="5"/></g>
+    <path d="M322 1810 L432 1733" stroke="#0A0706" stroke-width="12" stroke-linecap="round"/>
+    <path d="M328 1818 L438 1741" stroke="#6E5548" stroke-width="4" stroke-linecap="round"/>
+    <path d="M808 1810 L698 1733" stroke="#0A0706" stroke-width="12" stroke-linecap="round"/>
+    <path d="M802 1818 L692 1741" stroke="#A88672" stroke-width="4" stroke-linecap="round"/>
     <!-- collar, turned up -->
     <path d="M392 1085 L452 940 L560 1180 L470 1300 Z" fill="#33231E"/>
     <path d="M720 1080 L672 950 L560 1180 L640 1310 Z" fill="#B36A3A"/>
