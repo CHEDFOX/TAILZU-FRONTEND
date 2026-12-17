@@ -20,7 +20,7 @@ module.exports = {
   deploymentTarget: "10.0",
   // The iPhone app's own icon (app/assets/icon.png, from app/targets/watch): the App Store refuses a watch app without one.
   icon: "../../assets/icon.png",
-  frameworks: ["SwiftUI", "WatchConnectivity", "WidgetKit"],
+  frameworks: ["SwiftUI", "WatchConnectivity", "WidgetKit", "AVFoundation", "AppIntents"],
   entitlements: {
     "com.apple.security.application-groups": ["group.com.tulmi.app"],
   },

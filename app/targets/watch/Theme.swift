@@ -114,7 +114,7 @@ struct NeedsLabel: View {
     HStack(spacing: 5) {
       Circle().fill(X0.ink).frame(width: 6, height: 6)
       Text(botName.isEmpty ? needsYou.uppercased() : needsYou.uppercased() + " · " + botName.uppercased())
-        .font(.system(size: 11, weight: .bold))
+        .x0Font(11, .bold)
         .tracking(0.5)
         .foregroundStyle(X0.ink)
         .lineLimit(1)
@@ -193,7 +193,7 @@ struct X0PillStyle: ButtonStyle {
   var primary = false
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.system(size: 15, weight: .semibold))
+      .x0Font(15, .semibold)
       .tracking(-0.1)
       .foregroundStyle(primary ? X0.ground : X0.ink)
       .lineLimit(1)
@@ -217,5 +217,27 @@ struct Card<Content: View>: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(10)
       .background(RoundedRectangle(cornerRadius: 14).fill(X0.surface))
+  }
+}
+
+/// X0's type at the size the widget sets it, grown or shrunk with the person's text size (Settings › Display & Brightness
+/// › Text Size, and Accessibility's larger sizes), as SwiftUI's own text styles are.
+private struct X0Font: ViewModifier {
+  @ScaledMetric private var size: CGFloat
+  private let weight: Font.Weight
+
+  init(size: CGFloat, weight: Font.Weight) {
+    _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+    self.weight = weight
+  }
+
+  func body(content: Content) -> some View {
+    content.font(.system(size: size, weight: weight))
+  }
+}
+
+extension View {
+  func x0Font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> some View {
+    modifier(X0Font(size: size, weight: weight))
   }
 }

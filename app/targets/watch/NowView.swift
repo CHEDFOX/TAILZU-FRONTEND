@@ -81,16 +81,16 @@ struct NowView: View {
 
   @ViewBuilder private var content: some View {
     if let problem = model.problem {
-      Text(problem).font(.system(size: 13, weight: .medium)).foregroundStyle(X0.meta)
+      Text(problem).x0Font(13, .medium).foregroundStyle(X0.meta)
     }
     if let g = model.glance {
       // The greeting and the day's line, as the widget's quiet state sets them.
       VStack(alignment: .leading, spacing: 2) {
         if let hello = g.greeting?.hello {
-          Text(hello).font(.system(size: 13)).foregroundStyle(X0.meta).lineLimit(1)
+          Text(hello).x0Font(13).foregroundStyle(X0.meta).lineLimit(1)
         }
         if let line = g.summary ?? g.greeting?.line {
-          Text(line).font(.system(size: 16, weight: .bold)).tracking(-0.35).foregroundStyle(X0.ink)
+          Text(line).x0Font(16, .bold).tracking(-0.35).foregroundStyle(X0.ink)
         }
       }
       ForEach(g.needs?.items ?? []) { item in
@@ -102,25 +102,25 @@ struct NowView: View {
         Card {
           HStack(spacing: 8) {
             BotFace(face: b?.face ?? job.bot, faceUrl: b?.faceUrl, name: b?.name ?? task, color: tint, size: 26)
-            Text(task).font(.system(size: 15, weight: .semibold)).tracking(-0.25).foregroundStyle(X0.ink).lineLimit(2)
+            Text(task).x0Font(15, .semibold).tracking(-0.25).foregroundStyle(X0.ink).lineLimit(2)
           }
           if let s = job.stage, let n = job.of {
             StageBar(stage: s, of: n, color: tint)
             Text(g.word("step", "Step {stage} of {of}").replacingOccurrences(of: "{stage}", with: String(s)).replacingOccurrences(of: "{of}", with: String(n))
                  + (job.stageName.map { " · \($0)" } ?? ""))
-              .font(.system(size: 12, weight: .medium)).foregroundStyle(X0.meta)
+              .x0Font(12, .medium).foregroundStyle(X0.meta)
           }
         }
       }
       if let done = g.lastDone, let result = done.result {
         HStack(alignment: .top, spacing: 8) {
           if done.failed == true {
-            Image(systemName: "exclamationmark").font(.system(size: 10, weight: .bold)).foregroundStyle(X0.ground)
+            Image(systemName: "exclamationmark").x0Font(10, .bold).foregroundStyle(X0.ground)
               .frame(width: 20, height: 20).background { Circle().fill(X0.meta) }
           } else {
             CheckCircle()
           }
-          Text(result).font(.system(size: 14, weight: .semibold)).foregroundStyle(X0.ink)
+          Text(result).x0Font(14, .semibold).foregroundStyle(X0.ink)
         }
       }
       ForEach(g.bots ?? []) { bot in
@@ -142,13 +142,13 @@ private struct BotRow: View {
       BotFace(face: bot.face, faceUrl: bot.faceUrl, name: bot.name, color: tint, size: 26)
       VStack(alignment: .leading, spacing: 1) {
         HStack(spacing: 5) {
-          Text(bot.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(X0.ink).lineLimit(1)
+          Text(bot.name).x0Font(14, .semibold).foregroundStyle(X0.ink).lineLimit(1)
           if bot.state == "needs" { Circle().fill(X0.ink).frame(width: 6, height: 6) }
         }
         if let line = bot.line, !line.isEmpty {
           HStack(spacing: 4) {
             if working { WorkingDot(color: tint, size: 5) }
-            Text(line).font(.system(size: 12, weight: .medium)).foregroundStyle(working ? tint : X0.meta).lineLimit(2)
+            Text(line).x0Font(12, .medium).foregroundStyle(working ? tint : X0.meta).lineLimit(2)
           }
         }
       }
@@ -171,18 +171,18 @@ private struct NeedCard: View {
                 color: BotInk.tint(item.bot ?? "", hex: b?.color), size: 30)
         VStack(alignment: .leading, spacing: 1) {
           NeedsLabel(needsYou: glance.word("needsYou", "Needs you"), botName: "")
-          Text(item.botName ?? b?.name ?? "").font(.system(size: 13, weight: .semibold)).foregroundStyle(X0.meta).lineLimit(1)
+          Text(item.botName ?? b?.name ?? "").x0Font(13, .semibold).foregroundStyle(X0.meta).lineLimit(1)
         }
       }
       // A private question (a connected app's yes, by default) keeps its words, and its answer, for the iPhone.
       if item.isPrivate == true {
-        Text(glance.word("finish", "Open X0 to finish")).font(.system(size: 14, weight: .semibold)).foregroundStyle(X0.ink)
+        Text(glance.word("finish", "Open X0 to finish")).x0Font(14, .semibold).foregroundStyle(X0.ink)
       } else {
-        Text(item.question ?? "").font(.system(size: 15, weight: .semibold)).tracking(-0.25).foregroundStyle(X0.ink)
+        Text(item.question ?? "").x0Font(15, .semibold).tracking(-0.25).foregroundStyle(X0.ink)
         if let label = model.answered[item.id] {
           HStack(spacing: 6) {
             CheckCircle(size: 16)
-            Text(label).font(.system(size: 13, weight: .semibold)).foregroundStyle(X0.meta)
+            Text(label).x0Font(13, .semibold).foregroundStyle(X0.meta)
           }
         } else if item.answerable == true, let choices = item.choices, !choices.isEmpty {
           let primary = choices.firstIndex { $0.primary == true } ?? 0
@@ -192,7 +192,7 @@ private struct NeedCard: View {
               .disabled(model.sending != nil)
           }
         } else {
-          Text(glance.word("finish", "Open X0 to finish")).font(.system(size: 12, weight: .medium)).foregroundStyle(X0.meta)
+          Text(glance.word("finish", "Open X0 to finish")).x0Font(12, .medium).foregroundStyle(X0.meta)
         }
       }
     }

@@ -34,15 +34,20 @@ struct BlipView: View {
   let since: Date
   /// The voice, 0 to 1, while listening.
   var level: Double = 0
-  /// How long he talks once the answer lands.
+  /// How long he talks once the answer lands, when X0's voice is not playing.
   var talkSeconds: Double = 0
+  /// X0's voice is playing the answer: his mouth follows `level`, the voice's own.
+  var speaking = false
   @State private var motion = BlipMotion()
+  /// Reduce Motion: he holds still (no bob, sway, hop, turn, spring, wandering eye, blinking or ripples), as the desktop's
+  /// Blip does; his poses and his mouth still change, so what he is doing still reads.
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
       Canvas { ctx, size in
         motion.draw(ctx, size: size, t: tl.date.timeIntervalSinceReferenceDate, k: tl.date.timeIntervalSince(since),
-                    act: act, level: level, talkSeconds: talkSeconds)
+                    act: act, level: level, talkSeconds: talkSeconds, speaking: speaking, still: still)
       }
     }
     .accessibilityHidden(true)
@@ -73,7 +78,8 @@ final class BlipMotion {
   /// Each syllable's ring of amber dots, flowing out from his antenna's ball (the desktop's `ripple`): when, and how loud.
   private var ripples: [(t0: Double, s: Double)] = []
 
-  func draw(_ context: GraphicsContext, size: CGSize, t: Double, k: Double, act: BlipAct, level: Double, talkSeconds: Double) {
+  func draw(_ context: GraphicsContext, size: CGSize, t: Double, k: Double, act: BlipAct, level: Double, talkSeconds: Double,
+            speaking: Bool = false, still: Bool = false) {
     // ---- what the moment asks of him
     var goal = BlipPose.peek
     var waves = 0.0, eye = 0.0, mouth = 0.0, spring = 0.0
@@ -82,22 +88,29 @@ final class BlipMotion {
     case .waiting:
       // A peek. Every nine seconds he cranes his long neck up for a look round, his head turning as he looks.
       let q = t.truncatingRemainder(dividingBy: 9)
-      if q > 6 && q < 7.6 { goal = .crane; turn = 0.14 * sin((q - 6) * 4.2) }
+      if !still && q > 6 && q < 7.6 { goal = .crane; turn = 0.14 * sin((q - 6) * 4.2) }
     case .listening:
-      goal = .listening; waves = 1; eye = 1; mouth = 1; spring = 1; live = true
+      goal = .listening; waves = still ? 0 : 1; eye = 1; mouth = 1; spring = still ? 0 : 1; live = true
     case .thinking:
       // think: the sway (tilt .16 + .07 sin 1.6t), the antenna a little longer, and his neck stretching up and back
       // as he looks for it.
       goal = .thinking
-      goal.tilt = 0.16 + 0.07 * sin(t * 1.6)
-      goal.neck = 0.85 * max(0, sin(k * 1.4))
+      goal.tilt = still ? 0.16 : 0.16 + 0.07 * sin(t * 1.6)
+      goal.neck = still ? 0 : 0.85 * max(0, sin(k * 1.4))
       antLen = 1.1; live = true
     case .answering:
       // It landed: the hop, and his head turns a full circle on his neck (send: spin tau·io(k)); then he talks
       // (talk: the mouth at |sin 11t|, quieter now and then), for as long as the answer is.
       goal = k < 1.2 ? .done : .peek
-      if k < 0.9 { turn = TAU * io(clamp(k / 0.9)) }
-      if k > 0.9 && k < 0.9 + talkSeconds {
+      if still { goal.hop = 0 }
+      if k < 0.9 && !still { turn = TAU * io(clamp(k / 0.9)) }
+      if speaking {
+        // X0's voice is playing: his mouth is that voice.
+        talking = true
+        voice = level
+        goal.tilt = still ? -0.05 : -0.05 + 0.05 * sin(t * 1.7); goal.brows = 0.55; goal.lid = 0.12
+        live = true
+      } else if k > 0.9 && k < 0.9 + talkSeconds {
         talking = true
         voice = abs(sin(t * 11)) * (sin(t * 2.7) > -0.6 ? 1 : 0.2)
         goal.tilt = -0.05 + 0.05 * sin(t * 1.7); goal.brows = 0.55; goal.lid = 0.12
@@ -106,7 +119,7 @@ final class BlipMotion {
     case .oops:
       // oops, and a shake of the head (nope: tilt .22 sin 18t, dying away).
       goal = .oops
-      turn = 0.22 * sin(k * 18) * exp(-k * 2)
+      turn = still ? 0 : 0.22 * sin(k * 18) * exp(-k * 2)
     }
 
     // ---- easing, as the desktop's step()
@@ -147,10 +160,10 @@ final class BlipMotion {
 
     let p = cur
     let cx = W / 2
-    let bob = sin(t * TAU * 0.9) * 0.008 * H - p.hop * abs(sin(t * TAU * 1.6)) * 0.05 * H
+    let bob = still ? 0 : sin(t * TAU * 0.9) * 0.008 * H - p.hop * abs(sin(t * TAU * 1.6)) * 0.05 * H
     let lift = (1 - clamp(p.rise, 0, 1.2)) * 0.52 * H
     let dy = lift + bob + (talking ? talkK * 0.018 * H : 0)
-    let sway = sin(t * TAU * 0.45) * 0.02
+    let sway = still ? 0 : sin(t * TAU * 0.45) * 0.02
     let neckLen = clamp(p.neck) * NECK * H
     let hx = cx, hy = 0.3 * H + dy - neckLen, R = 0.16 * H
     let angle = p.tilt + sway + turn
@@ -244,7 +257,7 @@ final class BlipMotion {
     // ---- the face, solid
     // The antennae: the curled one with its ball (amber while live), the bent one at a knee. The spring swings the ball.
     let spr = springK * max(-1.4, min(1.4, springX))
-    let wob = sin(t * TAU * (live ? 2.6 : 1.6)) * 0.025 * H
+    let wob = still ? 0 : sin(t * TAU * (live ? 2.6 : 1.6)) * 0.025 * H
     let kx = hx - 0.068 * H + wob + spr * 0.12 * H, ky = hy - R * (0.82 + 0.8 * antLen) + abs(spr) * 0.025 * H
     var stalks = Path()
     stalks.move(to: CGPoint(x: hx - 0.045 * H, y: hy - R * 0.82))
@@ -277,11 +290,11 @@ final class BlipMotion {
 
     // THE EYE: an ink rim, the pale white, the pupil (swelling with the voice while he listens, an amber ring round it), its
     // glint, and the heavy lid coming down from the top.
-    var lx = 0.018 * H * sin(t * 0.9) + 0.006 * H * sin(t * 2.3)
-    var ly = 0.008 * H * cos(t * 1.3)
+    var lx = still ? 0 : 0.018 * H * sin(t * 0.9) + 0.006 * H * sin(t * 2.3)
+    var ly = still ? 0 : 0.008 * H * cos(t * 1.3)
     if eyeK > 0.01 { lx += (0 - lx) * eyeK * 0.85; ly += (0.012 * H - ly) * eyeK * 0.85 }
     if act == .thinking { lx = 0.025 * H; ly = -0.028 * H }
-    let blink = (t * 1000 + 300).truncatingRemainder(dividingBy: 3700) < 120
+    let blink = !still && (t * 1000 + 300).truncatingRemainder(dividingBy: 3700) < 120
     let sb = t - slowBlinkAt, slow = sb >= 0 && sb < 0.5 ? sin(Double.pi * sb / 0.5) : 0
     let lid = blink ? 1 : clamp(p.lid - eyeK * 0.3 * level + eyeK * slow)
     let rim = er + 0.016 * H
@@ -319,7 +332,7 @@ final class BlipMotion {
     // The mouth, small and off to one side: a grin when it is done, open with the voice while he listens, opening and
     // shutting as he talks, else his small smile.
     let mx = hx + 0.045 * H, my = hy + 0.108 * H
-    if act == .answering && !talking {
+    if act == .answering && !talking && !speaking {
       var grin = Path()
       grin.addArc(center: CGPoint(x: mx, y: my - 0.004 * H), radius: 0.03 * H, startAngle: .zero, endAngle: .radians(Double.pi), clockwise: false)
       head.fill(grin, with: .color(ink))

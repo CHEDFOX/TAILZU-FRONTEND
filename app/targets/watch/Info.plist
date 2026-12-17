@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>X0 listens while you talk to it, only after you tap the microphone, so it can do what you ask.</string>
+  <string>X0 listens only while you talk to Blip, from the moment you start a conversation until it ends, so it can do what you ask.</string>
 </dict>
 </plist>

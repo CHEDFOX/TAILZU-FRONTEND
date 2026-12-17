@@ -7,6 +7,7 @@ import Foundation
 ///   POST /v1/transcribe-clean          Talk: the recording, written out by X0's own transcription (Hindi and Hinglish first)
 ///   POST /v1/ask { message, … }        Talk: what was said, to the front door, which answers or hands it to the bot
 ///                                      whose work it is (docs/front-door.md)
+///   POST /v1/speak { text, format }    Talk, hands free: the answer read aloud in the person's own X0 voice (mp3)
 enum API {
   static func glance() async throws -> Glance {
     let tz = TimeZone.current.secondsFromGMT() / 60
@@ -35,6 +36,11 @@ enum API {
     body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
     let data = try await Session.shared.call("POST", "/v1/transcribe-clean", raw: body, contentType: "multipart/form-data; boundary=\(boundary)")
     return try JSONDecoder().decode(TranscribeOut.self, from: data).cleanedText.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  /// The answer read aloud, in the voice the person chose for X0 (their personality's), at their speed: mp3 bytes.
+  static func speak(_ text: String) async throws -> Data {
+    try await Session.shared.call("POST", "/v1/speak", body: ["text": String(text.prefix(1200)), "format": "mp3"])
   }
 
   static func ask(_ message: String) async throws -> String {
