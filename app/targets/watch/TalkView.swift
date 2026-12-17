@@ -6,10 +6,9 @@ import WatchKit
 /// and Hinglish first) and hands it to the front door, which answers or gives it to the bot whose work it is. The answer
 /// shows under what was said; the work itself shows on Now. Nothing is typed on the wrist.
 ///
-/// Blip does here what he does in the desktop's Ask (TAILZU-BACKEND shared/bots/blip.json): his peek key while he waits,
-/// `listen` while you talk (a tilt and a sway, his glow on the ground under him following your voice), `think` while it
-/// goes (a slower sway, the glow pulsing), a thumbs up and a hop when it is done, `oops` when it is not. His poses are the
-/// widget's own art (Assets: BlipPeek, BlipListen, BlipThink, BlipDone, BlipOops).
+/// Blip is the button, drawn and moving as the desktop's Ask draws him (BlipView.swift): peeking while he waits (craning his
+/// long neck now and then for a look round), listening with his antenna, eye and mouth while you talk, swaying and
+/// stretching his neck while it thinks, a hop and a full turn of his head when the answer lands, then talking it out.
 struct TalkView: View {
   @StateObject private var talk = TalkModel()
 
@@ -17,7 +16,13 @@ struct TalkView: View {
     NavigationStack {
       ScrollView {
         VStack(spacing: 8) {
-          Button { talk.tap() } label: { BlipStage(talk: talk) }
+          Button { talk.tap() } label: {
+            BlipView(act: talk.act, since: talk.actSince, level: talk.level, talkSeconds: talk.talkSeconds)
+              .frame(height: talk.act == .answering ? 92 : 112)
+              .frame(maxWidth: .infinity)
+              .contentShape(Rectangle())
+              .animation(.easeOut(duration: 0.3), value: talk.act)
+          }
             .buttonStyle(.plain)
             .disabled(talk.state == .sending)
             .accessibilityLabel(talk.state == .listening ? "Stop and send" : "Talk to Blip")
@@ -50,76 +55,9 @@ struct TalkView: View {
   }
 }
 
-/// Blip's warm glow: the colour of his antenna's tip.
-private let blipGlow = Color(rgb: 0xE8A23C)
-
-/// Blip, in the pose and the motion of the moment.
-private struct BlipStage: View {
-  @ObservedObject var talk: TalkModel
-  @State private var hop: CGFloat = 0
-
-  var body: some View {
-    TimelineView(.animation) { ctx in
-      let t = ctx.date.timeIntervalSinceReferenceDate
-      let v = talk.level
-      ZStack(alignment: .bottom) {
-        switch talk.mood {
-        case .waiting:
-          // His peek key, as on the Ask bar: the round window with Blip looking in.
-          Image("BlipPeek").resizable().interpolation(.high).aspectRatio(contentMode: .fit)
-            .frame(width: talk.answer == nil ? 84 : 52)
-            .offset(y: CGFloat(sin(t * 1.4)) * 1.5)
-        case .listening:
-          // listen: glow 0.35 + 0.65 × voice, a tilt that sways at 3 rad/s, a lift with the voice.
-          ground(0.35 + 0.65 * v)
-          pose("BlipListen", height: 96, tilt: -0.10 + 0.05 * sin(t * 3) - 0.04 * max(0, v - 0.5))
-            .offset(y: -CGFloat(v) * 5)
-        case .thinking:
-          // think: a slower sway, the glow pulsing.
-          ground(0.3 + 0.25 * sin(t * 3))
-          pose("BlipThink", height: 88, tilt: 0.09 + 0.05 * sin(t * 1.6))
-        case .done:
-          ground(0.5)
-          pose("BlipDone", height: 60, tilt: 0).offset(y: -hop)
-        case .oops:
-          pose("BlipOops", height: 72, tilt: 0.04 * sin(t * 2))
-        }
-      }
-      // Shorter once there is an answer, so the answer is what the wrist shows.
-      .frame(height: talk.mood == .done ? 74 : 104, alignment: .bottom)
-      .frame(maxWidth: .infinity)
-      .contentShape(Rectangle())
-    }
-    .onChange(of: talk.answer) { _, answer in
-      // celebrate: a hop when the answer lands.
-      guard answer != nil else { return }
-      withAnimation(.easeOut(duration: 0.18)) { hop = 12 }
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.45)) { hop = 0 }
-      }
-    }
-  }
-
-  private func pose(_ name: String, height: CGFloat, tilt: Double) -> some View {
-    Image(name).resizable().interpolation(.medium).aspectRatio(contentMode: .fit)
-      .frame(height: height)
-      .rotationEffect(.radians(tilt), anchor: .bottom)
-      .accessibilityHidden(true)
-  }
-
-  private func ground(_ glow: Double) -> some View {
-    Ellipse()
-      .fill(RadialGradient(colors: [blipGlow.opacity(0.6 * min(1, max(0, glow))), .clear], center: .center, startRadius: 0, endRadius: 46))
-      .frame(width: 96, height: 24)
-      .offset(y: 8)
-  }
-}
-
 @MainActor
 final class TalkModel: ObservableObject {
   enum State { case idle, listening, sending }
-  /// Which Blip the moment calls for.
-  enum Mood { case waiting, listening, thinking, done, oops }
 
   @Published private(set) var state: State = .idle
   @Published private(set) var seconds = 0
@@ -128,6 +66,9 @@ final class TalkModel: ObservableObject {
   @Published private(set) var said: String?
   @Published private(set) var answer: String?
   @Published private(set) var problem: String?
+  /// What Blip is doing, and since when (his moves inside it are timed from then).
+  @Published private(set) var act: BlipAct = .waiting
+  private(set) var actSince = Date()
 
   /// A minute is plenty for one thing to get done; the recording stops itself there.
   private let maxSeconds = 60
@@ -136,12 +77,12 @@ final class TalkModel: ObservableObject {
   private var meter: Timer?
   private let file = FileManager.default.temporaryDirectory.appendingPathComponent("x0-talk.m4a")
 
-  var mood: Mood {
-    switch state {
-    case .listening: return .listening
-    case .sending: return .thinking
-    case .idle: return problem != nil ? .oops : answer != nil ? .done : .waiting
-    }
+  /// How long he talks the answer out: about as long as it would take to say.
+  var talkSeconds: Double { min(6, 1.5 + Double(answer?.count ?? 0) * 0.035) }
+
+  private func become(_ a: BlipAct) {
+    actSince = Date()
+    act = a
   }
 
   var hint: String {
@@ -165,12 +106,14 @@ final class TalkModel: ObservableObject {
     guard state == .listening else { return }
     finishRecording()
     state = .idle
+    become(.waiting)
   }
 
   private func start() async {
     problem = nil
     guard await AVAudioApplication.requestRecordPermission() else {
       problem = "X0 needs the microphone. Allow it in the Watch app on your iPhone."
+      become(.oops)
       return
     }
     do {
@@ -192,6 +135,7 @@ final class TalkModel: ObservableObject {
       seconds = 0
       level = 0
       state = .listening
+      become(.listening)
       WKInterfaceDevice.current().play(.start)
       ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
         Task { @MainActor in
@@ -212,6 +156,7 @@ final class TalkModel: ObservableObject {
       }
     } catch {
       problem = "The microphone couldn't start."
+      become(.oops)
     }
   }
 
@@ -231,21 +176,25 @@ final class TalkModel: ObservableObject {
     finishRecording()
     WKInterfaceDevice.current().play(.stop)
     // A mis-tap is not a message.
-    guard seconds >= 1 else { state = .idle; return }
+    guard seconds >= 1 else { state = .idle; become(.waiting); return }
     state = .sending
+    become(.thinking)
     defer { try? FileManager.default.removeItem(at: file) }
     do {
       let text = try await API.transcribe(file)
       guard !text.isEmpty else {
         state = .idle
         problem = "Didn't catch that. Tap Blip and try again."
+        become(.oops)
         return
       }
       said = text
       answer = try await API.ask(text)
+      become(.answering)
       WKInterfaceDevice.current().play(.success)
     } catch {
       problem = (error as? WatchError)?.words ?? "Couldn't do that just now"
+      become(.oops)
       WKInterfaceDevice.current().play(.failure)
     }
     state = .idle
