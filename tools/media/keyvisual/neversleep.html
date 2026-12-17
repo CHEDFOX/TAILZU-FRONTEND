@@ -101,7 +101,7 @@ for (let i = 0; i < N; i++) { const a = (i + .5) / N * Math.PI * 2, x = cx + Mat
     C: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V${94 - R}`],
     S: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${50 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${94 - R}`],
     ".": [8, "M4 97V98"], " ": [26, ""] };
-  const words = "THEY NEVER SLEEP. SO YOU CAN.", capH = (wide ? 38 : 33) * u, k2 = capH / 100, gap = 58, sw = 11;
+  const words = "THEY NEVER SLEEP. SO YOU CAN.", capH = (wide ? 38 : 33) * u, k2 = capH / 100, gap = 62, sw = 16;
   const total = [...words].reduce((t, ch) => t + G[ch][0] + gap, -gap), pad = (wide ? 150 : 175) * u, y0 = wide ? cy + RY + pad - 40 * u : cy - RY - pad;
   let x = 0, h = ""; for (const ch of words) { h += `<path d="${G[ch][1]}" transform="translate(${x} 0)"/>`; x += G[ch][0] + gap; }
   o.push(`<g transform="translate(${cx - total * k2 / 2} ${y0}) scale(${k2})" fill="none" stroke="#E6E6E6" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${h}</g>`); }
