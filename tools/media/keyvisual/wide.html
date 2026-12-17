@@ -1,11 +1,11 @@
 <!doctype html>
 <meta charset="utf-8">
 <style>
-@font-face { font-family: Brico; src: url("../trailer/fonts/bricolage-grotesque-latin-800-normal.woff2"); font-weight: 800; }
+@font-face { font-family: Brico; src: url("fonts/shrikhand-latin-400-normal.woff2"); }
 @font-face { font-family: Geist; src: url("../trailer/fonts/Geist[wght].ttf"); font-weight: 100 900; }
 @font-face { font-family: News; src: url("../trailer/fonts/newsreader-latin-400-italic.woff2"); font-style: italic; }
 html, body { margin: 0; background: #0B0908; }
-svg { display: block; }
+svg { display: block; filter: grayscale(1); }
 </style>
 <div id="root"></div>
 <script>
@@ -77,9 +77,9 @@ o.push(fig(`<path d="M20 160 L30 156 L32 166 L22 170 Z M80 160 L70 156 L68 166 L
 // the words: small, and where the eye already is
 const T = (x, y, size, text, o_ = {}) => `<text x="${x}" y="${y}" font-family="${o_.f || "Geist"}" font-size="${size * u}" font-weight="${o_.w || 400}" font-style="${o_.i ? "italic" : "normal"}" letter-spacing="${(o_.ls || 0) * u}" fill="${o_.c || "#F3E7D3"}" opacity="${o_.o || 1}" text-anchor="${o_.a || "start"}">${text}</text>`;
 const m = 64 * u;
-o.push(T(m, H - m, wide ? 44 : 48, "Hands in your pockets.", { f: "Brico", w: 800, ls: -1 }));
+o.push(T(m, H - m, wide ? 44 : 48, "Hands in your pockets.", { f: "Brico" }));
 o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
 document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
-document.fonts.load("800 20px Brico"); document.fonts.load("italic 20px News"); document.fonts.load("20px Geist");
+document.fonts.load("20px Brico"); document.fonts.load("italic 20px News"); document.fonts.load("20px Geist");
 document.fonts.ready.then(() => setTimeout(() => { window.__ready = true; }, 200));
 </script>
