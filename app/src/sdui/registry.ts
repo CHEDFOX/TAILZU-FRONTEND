@@ -178,6 +178,22 @@ export const CORE_COMPONENTS = [
    */
   "PullBot",
   /**
+   * NOT A COMPONENT — the action `tabAgain` (types.ts TAB_AGAIN_CAPABILITY): the tab you are on, tapped again, plays its screen's
+   * pull by itself and refreshes it (bots/tabTap.ts, PullBot.tsx). The server gives the current tab that tap only when it hears this.
+   */
+  "TabAgain",
+  /**
+   * NOT A COMPONENT — "Hey Xo" (types.ts WAKE_LISTEN_CAPABILITY): a screen's `wake` listens for the wake phrase while it is on show
+   * (media/wake.ts: by loudness on the phone, a burst of speech sent to be checked), and the action `wakeSet` turns it on or off.
+   */
+  "WakeListen",
+  /** NOT A COMPONENT — a screen's `keepAwake`: the phone does not lock while it is on show (ScreenHost, expo-keep-awake). */
+  "KeepAwake",
+  /** NOT A COMPONENT — a Camera's `everyMs`: a picture every few seconds by itself, each one `onComplete` (Camera.tsx). */
+  "CameraEvery",
+  /** NOT A COMPONENT — the action `sendFile`: a file the phone already has (a Camera's picture) to one of our paths (media.ts). */
+  "SendFile",
+  /**
    * NOT A COMPONENT — the bots' sounds (types.ts BOT_SOUNDS_CAPABILITY; sounds.ts): the pack the bootstrap's "bots.sounds"
    * names, played by pull-a-bot and the bots' moments; the phone's `soundsOn` in a screen that names it, and the action devicePref
    * "sounds" for the switch. The server shows the Sounds switch only to a bundle that says this.
@@ -309,6 +325,12 @@ export const CORE_ACTIONS = [
   "openInAppBrowser", "dismiss",
   // data
   "callEndpoint", "refresh",
+  // the tab you are on, tapped again: its pull plays and it refreshes (bots/tabTap.ts)
+  "tabAgain",
+  // "Hey Xo" on this phone, on or off (media/wake.ts)
+  "wakeSet",
+  // a file the phone already has, to one of our paths (media.ts sendFile)
+  "sendFile",
   // state
   "setState", "toggleState", "incrementState", "clearState",
   "toggleInArray", "appendState",

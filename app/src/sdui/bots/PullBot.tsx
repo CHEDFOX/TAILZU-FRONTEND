@@ -54,11 +54,12 @@ import Animated, {
 import { BlurStyle, Canvas, ClipOp, PaintStyle, Picture, Skia, StrokeCap, StrokeJoin, TileMode, vec } from "@shopify/react-native-skia";
 import {
   advance, busy, C_SCALE, configFrom, countNew, drag, EV_THROW, EV_TICK, grab, listOffset, lookOf, newPullState, pillFor, release,
-  S_EV, S_IDLE, S_P, S_PE, S_TOUCH, type Edge, type Pill, type PillWords,
+  S_EV, S_IDLE, S_P, S_PE, S_TOUCH, tapPull, C_THRESH, type Edge, type Pill, type PillWords,
 } from "./pullBotCore";
+import { onTabTap } from "./tabTap";
 import { drawScene, makeKit, type SkiaLike } from "./pullBotDraw";
 import { runAction, type Ctx } from "../actions";
-import { color, num, obj, str, txt } from "../knobs";
+import { bool, color, num, obj, str, txt } from "../knobs";
 import { gesturesOn } from "../safety";
 import { haptic } from "../components/haptic";
 import { playPull, warmPull } from "../../media/sounds";
@@ -232,8 +233,10 @@ export function PullBotScroll(p: PullBotScrollProps): React.ReactElement {
   const look = lookOf(spec.avatar, str("pullBot.avatar", "x0"), obj("pullBot.looks", {}));
   const lookKey = JSON.stringify(look);
   const scale = cfgNow[C_SCALE]!;
+  // The bot is no longer drawn: the pull is its shadow and the dust (knob pullBot.drawBot brings him back).
+  const drawBot = bool("pullBot.drawBot", false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const kit = useMemo(() => makeKit(SKIA, look, scale), [lookKey, scale]);
+  const kit = useMemo(() => makeKit(SKIA, look, scale, { bot: drawBot }), [lookKey, scale, drawBot]);
 
   // ---- the UI thread's state
   const [first] = useState(newPullState);
@@ -455,6 +458,37 @@ export function PullBotScroll(p: PullBotScrollProps): React.ReactElement {
     })(edge === "bottom" ? 1 : 0);
     hide();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- the tab you are on, tapped again (tabTap.ts): the pull plays by itself, and refreshes as one would. A chat (new things
+  // at the end: Xobe) from the bottom, where it is; any other screen goes to its top and plays it there.
+  const tapTimers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  useEffect(() => onTabTap(() => {
+    const sp = latest.current.spec;
+    const chat = sp.newAt === "bottom";
+    const bottomOk = sp.bottom === true && maxY.value > 1;
+    const edge = chat ? (bottomOk ? 1 : sp.top === true ? 0 : -1) : (sp.top === true ? 0 : bottomOk ? 1 : -1);
+    if (edge < 0 || refreshing.value === 1) return false;
+    if (edge === 0 && !chat) scrollJs.current?.scrollTo({ y: 0, animated: false });
+    const max = maxY.value;
+    // Out past the line in a few frames' steps, then let go: the dust, and the refresh.
+    const each = Math.max(30, cfg.value[C_THRESH] ?? 60);
+    const pullBy = (dy: number) => runOnUI((e: number, d: number, m: number) => {
+      "worklet";
+      S.value[S_IDLE] = 0;
+      tapPull(S.value, cfg.value, e, d, m, refreshing.value === 1);
+      listY.value = listOffset(S.value);
+    })(edge, dy, max);
+    startLoop();
+    tapTimers.current.forEach(clearTimeout);
+    tapTimers.current = [0, 1, 2, 3].map((k) => setTimeout(() => pullBy(each), k * 34));
+    tapTimers.current.push(setTimeout(() => runOnUI(() => {
+      "worklet";
+      const r = release(S.value, cfg.value, refreshing.value === 1);
+      if (r !== 0) { refreshing.value = 1; runOnJS(onRefresh)(r - 1); }
+    })(), 4 * 34 + 40));
+    return true;
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { tapTimers.current.forEach(clearTimeout); }, []);
 
   const setRef = useCallback((r: Animated.ScrollView | null) => {
     (aref as unknown as (x: unknown) => void)(r);

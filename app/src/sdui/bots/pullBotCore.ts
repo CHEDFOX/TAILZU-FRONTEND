@@ -331,6 +331,17 @@ export function release(s: number[], c: number[], refreshing: boolean): number {
   return 0;
 }
 
+/**
+ * A pull with no finger (the tab you are on, tapped again: tabTap.ts): from `edge` (0 the top, 1 the bottom), `dy` more of
+ * the finger's way out. The first call starts it, as if the list were at that edge; each later one draws it further.
+ * Returns 1 while it is on. A bottom with no room to pull (the list shorter than its viewport) cannot start.
+ */
+export function tapPull(s: number[], c: number[], edge: number, dy: number, maxScroll: number, refreshing: boolean): number {
+  "worklet";
+  if (s[S_P] !== 1) grab(s, c);
+  return drag(s, c, edge === 0 ? dy : -dy, edge === 0 ? 0 : maxScroll, maxScroll, refreshing);
+}
+
 // ===================================================================== a frame
 
 /** One fixed step of everything: the list (the finger's band, or its spring back), the bot, the dust. */

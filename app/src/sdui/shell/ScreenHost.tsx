@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { RenderNode } from "../Renderer";
 import { ScreenTree } from "../blocks/ScreenTree";
@@ -8,7 +8,9 @@ import { PullBotContext } from "../bots/PullBot";
 import { useSoundsState } from "../../media/sounds";
 import type { Ctx, NavApi } from "../actions";
 import { leaveMedia } from "../../media/media";
-import { leaveVoice } from "../voice/voiceLive";
+import { leaveVoice, voiceOn } from "../voice/voiceLive";
+import { startWake } from "../../media/wake";
+import { runAction } from "../actions";
 import { leaveSpeech } from "../voice/speech";
 // The live call's rules file, never the call itself: its client is native and is not in an older binary (callRealtime.ts).
 import { leaveCall } from "../voice/callRealtimeCore";
@@ -58,6 +60,32 @@ export function ScreenHost({
     () => ({ store, actions: screen.actions ?? {}, flags, labels, nav, toast, screenId: screen.screenId, screenKey }),
     [store, screen.actions, flags, labels, nav, toast, screen.screenId, screenKey],
   );
+  // KEEP AWAKE (KEEP_AWAKE_CAPABILITY): while this screen says `keepAwake` (a meeting being recorded), the phone does not lock.
+  useEffect(() => {
+    if (screen.keepAwake !== true) return undefined;
+    const tag = `screen-${screen.screenId}`;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const k = require("expo-keep-awake") as { activateKeepAwakeAsync?(t: string): Promise<void>; deactivateKeepAwake?(t: string): void };
+      void k.activateKeepAwakeAsync?.(tag)?.catch(() => {});
+      return () => { try { k.deactivateKeepAwake?.(tag); } catch { /* gone */ } };
+    } catch { return undefined; }
+  }, [screen.keepAwake, screen.screenId]);
+  // "HEY XO" (media/wake.ts): while this screen says `wake`, the phone listens for the wake phrase; leaving the screen stops it. A quiet
+  // reload with the same `wake` keeps it going (the key is the spec's words, not the object).
+  const wakeKey = screen.wake ? JSON.stringify(screen.wake) : "";
+  const ctxNow = useRef(ctx);
+  ctxNow.current = ctx;
+  useEffect(() => {
+    if (!screen.wake) return undefined;
+    return startWake(screen.wake, {
+      owner: store,
+      set: (path, value) => store.set(path, value),
+      run: (r) => runAction(r, ctxNow.current),
+      voiceOn: () => voiceOn(store),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wakeKey, store]);
   // `online`, `outbox` and `outboxWaiting` in the screen's state (offline.tsx).
   useOfflineState(store);
   // `soundsOn` in the screen's state: the Sounds switch shows what this phone has (sounds.ts).

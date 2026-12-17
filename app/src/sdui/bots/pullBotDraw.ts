@@ -6,7 +6,8 @@
  *                                       (in the bot's own units), so a frame makes nothing.
  *   drawScene(cv, s, c, g, K)           a frame: the soft shadow where the gap opens, the bot in the gap while pulled
  *                                       (feet first from the top, head first from the bottom), free once riding and
- *                                       flying (with speed lines), and the dust. A worklet; Skia-free (no rect made per
+ *                                       flying (with speed lines), and the dust. The bot only when the kit says
+ *                                       (makeKit's `bot`, knob pullBot.drawBot): by default the pull is the dust alone. A worklet; Skia-free (no rect made per
  *                                       frame: a unit rect under a scale, the clip kept once the scale is undone).
  *
  * The canvas's shadows become blurred copies drawn first (shadowBlur 8 and 5 CSS px: a Gaussian of half that, in the
@@ -53,11 +54,13 @@ export interface Kit {
   /** A 1 x 1 rect at the origin: scaled to any rect a frame needs. */
   unit: SkRect;
   intersect: number;
+  /** Whether the bot is drawn: off, the pull is the shadow and the dust alone (knob pullBot.drawBot). */
+  bot: boolean;
 }
 
 const DEG = 180 / Math.PI;
 
-export function makeKit(sk: SkiaLike, look: PullLook, scale: number): Kit {
+export function makeKit(sk: SkiaLike, look: PullLook, scale: number, o: { bot?: boolean } = {}): Kit {
   const { Skia } = sk;
   const fill = (c: string): SkPaint => {
     const p = Skia.Paint();
@@ -90,6 +93,7 @@ export function makeKit(sk: SkiaLike, look: PullLook, scale: number): Kit {
   const chest = blur(fill(look.accent), 8);
   chest.setAlphaf(0.9);
   return {
+    bot: o.bot === true,
     leg: stroke(look.limb, 8), arm: stroke(look.limb, 7.5), accent: fill(look.accent), chest, body: fill(look.body),
     hi22: fill("rgba(255,255,255,0.22)"), hi55: fill("rgba(255,255,255,0.55)"),
     antenna: stroke(look.shellBottom, 3.2), rim: stroke(look.shellBottom, 1.4), hand: fill(look.shellTop), head, visor: fill(look.visor),
@@ -212,7 +216,8 @@ export function drawScene(cv: SkCanvas, s: number[], c: number[], g: number[], K
     cv.drawPaint(K.gap);
     cv.restore();
   }
-  const phase = s[S_B];
+  // No bot (the default now): the shadow above, and the dust below, are the whole of it.
+  const phase = K.bot ? s[S_B] : BOT_NONE;
   if (phase === BOT_PULL) {
     // Only inside the gap: feet first from the top, head first from the bottom.
     if (off > 0.25) {

@@ -261,6 +261,33 @@ async function soundFile(path: string): Promise<string> {
 }
 
 /** Stop whatever plays, or is about to (the state that showed it is cleared). */
+/**
+ * SEND A FILE THIS PHONE ALREADY HAS (action sendFile, SEND_FILE_CAPABILITY): a picture a Camera node took (`$event.uri`), to one of
+ * our own paths, multipart under `field` ("file"), signed in. Only a file in the app's own storage (file://); it is deleted once sent.
+ */
+export async function sendFile(a: { uri?: unknown; path?: unknown; field?: unknown; mime?: unknown; keep?: unknown }): Promise<boolean> {
+  const uri = typeof a.uri === "string" ? a.uri : "";
+  const path = typeof a.path === "string" ? a.path : "";
+  if (!/^file:\/\//.test(uri) || uri.includes("..") || !/^\/v1\/[A-Za-z0-9/_?=&.-]+$/.test(path)) return false;
+  try {
+    const base = await getBaseUrl();
+    const res = await FileSystem.uploadAsync(`${base}${path}`, uri, {
+      httpMethod: "POST", uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+      fieldName: typeof a.field === "string" && /^[a-z]{1,20}$/.test(a.field) ? a.field : "file",
+      mimeType: typeof a.mime === "string" && /^[a-z]+\/[\w.+-]+$/.test(a.mime) ? a.mime : "image/jpeg",
+      headers: { ...(await commonHeaders()) },
+    });
+    return res.status >= 200 && res.status < 300;
+  } catch {
+    return false;
+  } finally {
+    if (a.keep !== true) FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+  }
+}
+
+/** Whether this module holds the microphone or the speaker now (a recording, a sound playing or on its way): the wake listener waits. */
+export function mediaBusy(): boolean { return !!heard || !!pending || !!playing; }
+
 export function stopAudio(): void {
   const w = pending;
   pending = null;

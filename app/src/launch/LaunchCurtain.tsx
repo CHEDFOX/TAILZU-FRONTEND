@@ -25,11 +25,11 @@
  * whatever goes wrong in it costs the launch and nothing else.
  */
 import { Component, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Image, Linking, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { num, obj } from "../sdui/knobs";
+import { num, obj, str } from "../sdui/knobs";
 import {
-  GROUND, flightTo, headPivot, hideNativeSplash, isUp, isUpAgain, launchFaceUnder, liftLaunch, placeIn, raiseLaunch, readLook, releaseFace, releaseLaunch,
+  GROUND, flightTo, headPivot, openedForScreen, hideNativeSplash, isUp, isUpAgain, launchFaceUnder, liftLaunch, placeIn, raiseLaunch, readLook, releaseFace, releaseLaunch,
   watchLaunch, type Keys, type Look, type Rig,
 } from "./launchCore";
 import { artNow, fetchArt } from "./launchArt";
@@ -48,6 +48,21 @@ type Sources = { glass: Source; light: Source; frame: Source };
 const PARTS = Object.keys(BUILD_ART).length;
 /** A wait shorter than this, ms, does not loop: it holds its first frame. */
 const LOOP_MIN_MS = 120;
+
+/**
+ * OPENED BY THE KEYBOARD'S MIC: no launch. A tap on the keyboard's mic that finds nothing holding the microphone opens the app
+ * at the screen that turns it on (flow_arm; or the one-capture handoff's screen), and the person is in the middle of writing
+ * somewhere else: the glasses would only stand between the tap and that screen. So the curtain is black alone, and goes the
+ * moment the app has the screen (no wait, no opening). Read once, from the link that opened the app.
+ */
+const forTheMic: Promise<boolean> = (async () => {
+  try {
+    const url = await Linking.getInitialURL();
+    return openedForScreen(url, [str("kb.flow.armScreenId", "flow_arm"), str("kb.handoff.screenId", "keyboard_record")]);
+  } catch {
+    return false;
+  }
+})();
 
 type Size = { w: number; h: number };
 const sizeOf = (e: LayoutChangeEvent): Size => ({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
@@ -144,6 +159,9 @@ function Curtain() {
   const life = useRef({ id: 0, parts: 0, begun: false, ready: false, down: false, going: false, timers: [] as ReturnType<typeof setTimeout>[] }).current;
   const loop = useRef<Animated.CompositeAnimation | null>(null);
   const stillNow = useRef(false);
+  // Opened by the keyboard's mic (forTheMic): black alone, gone at once.
+  const [bare, setBare] = useState(false);
+  const bareNow = useRef(false);
 
   const later = (f: () => void, ms: number) => { const id = life.id; life.timers.push(setTimeout(() => { if (id === life.id) f(); }, ms)); };
   const clear = () => { for (const t of life.timers) clearTimeout(t); life.timers = []; loop.current?.stop(); loop.current = null; };
@@ -154,6 +172,7 @@ function Curtain() {
   const go = useRef(() => {
     if (!life.ready || !life.down || life.going) return;
     life.going = true;
+    if (bareNow.current) { clear(); hideNativeSplash(); releaseFace(); life.parts = 0; setShown(false); fetchNext(); return; }
     if (now.current.look.off) { hideNativeSplash(); releaseFace(); fetchNext(); return; }
     // The flight needs a look that has one, a face under it to land on, and Reduce Motion off; else the dissolve, and the app's own face shows at once.
     const flies = !stillNow.current && now.current.look.motion.land !== null && launchFaceUnder();
@@ -217,6 +236,17 @@ function Curtain() {
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then((on) => { if (on) { stillNow.current = true; setStill(true); } }, () => {});
     if (isUp()) rise();
+    // The keyboard's mic opened the app: no glasses, no wait, and it goes as soon as the app lifts it.
+    void forTheMic.then((yes) => {
+      if (!yes || life.going || isUpAgain()) return;
+      bareNow.current = true;
+      setBare(true);
+      loop.current?.stop();
+      loop.current = null;
+      life.ready = true;
+      hideNativeSplash();
+      go();
+    });
     const off = watchLaunch(() => {
       if (isUp()) { if (life.down || life.id === 0) rise(); return; }
       life.down = true;
@@ -274,6 +304,7 @@ function Curtain() {
   const headAt = land && rig.head && view ? placeIn(view, rig, rig.head) : null;
 
   if (!shown) return null;
+  if (bare) return <View style={styles.ground} pointerEvents="none" />;
   return (
     <Animated.View style={[styles.fill, { opacity: play.curtain }]} pointerEvents="none" onLayout={(e) => setView(sizeOf(e))}>
       <Animated.View style={[styles.ground, { opacity: play.ground }]} />

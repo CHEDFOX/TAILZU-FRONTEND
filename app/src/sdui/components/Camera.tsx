@@ -101,6 +101,34 @@ export const Camera = ({ node, props, style, children, fire }: CompProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capture, mode]);
 
+  /**
+   * A PICTURE EVERY FEW SECONDS, BY ITSELF (`everyMs`, CAMERA_EVERY_CAPABILITY): the same picture a `capture` takes, fired as
+   * `onComplete` each time, while the camera is active and allowed. Never more often than every three seconds, and never two at once.
+   * The video call uses it: the server keeps the latest and gives it to the model only when it decides to look.
+   */
+  const everyMs = Number(props.everyMs) >= 3000 ? Math.min(60_000, Number(props.everyMs)) : 0;
+  const active = props.active !== false;
+  useEffect(() => {
+    if (!everyMs || mode !== "photo" || !active || !permission?.granted) return undefined;
+    let gone = false;
+    const take = () => {
+      if (gone || shooting.current || !view.current) return;
+      shooting.current = true;
+      view.current
+        .takePictureAsync({ quality: Number(props.quality) > 0 ? Math.min(1, Number(props.quality)) : 0.5, skipProcessing: true, shutterSound: false })
+        .then((pic) => {
+          if (gone) return;
+          const uri = capturedUrl(pic?.uri);
+          if (uri) fire("onComplete", { uri, width: pic?.width ?? 0, height: pic?.height ?? 0 });
+        })
+        .catch(() => { /* the next one */ })
+        .finally(() => { shooting.current = false; });
+    };
+    const iv = setInterval(take, everyMs);
+    return () => { gone = true; clearInterval(iv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [everyMs, mode, active, permission?.granted]);
+
   // Not granted (or not answered yet): the node's own children, which is where the server's card goes.
   if (!permission?.granted) return <View style={style}>{children}</View>;
 
@@ -114,7 +142,7 @@ export const Camera = ({ node, props, style, children, fire }: CompProps) => {
       zoom={Number(props.zoom) > 0 ? Math.min(1, Number(props.zoom)) : 0}
       enableTorch={props.torch === true}
       mute
-      animateShutter={props.animateShutter !== false}
+      animateShutter={everyMs ? false : props.animateShutter !== false}
       barcodeScannerSettings={mode === "scan" ? { barcodeTypes: barcodeTypes(props.barcodeTypes) } : undefined}
       onBarcodeScanned={mode === "scan" ? onScan : undefined}
       onCameraReady={onReady}

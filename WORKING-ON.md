@@ -12,6 +12,16 @@ Holds: `targets/watch/`, `targets/watch-complication/`, `src/watch/` (`watchLink
 `src/widgets/quickAccess.ts`, `modules/tulmi-bridge/ios/WatchLink.swift` and its three functions (`setWatchLink`, `watchState`,
 `clearWatchKeyGone`), `tools/watch-sync.mjs`, the `watch` job in .github/workflows/keyboard-ios.yml. Remove this item when it lands.
 
+## 15 Dec: THE KEYBOARD'S MIC OPENS STRAIGHT ONTO THE FLOW SCREEN (no launch)
+
+A cold start from the keyboard's mic (the link to `kb.flow.armScreenId` / `kb.handoff.screenId`, `tulmi://s/flow_arm`) no longer plays
+the launch (the glasses) first: the curtain is black alone and goes the moment the app lifts it (`launch/LaunchCurtain.tsx`
+`forTheMic`, `launchCore.ts` `openedForScreen` + test). JavaScript only: an OTA update carries it. A warm open (the app still in the
+background) never had the launch. Server side the same day: the Bots app no longer sends `profile.complete` false, which sent the
+mic's arm tap to You instead of turning the mic on (every tap opened the app again).
+
+Holds: `launch/LaunchCurtain.tsx`, `launch/launchCore.ts`, `launch/launchCore.test.ts`
+
 ## 9 Dec: THE TYPE BOX REMEMBERS (TextField / MentionField `keep`, capability `DraftKeep`)
 
 Holds: `sdui/drafts/` (`draftKeepCore.ts` + test, `draftKeep.ts`), `sdui/components/TextField.tsx`, `MentionField.tsx`,

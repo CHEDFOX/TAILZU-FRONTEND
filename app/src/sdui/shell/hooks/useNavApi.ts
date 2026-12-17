@@ -78,6 +78,12 @@ export function useNavApi({
         });
       },
       switchTab,
+      onTabRoot: (id: string) => {
+        if (boot?.navigation.kind !== "tabs") return false;
+        const tab = boot.navigation.tabs.find((t) => t.id === id);
+        const top = currentRef.current;
+        return !!tab && !!top && top.screenId === tab.screenId && !top.params && !top.present;
+      },
       reloadCurrent: () => setReload((n) => n + 1),
       // Pull-a-bot's refresh: the live updates' quiet reload (no spinner, the Store kept), swapped in once `until` settles.
       refreshQuietly: (until) => {

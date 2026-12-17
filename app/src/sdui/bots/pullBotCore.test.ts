@@ -365,7 +365,7 @@ test("the drawing: nothing when idle; in the gap (clipped) while pulled; free, w
     ClipOp: { Intersect: 1 }, vec: (x: number, y: number) => ({ x, y }),
   };
   const cv = new Proxy({}, { get: (_t, name) => (...a: unknown[]) => { calls.push(String(name)); void a; } });
-  const kit = makeKit(sk as never, PULL_LOOKS.x0!, 0.5);
+  const kit = makeKit(sk as never, PULL_LOOKS.x0!, 0.5, { bot: true });
   const s = newPullState(), c = both();
   drawScene(cv as never, s, c, GEO, kit);
   assert.deepEqual(calls, [], "idle: nothing");
@@ -381,6 +381,21 @@ test("the drawing: nothing when idle; in the gap (clipped) while pulled; free, w
   assert.ok(!calls.includes("clipRect"), "thrown: free of the gap");
   assert.equal(calls.slice(0, 3).join(), "drawLine,drawLine,drawLine", "speed lines first, behind him");
   assert.ok(calls.filter((x) => x === "drawCircle").length > 10, "his parts and the dust");
+
+  // By default there is no bot: pulled, only the shadow; thrown, only the dust at the edge (no speed lines, no parts).
+  const plain = makeKit(sk as never, PULL_LOOKS.x0!, 0.5);
+  const s2 = newPullState(), c2 = both();
+  pull(s2, c2, "top", 300);
+  calls.length = 0;
+  drawScene(cv as never, s2, c2, GEO, plain);
+  assert.ok(!calls.includes("drawRRect") && !calls.includes("drawArc"), "pulled: no bot in the gap");
+  release(s2, c2, false);
+  for (let i = 0; i < 400 && s2[S_B] !== BOT_FLY; i++) step(s2, c2, GEO, STEP);
+  run(s2, c2, 0.05);
+  calls.length = 0;
+  drawScene(cv as never, s2, c2, GEO, plain);
+  assert.ok(!calls.includes("drawLine"), "thrown: no speed lines");
+  assert.ok(calls.length > 0 && calls.every((x) => x === "drawCircle" || x === "setAlphaf"), "only the dust");
 });
 
 test("the app's knob fallbacks are the prototype's values (PullBot.tsx reads them)", () => {
@@ -396,4 +411,28 @@ test("the app's knob fallbacks are the prototype's values (PullBot.tsx reads the
     assert.ok(m, `${key} is read`);
     assert.equal(Number(m![1]), v, key);
   }
+});
+
+test("a pull with no finger (the tab tapped again): out past the line from either edge, and let go it refreshes", async () => {
+  const { tapPull } = await import("./pullBotCore.ts");
+  for (const [edge, want] of [[0, 1], [1, 2]] as const) {
+    const s = newPullState(), c = both();
+    for (let k = 0; k < 4; k++) assert.equal(tapPull(s, c, edge, 60, 800, false), 1, `edge ${edge}: on`);
+    assert.equal(release(s, c, false), want, `edge ${edge}: a refresh from that edge`);
+  }
+  // A bottom with no room, or a refresh already on: nothing.
+  const s = newPullState(), c = both();
+  assert.equal(tapPull(s, c, 1, 60, 0, false), 0);
+  const r = newPullState();
+  for (let k = 0; k < 4; k++) tapPull(r, c, 0, 60, 800, true);
+  assert.equal(release(r, c, true), 0);
+});
+
+test("the tab tap reaches the screen on show, and says when nobody took it", async () => {
+  const { onTabTap, tabTapped } = await import("./tabTap.ts");
+  assert.equal(tabTapped(), false);
+  const stop = onTabTap(() => true);
+  assert.equal(tabTapped(), true);
+  stop();
+  assert.equal(tabTapped(), false);
 });

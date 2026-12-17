@@ -365,6 +365,23 @@ export function groundOf(screen: { readonly root?: unknown; readonly theme?: Nam
   return read(colors.bg);
 }
 
+// --- opened by the keyboard's mic -----------------------------------------------------------------------------------
+
+/**
+ * Whether the app was opened for one of `screens` by the link that opened it: the keyboard's mic opens it at its own link to the
+ * screen that turns the microphone on (kb.deepLink.urlTemplate, "tulmi://s/{screen}" by default, the screen kb.flow.armScreenId).
+ * Read from the link's last path segment, so a template that moves the screen's name elsewhere in the path still reads; a query
+ * or a fragment after it is not the name. No link, or one to any other screen: false.
+ */
+export function openedForScreen(url: string | null | undefined, screens: readonly string[]): boolean {
+  if (typeof url !== "string" || !url) return false;
+  const path = url.split(/[?#]/)[0] ?? "";
+  if (!/^[a-z][a-z0-9+.-]*:\/\/[^/]*\/./i.test(path)) return false;
+  let last = path.replace(/\/+$/, "").split("/").pop() ?? "";
+  try { last = decodeURIComponent(last); } catch { /* the name as it is */ }
+  return !!last && screens.includes(last);
+}
+
 // --- up and down --------------------------------------------------------------------------------------------------
 
 let up = true;                    // the curtain is up from the app's first render
