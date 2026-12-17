@@ -21,3 +21,20 @@ test("a page not yet measured never asks", () => {
   assert.equal(asksForMore({ ...base, y: 0, content: 0 }), false);
   assert.equal(asksForMore({ ...base, y: 0, view: 0 }), false);
 });
+
+import { asksForEarlier, keptPlace } from "./endCore.ts";
+
+test("near the top it asks for what came before, once a finger has been on the page, once for each height", () => {
+  const top = { y: 120, content: 6000, askedAt: 0, ahead: 600, touched: true };
+  assert.equal(asksForEarlier(top), true);
+  assert.equal(asksForEarlier({ ...top, touched: false }), false);
+  assert.equal(asksForEarlier({ ...top, y: 2000 }), false);
+  assert.equal(asksForEarlier({ ...top, askedAt: 6000 }), false);
+  assert.equal(asksForEarlier({ ...top, content: 9000, askedAt: 6000 }), true);
+});
+
+test("what lands above keeps the reader where they were", () => {
+  assert.equal(keptPlace({ y: 80, before: 6000, after: 9200 }), 3280);
+  assert.equal(keptPlace({ y: 80, before: 6000, after: 6000 }), null);
+  assert.equal(keptPlace({ y: 80, before: 6000, after: 5000 }), null);
+});

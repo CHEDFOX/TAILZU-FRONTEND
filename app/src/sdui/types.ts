@@ -253,7 +253,7 @@ export type NodeEvent =
   | "onChange" | "onSubmit"
   | "onFocus" | "onBlur"
   | "onAppear" | "onDisappear"
-  | "onRefresh" | "onEndReached"
+  | "onRefresh" | "onEndReached" | "onStartReached"
   | "onSwipeLeft" | "onSwipeRight"
   | "onScroll" | "onScrollEnd"
   | "onSelect" | "onDismiss" | "onComplete"
@@ -388,6 +388,8 @@ export const WAKE_LISTEN_CAPABILITY = "WakeListen";
 export const KEEP_AWAKE_CAPABILITY = "KeepAwake";
 /** A Screen's `on.onEndReached` runs when it is scrolled near its end, once per height (Screen.tsx). */
 export const SCREEN_END_CAPABILITY = "ScreenEnd";
+/** A Screen's `on.onStartReached` runs near its top, once per height, and keeps the reader's place (Screen.tsx). */
+export const SCREEN_START_CAPABILITY = "ScreenStart";
 export const CAMERA_EVERY_CAPABILITY = "CameraEvery";
 export const SEND_FILE_CAPABILITY = "SendFile";
 /** "Hey Xo": while the screen is on show, listen for the wake phrase (backend shared/types/sdui.ts WakeSpec). */

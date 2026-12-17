@@ -17,7 +17,7 @@ import { screenListPlan } from "./listCore";
 // The one thing the hand-off has to ask: is this screen's List going to draw at all (SPEC 5.3)?
 import { nodeOff } from "../safety";
 import { runAction } from "../actions";
-import { asksForMore } from "./endCore";
+import { asksForEarlier, asksForMore, keptPlace } from "./endCore";
 
 /**
  * HOW TALL ONE SCREENFUL ACTUALLY IS.
@@ -177,7 +177,24 @@ export const Screen = ({ node, props, children, style, ctx, store }: CompProps) 
   // Where this page is, kept under the shell's key for it, so leaving and coming back lands here and not at the
   // top. The shell draws only the top of the stack, so coming back is a fresh mount and nothing in here survives it.
   const memKey = ctx?.screenKey;
-  const onScrollY = (y: number) => { scrolled.current = y; keepScrolled(memKey, y); pageScrolled(y); if (into) publishScroll(into, y); nearItsEnd(y); };
+  const onScrollY = (y: number) => { scrolled.current = y; keepScrolled(memKey, y); pageScrolled(y); if (into) publishScroll(into, y); nearItsEnd(y); nearItsTop(y); };
+  /**
+   * NEAR ITS TOP (ScreenStart: `on.onStartReached`). A finger scrolling up near the top asks for what came before (Talk's earlier
+   * turns), once for each height, and the place is noted: when the page grows by what landed above, the offset grows by the same,
+   * so the words they were reading stay where they were (onContentSize). A page that opens at its end passes its top untouched.
+   */
+  const startAction = node?.on?.onStartReached;
+  const startAskedAt = useRef(0);
+  const touchedPage = useRef(false);
+  const anchor = useRef<{ h: number; at: number } | null>(null);
+  function nearItsTop(y: number) {
+    if (!startAction || !ctx) return;
+    const content = ends.current.content;
+    if (!asksForEarlier({ y, content, askedAt: startAskedAt.current, ahead: K.num("ui.Screen.startAhead", 600), touched: touchedPage.current })) return;
+    startAskedAt.current = content;
+    anchor.current = { h: content, at: Date.now() };
+    void runAction(startAction, ctx);
+  }
   /**
    * NEAR ITS END (ScreenEnd: `on.onEndReached`). Scrolled to within a screenful or so of the end, the page asks for more,
    * ONCE FOR EACH HEIGHT: what it asked for makes it taller, and only then can it ask again. A page with nothing more to give
@@ -279,6 +296,17 @@ export const Screen = ({ node, props, children, style, ctx, store }: CompProps) 
   };
 
   const onContentSize = (_w: number, h: number) => {
+    // What was asked for at the top has landed above the reader: keep them on the same words (nearItsTop).
+    const a = anchor.current;
+    if (a && Date.now() - a.at < K.num("ui.Screen.startLandMs", 15000)) {
+      const y = keptPlace({ y: scrolled.current, before: a.h, after: h });
+      if (y !== null) {
+        anchor.current = null;
+        scrolled.current = y;
+        owed.current = null;
+        requestAnimationFrame(() => scroll.current?.scrollTo({ y, animated: false }));
+      }
+    } else if (a) anchor.current = null;
     const e = ends.current;
     const near = e.first || nearEnd();
     e.content = h;
@@ -293,6 +321,7 @@ export const Screen = ({ node, props, children, style, ctx, store }: CompProps) 
     automaticallyAdjustKeyboardInsets: true,
     // For the nodes that follow the page (pageBus.ts): where it is scrolled, where a finger is.
     onTouchStart: (e: GestureResponderEvent) => {
+      touchedPage.current = true;
       // THEIR FINGER WINS. Once they have taken hold of the page, it no longer owes anyone an offset: landing at the
       // top is a small disappointment, and a page that scrolls itself out from under a moving thumb is not.
       owed.current = null;
