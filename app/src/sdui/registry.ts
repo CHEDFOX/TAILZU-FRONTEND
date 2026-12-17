@@ -189,6 +189,11 @@ export const CORE_COMPONENTS = [
   "WakeListen",
   /** NOT A COMPONENT — a screen's `keepAwake`: the phone does not lock while it is on show (ScreenHost, expo-keep-awake). */
   "KeepAwake",
+  /**
+   * NOT A COMPONENT — a Screen's `on.onEndReached`: run when the page is scrolled near its end, once for each height it reaches
+   * (Screen.tsx). The Wall loads its next posts with it, so it flows on with no button.
+   */
+  "ScreenEnd",
   /** NOT A COMPONENT — a Camera's `everyMs`: a picture every few seconds by itself, each one `onComplete` (Camera.tsx). */
   "CameraEvery",
   /** NOT A COMPONENT — the action `sendFile`: a file the phone already has (a Camera's picture) to one of our paths (media.ts). */

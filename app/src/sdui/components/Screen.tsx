@@ -16,6 +16,8 @@ import { ScreenScrollerContext } from "./v3Host";
 import { screenListPlan } from "./listCore";
 // The one thing the hand-off has to ask: is this screen's List going to draw at all (SPEC 5.3)?
 import { nodeOff } from "../safety";
+import { runAction } from "../actions";
+import { asksForMore } from "./endCore";
 
 /**
  * HOW TALL ONE SCREENFUL ACTUALLY IS.
@@ -175,7 +177,21 @@ export const Screen = ({ node, props, children, style, ctx, store }: CompProps) 
   // Where this page is, kept under the shell's key for it, so leaving and coming back lands here and not at the
   // top. The shell draws only the top of the stack, so coming back is a fresh mount and nothing in here survives it.
   const memKey = ctx?.screenKey;
-  const onScrollY = (y: number) => { scrolled.current = y; keepScrolled(memKey, y); pageScrolled(y); if (into) publishScroll(into, y); };
+  const onScrollY = (y: number) => { scrolled.current = y; keepScrolled(memKey, y); pageScrolled(y); if (into) publishScroll(into, y); nearItsEnd(y); };
+  /**
+   * NEAR ITS END (ScreenEnd: `on.onEndReached`). Scrolled to within a screenful or so of the end, the page asks for more,
+   * ONCE FOR EACH HEIGHT: what it asked for makes it taller, and only then can it ask again. A page with nothing more to give
+   * stays the height it was and is never asked twice. The Wall flows on this way, with no button at its foot.
+   */
+  const endAction = node?.on?.onEndReached;
+  const askedAt = useRef(0);
+  function nearItsEnd(y: number) {
+    if (!endAction || !ctx) return;
+    const content = ends.current.content;
+    if (!asksForMore({ y, view: viewH.current, content, askedAt: askedAt.current, ahead: K.num("ui.Screen.endAhead", 900) })) return;
+    askedAt.current = content;
+    void runAction(endAction, ctx);
+  }
   /** Landing back where it was left is done ONCE, on the first content there is to land on. */
   /**
    * WHAT THE PAGE STILL OWES: where it was left, until it is actually standing there.

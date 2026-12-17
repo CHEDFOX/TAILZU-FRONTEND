@@ -386,6 +386,8 @@ export const TAB_AGAIN_CAPABILITY = "TabAgain";
 /** This bundle listens for the wake phrase (ScreenResponse.wake; media/wake.ts). */
 export const WAKE_LISTEN_CAPABILITY = "WakeListen";
 export const KEEP_AWAKE_CAPABILITY = "KeepAwake";
+/** A Screen's `on.onEndReached` runs when it is scrolled near its end, once per height (Screen.tsx). */
+export const SCREEN_END_CAPABILITY = "ScreenEnd";
 export const CAMERA_EVERY_CAPABILITY = "CameraEvery";
 export const SEND_FILE_CAPABILITY = "SendFile";
 /** "Hey Xo": while the screen is on show, listen for the wake phrase (backend shared/types/sdui.ts WakeSpec). */
