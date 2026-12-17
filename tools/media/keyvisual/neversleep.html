@@ -89,18 +89,23 @@ const bot = (x, y, rot, s) => `<g transform="translate(${x} ${y}) rotate(${rot})
   <path d="M-56 8 A58 58 0 0 0 56 8 L46 44 A62 62 0 0 1 -46 44 Z" fill="#FF2A22" filter="url(#hot)"/><path d="M-56 8 A58 58 0 0 0 56 8 L46 44 A62 62 0 0 1 -46 44 Z" fill="#FF4A3E"/><path d="M-30 30 l8 12 M-16 34 l5 10" stroke="#FFD2CC" stroke-width="4" stroke-linecap="round" opacity=".8"/></g>`;
 for (let i = 0; i < N; i++) { const a = (i + .5) / N * Math.PI * 2, x = cx + Math.cos(a) * RX, y = cy + Math.sin(a) * RY, rot = Math.atan2(cy - y, cx - x) * 180 / Math.PI - 90;
   o.push(bot(x, y, rot, (wide ? .78 : .8) * u)); }
-// the words: small, tall thin capitals set wide apart, centred on the ring's axis; the A has no bar (a V turned over),
-// after the face the owner pointed to. Laid out letter by letter once the font is in, so the turned letters sit true.
-o.push(`<g id="cap"></g>`);
-const caption = () => { const fs = (wide ? 44 : 44) * u, gap = fs * .36, words = "THEY NEVER SLEEP. SO YOU CAN.", cv = document.createElement("canvas").getContext("2d"); cv.font = `${fs}px Cap`;
-  const pad = (wide ? 150 : 175) * u, y = wide ? cy + RY + pad - 6 * u : cy - RY - pad + 30 * u, capH = cv.measureText("V").actualBoundingBoxAscent;
-  const ws = [...words].map((ch) => cv.measureText(ch === "A" ? "V" : ch).width), total = ws.reduce((a, b) => a + b, 0) + gap * (words.length - 1);
-  let x = cx - total / 2, h = "";
-  [...words].forEach((ch, i) => { const w = ws[i];
-    h += ch === "A" ? `<text x="${x}" y="${y}" transform="rotate(180 ${x + w / 2} ${y - capH / 2})">V</text>` : `<text x="${x}" y="${y}">${ch}</text>`; x += w + gap; });
-  document.getElementById("cap").innerHTML = `<g font-family="Cap" font-size="${fs}" fill="#E4E4E4">${h}</g>`; };
+// the words: small, in letters drawn here for this piece: one even stroke with round ends, round-cornered bowls
+// (O, S, C, U, R, P), tall and narrow, set wide apart, the A an open peak with no bar. Centred on the ring's axis.
+{ const R = 15, G = {   // each letter in a box 100 tall: [width, path]
+    T: [44, "M0 0H44M22 0V100"], H: [44, "M0 0V100M44 0V100M0 50H44"], E: [38, "M38 0H0V100H38M0 50H32"], Y: [44, "M0 0L22 54L44 0M22 54V100"],
+    N: [44, "M0 100V0L44 100V0"], V: [44, "M0 0L22 100L44 0"], A: [44, "M0 100L22 0L44 100"], L: [38, "M0 0V100H38"],
+    R: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${50 - R}a${R} ${R} 0 0 1 -${R} ${R}H0M24 50L44 100`],
+    P: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${54 - R}a${R} ${R} 0 0 1 -${R} ${R}H0`],
+    O: [44, `M${R} 0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${R}a${R} ${R} 0 0 1 ${R} -${R}Z`],
+    U: [44, `M0 0V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V0`],
+    C: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V${94 - R}`],
+    S: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${50 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${94 - R}`],
+    ".": [8, "M4 97V98"], " ": [26, ""] };
+  const words = "THEY NEVER SLEEP. SO YOU CAN.", capH = (wide ? 38 : 33) * u, k2 = capH / 100, gap = 58, sw = 11;
+  const total = [...words].reduce((t, ch) => t + G[ch][0] + gap, -gap), pad = (wide ? 150 : 175) * u, y0 = wide ? cy + RY + pad - 40 * u : cy - RY - pad;
+  let x = 0, h = ""; for (const ch of words) { h += `<path d="${G[ch][1]}" transform="translate(${x} 0)"/>`; x += G[ch][0] + gap; }
+  o.push(`<g transform="translate(${cx - total * k2 / 2} ${y0}) scale(${k2})" fill="none" stroke="#E6E6E6" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${h}</g>`); }
 o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
 document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
-const st = document.createElement("style"); st.textContent = `@font-face{font-family:Cap;src:url("fonts/antonio-latin-300-normal.woff2")}`; document.head.appendChild(st);
-document.fonts.load("20px Cap").then(() => { caption(); setTimeout(() => { window.__ready = true; }, 200); });
+window.__ready = true;
 </script>
