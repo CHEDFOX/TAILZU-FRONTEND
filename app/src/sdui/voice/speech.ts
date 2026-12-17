@@ -46,6 +46,9 @@ function drop(s: Speaking): void {
 /** How long the words could take, and then some: past this, the speech is taken as done. */
 const watchdogMs = (text: string) => Math.max(4000, 90 * text.length + 3000);
 
+/** Whether a line is being spoken now: the wake listener does not listen to the app's own voice. */
+export function speechOn(): boolean { return !!current; }
+
 export async function speakLine(a: SpeakLine, io: SpeakIO): Promise<void> {
   const text = typeof a.text === "string" ? a.text : String(a.text ?? "");
   // NOT WHILE A LIVE CALL IS ON. The bot is already talking, live, and this voice would set the audio session under the call's

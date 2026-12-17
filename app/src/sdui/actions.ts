@@ -5,6 +5,7 @@
  * (Sentry / PostHog / RevenueCat) no-op silently instead of throwing, so the
  * same binary works whether or not you fill env variables.
  */
+import { setWakeOn, wakeYield } from "../media/wake";
 import { tabTapped } from "./bots/tabTap";
 import { list, num, str, txt } from "./knobs";
 import { Alert, Linking, Platform, Share, Vibration } from "react-native";
@@ -45,7 +46,7 @@ import { setLanguage } from "../storage";
 import { armFlow } from "../widgets/flow";
 import { isHandoffUrl, isOpenableUrl, isWebUrl, safeFileName } from "../security";
 import { fillText, navParams, resolveValue } from "./fill";
-import { playAudio, recordVoice, stopAudio, uploadFile, type MediaIO } from "../media/media";
+import { playAudio, recordVoice, sendFile, stopAudio, uploadFile, type MediaIO } from "../media/media";
 import { runOutboxAction } from "./offline/offline";
 import { setSoundsOn } from "../media/sounds";
 import { listenStream, makeStreamId, StreamTap } from "./live/askStream";
@@ -530,6 +531,15 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
     // ------------------------------------------------------------ data / net
     // The tab you are on, tapped again: the screen's pull plays by itself and refreshes (bots/tabTap.ts); a screen with no
     // pull is refreshed quietly, and a host with no quiet refresh the plain way.
+    // A file the phone already has (a Camera node's picture), to one of our paths (media.ts sendFile).
+    case "sendFile": {
+      const a = action as { uri?: unknown; path?: unknown; field?: unknown; mime?: unknown; onSuccess?: ActionRef; onError?: ActionRef };
+      const ok = await sendFile({ ...a, uri: resolveValue(a.uri, ctx) });
+      await runAction(ok ? a.onSuccess : a.onError, ctx);
+      break;
+    }
+    // "Hey Xo" on this phone, on or off (media/wake.ts): remembered here, and the listener follows at once.
+    case "wakeSet": setWakeOn((action as { on?: unknown }).on !== false); break;
     case "tabAgain": {
       if (tabTapped()) break;
       if (ctx.nav.refreshQuietly) { await ctx.nav.refreshQuietly().catch(() => null); break; }
@@ -868,9 +878,11 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
     case "uploadFile": await uploadFile(action, mediaIO(ctx)); break;
     case "playAudio": await playAudio(action, mediaIO(ctx)); break;
     case "stopAudio": stopAudio(); break;
-    case "recordVoice": await recordVoice(action, mediaIO(ctx)); break;
+    // The wake listener (media/wake.ts) lets go of the microphone first, each time something else is about to take it.
+    case "recordVoice": await wakeYield(); await recordVoice(action, mediaIO(ctx)); break;
     // Live words, turn by turn (voice/voiceLive.ts): it returns once listening has started, not when the session ends.
     case "voiceLive":
+      await wakeYield();
       await voiceLive(action, {
         owner: ctx.store,
         set: (path, value) => ctx.store.set(path, value),
@@ -882,6 +894,7 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
     // A live voice call (voice/callRealtime.ts): it returns once the call is up or has fallen back, not when the call ends.
     // Only a binary that has the live client is ever sent it (VoiceRealtime); on any other it falls back to the turn call.
     case "voiceCall":
+      await wakeYield();
       await voiceCall(action, {
         owner: ctx.store,
         set: (path, value) => ctx.store.set(path, value),
@@ -890,6 +903,7 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
       break;
     // Warm or end: it returns at once, so the answer that follows a warm in a sequence is not held up by the microphone.
     case "voiceCallSet":
+      if (action.op === "warm") await wakeYield();
       voiceCallSet(action.op, {
         owner: ctx.store,
         set: (path, value) => ctx.store.set(path, value),
