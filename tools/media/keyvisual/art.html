@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: News; src: url("../trailer/fonts/newsreader-latin-400-italic.woff2"); font-style: italic; }
+@font-face { font-family: Mono; src: url("../trailer/fonts/geist-mono-500.woff2"); }
+html, body { margin: 0; background: #EFE7D8; } #s { position: relative; overflow: hidden; } canvas, svg { position: absolute; inset: 0; display: block; }
+.cap { position: absolute; font-family: News; font-style: italic; color: #1A1613; } .tag { position: absolute; font-family: Mono; color: #1A1613; letter-spacing: .12em; opacity: .7; }
+</style>
+<div id="s"><canvas id="c"></canvas><div id="over"></div></div>
+<script>
+// Three made the way a printmaker or a plotter would make them: on paper, in ink, drawn by rule and chance.
+//   ?p=lines  a tangle of pen lines that comes out straight         Say it messy. It comes out clean.
+//   ?p=dots   the icon's head in halftone dots, its visor in red     Lots of small ones, doing one big thing.
+//   ?p=riso   an X and a 0 overprinted, off register                 Cross it out. Nothing left.
+const q = new URLSearchParams(location.search), W = +q.get("w") || 1080, H = +q.get("h") || 1920, wide = W > H, u = Math.min(W, H) / 1080, which = q.get("p") || "lines";
+const S = document.getElementById("s"); S.style.width = W + "px"; S.style.height = H + "px";
+const c = document.getElementById("c"); c.width = W * 2; c.height = H * 2; c.style.width = W + "px"; c.style.height = H + "px";
+const g = c.getContext("2d"); g.scale(2, 2);
+let seed = 20261218; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const PAPER = "#EFE7D8", INK = "#1A1613", RED = "#E2362C";
+g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+const m = 72 * u; let caption = "", over = "";
+if (which === "lines") {
+  // many pen lines: wild where they start, level where they end
+  const N = wide ? 90 : 120, x0 = wide ? m : 0, x1 = wide ? W - m : W, top = wide ? H * .2 : H * .14, bot = wide ? H * .66 : H * .8;
+  const smooth = (t) => t * t * (3 - 2 * t), red = Math.floor(N * .5);
+  for (let i = 0; i < N; i++) { const terms = [...Array(6)].map(() => [rnd() * 6 + .6, rnd() * 6.283, (rnd() - .5) * 2]), drift = (rnd() - .5) * .9;
+    const yT = wide ? top + (bot - top) * i / (N - 1) : 0;
+    g.beginPath();
+    for (let s = 0; s <= 700; s++) { const t = s / 700; let n = 0; for (const [f, p, a] of terms) n += Math.sin(t * f * 6.283 + p) * a;
+      if (wide) { const env = 1 - smooth(Math.min(1, Math.max(0, (t - .2) / .5))), x = x0 + (x1 - x0) * t, y = yT + (n * 110 * u + drift * 240 * u) * env; s ? g.lineTo(x, y) : g.moveTo(x, y); }
+      else { const env = 1 - smooth(Math.min(1, Math.max(0, (t - .18) / .5))), y = top + (bot - top) * t, xT = m + (W - 2 * m) * i / (N - 1), x = xT + (n * 150 * u + drift * 420 * u) * env; s ? g.lineTo(x, y) : g.moveTo(x, y); } }
+    g.strokeStyle = i === red ? RED : INK; g.globalAlpha = i === red ? 1 : .62; g.lineWidth = (i === red ? 3.2 : 1.15) * u; g.stroke(); }
+  g.globalAlpha = 1; caption = "Say it messy. It comes out clean.";
+} else if (which === "dots") {
+  // the head from the icon, built of dots that swell where it is dark; the visor printed solid over them
+  const cx = W / 2, cy = H * (wide ? .5 : .5), R = (wide ? H * .36 : W * .46), step = 15 * u, ang = Math.PI / 6, ca = Math.cos(ang), sa = Math.sin(ang);
+  const seg = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy))); return Math.hypot(px - ax - vx * t, py - ay - vy * t); };
+  const ant = [[[-.36, -.84], [-.42, -1.04], [-.56, -1.2]], [[.36, -.84], [.46, -1.16], [.78, -1.3]]];
+  const dark = (x, y) => { const dx = (x - cx) / R, dy = (y - cy) / (R * .92), d = Math.hypot(dx, dy);
+    if (d < 1) { const nz = Math.sqrt(1 - d * d), l = Math.max(0, -dx * .5 - dy * .62 + nz * .6); return .34 + .66 * (1 - l) ** 1.4; }
+    const ex = (x - cx) / R, ey = (y - cy) / R; let best = 9;
+    for (const a of ant) for (let i = 0; i < 2; i++) best = Math.min(best, seg(ex, ey, a[i][0], a[i][1], a[i + 1][0], a[i + 1][1]));
+    for (const a of ant) best = Math.min(best, Math.hypot(ex - a[2][0], ey - a[2][1]) - .03);
+    if (best < .028) return .9; if (Math.abs(ex) > 1 && Math.abs(ex) < 1.08 && ey > -.2 && ey < .22) return .8; return 0; };
+  g.fillStyle = INK; const D = Math.hypot(W, H);
+  for (let a = -D; a < D; a += step) for (let b = -D; b < D; b += step) { const x = cx + a * ca - b * sa, y = cy + a * sa + b * ca; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; const k = dark(x, y); if (k <= 0) continue; g.beginPath(); g.arc(x, y, step * .62 * Math.sqrt(k), 0, 6.283); g.fill(); }
+  const vw = R * 1.32, vh = vw * .3, vx = cx - vw / 2, vy = cy - vh * .2, rs = vh * .1, rb = vh * .46;
+  const P2 = new Path2D(`M${vx + rs} ${vy}H${vx + vw - rs}A${rs} ${rs} 0 0 1 ${vx + vw} ${vy + rs}V${vy + vh - rb}A${rb} ${rb} 0 0 1 ${vx + vw - rb} ${vy + vh}H${vx + rb}A${rb} ${rb} 0 0 1 ${vx} ${vy + vh - rb}V${vy + rs}A${rs} ${rs} 0 0 1 ${vx + rs} ${vy}Z`);
+  g.save(); g.translate(7 * u, 5 * u); g.globalCompositeOperation = "multiply"; g.fillStyle = RED; g.fill(P2); g.restore();
+  g.save(); g.clip(P2); g.globalAlpha = .9; g.fillStyle = PAPER; g.beginPath(); g.moveTo(vx + vw * .16, vy); g.lineTo(vx + vw * .22, vy); g.lineTo(vx + vw * .17, vy + vh); g.lineTo(vx + vw * .11, vy + vh); g.fill(); g.beginPath(); g.moveTo(vx + vw * .25, vy); g.lineTo(vx + vw * .27, vy); g.lineTo(vx + vw * .22, vy + vh); g.lineTo(vx + vw * .2, vy + vh); g.fill(); g.restore();
+  caption = "Lots of small ones, doing one big thing.";
+} else {
+  // two plates, red and teal, laid a little off each other: an X, a 0
+  const cx = W / 2, cy = H * (wide ? .46 : .44), sz = (wide ? H * .46 : W * .44), th = sz * .23;
+  over = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="mix-blend-mode:multiply"><defs><filter id="rough" x="-40%" y="-40%" width="180%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.25"/><feComposite in="SourceGraphic" operator="in"/></filter></defs>
+    <g filter="url(#rough)" style="mix-blend-mode:multiply"><g transform="translate(${cx - sz * .34} ${cy})" fill="${RED}"><rect x="${-sz * .62}" y="${-th / 2}" width="${sz * 1.24}" height="${th}" transform="rotate(45)"/><rect x="${-sz * .62}" y="${-th / 2}" width="${sz * 1.24}" height="${th}" transform="rotate(-45)"/></g></g>
+    <g filter="url(#rough)" style="mix-blend-mode:multiply"><rect x="${cx + sz * .34 - sz * .36 + 14 * u}" y="${cy - sz * .5 - 10 * u}" width="${sz * .72}" height="${sz}" rx="${sz * .3}" fill="none" stroke="#1F7F7A" stroke-width="${th}"/></g></svg>`;
+  caption = "Cross it out. Nothing left.";
+}
+// paper: a little tooth, and the edge of the sheet
+{ const id = g.getImageData(0, 0, c.width, c.height), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (rnd() - .5) * 16; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(id, 0, 0); }
+const fs = (wide ? 40 : 44) * u;
+document.getElementById("over").innerHTML = over + `<div class="cap" style="left:${m}px;bottom:${m}px;font-size:${fs}px">${caption}</div><div class="tag" style="right:${m}px;bottom:${m + 6 * u}px;font-size:${20 * u}px">X0 BOT</div>`;
+Promise.all([document.fonts.load("italic 20px News"), document.fonts.load("20px Mono")]).then(() => setTimeout(() => { window.__ready = true; }, 200));
+</script>
