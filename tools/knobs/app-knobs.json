@@ -1750,6 +1750,7 @@
     "desktop.rest.craneEvery": 3,
     "desktop.rest.edge": true,
     "desktop.rest.height": 64,
+    "desktop.rest.notWhileAsk": true,
     "desktop.rest.peekMs": 2300,
     "desktop.rest.walkMs": 2400,
     "desktop.rest.watchMs": 200,
@@ -1809,6 +1810,9 @@
     "desktop.stage.vanishSpecks": 12,
     "desktop.stage.wideMaxFrac": 0.55,
     "desktop.stage.wideMin": 56,
+    "desktop.startup.disableFeatures": "",
+    "desktop.startup.enableFeatures": "",
+    "desktop.startup.noGpu": false,
     "desktop.storeUpdate.enabled": true,
     "desktop.storeUpdate.maxChecksPerDay": 8,
     "desktop.storeUpdate.periodicHours": 6,
@@ -2017,6 +2021,7 @@
     "desktop.wake.sureHeard": 0.85,
     "desktop.wake.tickMs": 700,
     "desktop.wake.watchMs": 60000,
+    "desktop.win.noOcclusion": true,
     "desktop.window.background": "#000000",
     "desktop.window.chatQuietMs": 12000,
     "desktop.window.clipWaitMs": 8000,
@@ -2744,7 +2749,7 @@
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:936"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:950"
     },
     "desktop.pill.askListenGlow": {
       "kind": "num",
@@ -2752,11 +2757,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1756"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1770"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1746"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1760"
     },
     "desktop.router.bots": {
       "kind": "list",
