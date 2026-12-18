@@ -119,6 +119,19 @@ interface TulmiBridgeNative {
   endBackgroundWork?(id: number): void;
   // What this binary can do that an update cannot add (src/device/binaryCore.ts).
   binaryFeatures?(): unknown;
+  // The Apple Watch (WatchLink.swift; src/watch/watchLink.ts).
+  setWatchLink?(json: string): void;
+  watchState?(): WatchState | undefined;
+  clearWatchKeyGone?(): void;
+}
+
+/** Is there a paired Apple Watch with X0 on it, and did it say the key it was given is gone. */
+export interface WatchState {
+  supported: boolean;
+  paired: boolean;
+  installed: boolean;
+  /** The key the watch says the server no longer knows, or "". */
+  keyGone: string;
 }
 
 export interface KeyboardRecordRequest {
@@ -761,5 +774,35 @@ export function binaryFeatures(): unknown {
     return native?.binaryFeatures?.() ?? [];
   } catch {
     return [];
+  }
+}
+
+/**
+ * THE APPLE WATCH'S SIGN-IN (WatchLink.swift): the JSON the watch signs in with (src/watch/watchLink.ts), or null for signed
+ * out. watchOS hands the latest one to the watch app, even while it is closed. iPhone only; a no-op elsewhere and on a binary
+ * without the watch.
+ */
+export function setWatchLink(json: string | null): void {
+  try {
+    native?.setWatchLink?.(json ?? "");
+  } catch {
+    // never let the watch stop the app
+  }
+}
+
+/** Null on Android, in Expo Go and on a binary without the watch. */
+export function watchState(): WatchState | null {
+  try {
+    return native?.watchState?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearWatchKeyGone(): void {
+  try {
+    native?.clearWatchKeyGone?.();
+  } catch {
+    // nothing to do
   }
 }
