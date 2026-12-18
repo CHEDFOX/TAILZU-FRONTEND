@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html, body { margin: 0; background: #0A0A0A; } svg { display: block; }</style>
+<div id="root"></div>
+<script>
+// Three with almost nothing in them. Black, one small piece of the app's red glass, one short line.
+//   ?p=cursor  a text cursor, waiting          STOP TYPING.
+//   ?p=dot     a full stop                     DONE.
+//   ?p=bar     the visor, alone                ON IT.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1920, H = +q.get("h") || 1080, wide = W > H, u = Math.min(W, H) / 1080, which = q.get("p") || "cursor";
+const o = [], cx = W / 2, cy = H * (wide ? .45 : .44);
+o.push(`<defs>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5A4E"/><stop offset=".16" stop-color="#EE362C"/><stop offset=".62" stop-color="#B8181A"/><stop offset="1" stop-color="#D92A24"/></linearGradient>
+  <linearGradient id="glassV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF5A4E"/><stop offset=".3" stop-color="#EE362C"/><stop offset="1" stop-color="#B8181A"/></linearGradient>
+  <radialGradient id="glassR" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#FF6A5C"/><stop offset=".5" stop-color="#E02A24"/><stop offset="1" stop-color="#A81416"/></radialGradient>
+  <radialGradient id="room" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${Math.max(W, H) * .6}"><stop offset="0" stop-color="#161616"/><stop offset="1" stop-color="#070707"/></radialGradient>
+  <filter id="hot" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="${26 * u}"/></filter>
+  <filter id="wash" x="-600%" y="-600%" width="1300%" height="1300%"><feGaussianBlur stdDeviation="${110 * u}"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.2"/></filter>
+</defs>`);
+o.push(`<rect width="${W}" height="${H}" fill="url(#room)"/>`);
+const lit = (shape, fill) => `<g fill="#FF2A22"><g opacity=".4" filter="url(#wash)">${shape}</g><g opacity=".8" filter="url(#hot)">${shape}</g></g><g fill="url(#${fill})">${shape}</g>`;
+let words;
+if (which === "cursor") {   // one upright bar where the next letter would go, and the faint line it sits on
+  const w = 26 * u, h = 250 * u, x = cx - w / 2, y = cy - h / 2;
+  o.push(`<line x1="${cx - 520 * u}" y1="${y + h + 26 * u}" x2="${cx + 520 * u}" y2="${y + h + 26 * u}" stroke="#2A2A2A" stroke-width="${3 * u}"/>`);
+  o.push(lit(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * .3}"/>`, "glassV"), `<rect x="${x + w * .16}" y="${y + h * .04}" width="${w * .16}" height="${h * .92}" rx="${w * .08}" fill="#fff" opacity=".4"/>`);
+  words = "STOP TYPING.";
+} else if (which === "dot") {   // a full stop, sitting on its line
+  const r = 58 * u, y = cy + 70 * u;
+  o.push(`<line x1="${cx - 520 * u}" y1="${y + r + 22 * u}" x2="${cx + 520 * u}" y2="${y + r + 22 * u}" stroke="#2A2A2A" stroke-width="${3 * u}"/>`);
+  o.push(lit(`<circle cx="${cx}" cy="${y}" r="${r}"/>`, "glassR"), `<path d="M${cx - r * .62} ${y - r * .5} A${r} ${r} 0 0 1 ${cx + r * .3} ${y - r * .82}" stroke="#FFD2CC" stroke-width="${4 * u}" fill="none" stroke-linecap="round" opacity=".75"/>`);
+  words = "DONE.";
+} else {   // the visor by itself
+  const w = 560 * u, h = w * .2, x = cx - w / 2, y = cy - h / 2, rs = h * .12, rb = h * .46;
+  const d = `M${x + rs} ${y}H${x + w - rs}A${rs} ${rs} 0 0 1 ${x + w} ${y + rs}V${y + h - rb}A${rb} ${rb} 0 0 1 ${x + w - rb} ${y + h}H${x + rb}A${rb} ${rb} 0 0 1 ${x} ${y + h - rb}V${y + rs}A${rs} ${rs} 0 0 1 ${x + rs} ${y}Z`;
+  o.push(lit(`<path d="${d}"/>`, "glass"), `<clipPath id="sc"><path d="${d}"/></clipPath><g clip-path="url(#sc)"><polygon points="${x + w * .15},${y - 6} ${x + w * .21},${y - 6} ${x + w * .17},${y + h + 6} ${x + w * .11},${y + h + 6}" fill="#fff" opacity=".28"/><polygon points="${x + w * .235},${y - 6} ${x + w * .255},${y - 6} ${x + w * .215},${y + h + 6} ${x + w * .195},${y + h + 6}" fill="#fff" opacity=".22"/></g><path d="M${x + rs} ${y + h * .03}H${x + w - rs}" stroke="#FFD2CC" stroke-width="${h * .035}" stroke-linecap="round" opacity=".75"/>`);
+  words = "ON IT.";
+}
+{ const R = 15, G = {   // each letter in a box 100 tall: [width, path]
+    T: [44, "M0 0H44M22 0V100"], H: [44, "M0 0V100M44 0V100M0 50H44"], E: [38, "M38 0H0V100H38M0 50H32"], Y: [44, "M0 0L22 54L44 0M22 54V100"],
+    N: [44, "M0 100V0L44 100V0"], V: [44, "M0 0L22 100L44 0"], A: [44, "M0 100L22 0L44 100"], L: [38, "M0 0V100H38"],
+    R: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${50 - R}a${R} ${R} 0 0 1 -${R} ${R}H0M24 50L44 100`],
+    P: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${54 - R}a${R} ${R} 0 0 1 -${R} ${R}H0`],
+    O: [44, `M${R} 0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${R}a${R} ${R} 0 0 1 ${R} -${R}Z`],
+    U: [44, `M0 0V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V0`],
+    C: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V${94 - R}`],
+    S: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${50 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${94 - R}`],
+    M: [54, "M0 100V0L27 58L54 0V100"], W: [60, "M0 0L15 100L30 38L45 100L60 0"], I: [4, "M2 0V100"], D: [44, `M0 0V100H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V${R}a${R} ${R} 0 0 0 -${R} -${R}H0`], Z: [44, "M0 0H44L0 100H44"], G: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V54H24`], ".": [8, "M4 97V98"], " ": [26, ""] };
+  const capH = (wide ? 38 : 34) * u, k2 = capH / 100, gap = 62, sw2 = 16;
+  const total = [...words].reduce((t, ch) => t + G[ch][0] + gap, -gap), x0t = W / 2 - total * k2 / 2, y0t = wide ? H - 150 * u : H - 300 * u;
+  let x = 0, h = ""; for (const ch of words) { h += `<path d="${G[ch][1]}" transform="translate(${x} 0)"/>`; x += G[ch][0] + gap; }
+  o.push(`<g transform="translate(${x0t} ${y0t}) scale(${k2})" fill="none" stroke="#EDEDED" stroke-width="${sw2}" stroke-linecap="round" stroke-linejoin="round">${h}</g>`); }
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+window.__ready = true;
+</script>
