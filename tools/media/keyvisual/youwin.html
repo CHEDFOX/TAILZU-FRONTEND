@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html, body { margin: 0; background: #0A0A0A; } svg { display: block; }</style>
+<div id="root"></div>
+<script>
+// YOU WIN. No bot in it. The app is called X0: noughts and crosses. So: the board, nine dark tiles, the game
+// just ended, and the line through the winning three is the red glass of the app icon's visor.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1920, H = +q.get("h") || 1080, wide = W > H, ultra = W / H > 2.4, u = Math.min(W, H) / 1080;
+const o = [], K = 300, GAP = 26, P = K + GAP, TOT = 3 * P - GAP;
+o.push(`<defs>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5A4E"/><stop offset=".16" stop-color="#EE362C"/><stop offset=".62" stop-color="#B8181A"/><stop offset="1" stop-color="#D92A24"/></linearGradient>
+  <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#232323"/><stop offset="1" stop-color="#111111"/></linearGradient>
+  <radialGradient id="vig" cx="50%" cy="50%" r="72%"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".88"/></radialGradient>
+  <filter id="hot" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="40"/></filter>
+  <filter id="wash" x="-50%" y="-400%" width="200%" height="900%"><feGaussianBlur stdDeviation="130"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.2"/></filter>
+</defs>`);
+o.push(`<rect width="${W}" height="${H}" fill="#0A0A0A"/>`);
+const k = [];
+const tile = (x, y) => `<rect x="${x + 10}" y="${y + 16}" width="${K}" height="${K}" rx="34" fill="#000" opacity=".8"/><rect x="${x}" y="${y}" width="${K}" height="${K}" rx="34" fill="#5E5E5E"/><rect x="${x + 4}" y="${y + 4}" width="${K - 4}" height="${K - 4}" rx="32" fill="url(#cap)"/><rect x="${x + 30}" y="${y + 26}" width="${K - 60}" height="${K - 70}" rx="20" fill="#fff" opacity=".016"/>`;
+// the marks: pale, one lit edge each, as if set into the tile
+const X = (cx, cy) => [45, -45].map((a) => `<g transform="translate(${cx} ${cy}) rotate(${a})"><rect x="-98" y="-21" width="196" height="42" rx="6" fill="#F2F2F2"/><rect x="-94" y="-16" width="192" height="37" rx="5" fill="#B4B4B4"/></g>`).join("");
+const O = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="76" fill="none" stroke="#EDEDED" stroke-width="40"/><circle cx="${cx + 3}" cy="${cy + 4}" r="76" fill="none" stroke="#8E8E8E" stroke-width="34"/>`;
+const B = ["O", "", "O", "X", "X", "X", "", "", ""];
+k.push(`<rect x="-70" y="-70" width="${TOT + 140}" height="${TOT + 140}" rx="70" fill="#3A3A3A"/><rect x="-66" y="-66" width="${TOT + 136}" height="${TOT + 136}" rx="67" fill="#0E0E0E"/>`);
+B.forEach((m, i) => { const x = (i % 3) * P, y = Math.floor(i / 3) * P; k.push(tile(x, y)); if (m === "X") k.push(X(x + K / 2, y + K / 2)); if (m === "O") k.push(O(x + K / 2, y + K / 2)); });
+// the winning line, straight through the middle three: the visor
+{ const w = TOT * 1.08, h = 88, x = -w / 2, y = -h / 2, rs = 12, rb = 40, d = `M${x + rs} ${y}H${x + w - rs}A${rs} ${rs} 0 0 1 ${x + w} ${y + rs}V${y + h - rb}A${rb} ${rb} 0 0 1 ${x + w - rb} ${y + h}H${x + rb}A${rb} ${rb} 0 0 1 ${x} ${y + h - rb}V${y + rs}A${rs} ${rs} 0 0 1 ${x + rs} ${y}Z`;
+  k.push(`<g transform="translate(${TOT / 2} ${TOT / 2}) rotate(0)"><path d="${d}" fill="#FF2A22" opacity=".45" filter="url(#wash)"/><path d="${d}" fill="#FF2A22" opacity=".8" filter="url(#hot)"/><path d="${d}" fill="url(#glass)" opacity=".93"/><clipPath id="sc"><path d="${d}"/></clipPath><g clip-path="url(#sc)"><polygon points="${x + w * .15},${y - 6} ${x + w * .2},${y - 6} ${x + w * .17},${y + h + 6} ${x + w * .12},${y + h + 6}" fill="#fff" opacity=".28"/><polygon points="${x + w * .225},${y - 6} ${x + w * .242},${y - 6} ${x + w * .212},${y + h + 6} ${x + w * .195},${y + h + 6}" fill="#fff" opacity=".22"/></g><path d="M${x + rs} ${y + 3}H${x + w - rs}" stroke="#FFD2CC" stroke-width="4" stroke-linecap="round" opacity=".75"/></g>`); }
+const sc = (ultra ? .74 : wide ? .72 : 1) * u;
+o.push(`<g transform="translate(${W / 2} ${H * (wide ? .44 : .46)}) rotate(${wide ? -8 : -6}) scale(${sc}) translate(${-TOT / 2} ${-TOT / 2})">${k.join("")}</g>`);
+o.push(`<rect width="${W}" height="${H}" fill="url(#vig)"/>`);
+
+{ const R = 15, G = {   // each letter in a box 100 tall: [width, path]
+    T: [44, "M0 0H44M22 0V100"], H: [44, "M0 0V100M44 0V100M0 50H44"], E: [38, "M38 0H0V100H38M0 50H32"], Y: [44, "M0 0L22 54L44 0M22 54V100"],
+    N: [44, "M0 100V0L44 100V0"], V: [44, "M0 0L22 100L44 0"], A: [44, "M0 100L22 0L44 100"], L: [38, "M0 0V100H38"],
+    R: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${50 - R}a${R} ${R} 0 0 1 -${R} ${R}H0M24 50L44 100`],
+    P: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${54 - R}a${R} ${R} 0 0 1 -${R} ${R}H0`],
+    O: [44, `M${R} 0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${R}a${R} ${R} 0 0 1 ${R} -${R}Z`],
+    U: [44, `M0 0V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V0`],
+    C: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V${94 - R}`],
+    S: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${50 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${94 - R}`],
+    M: [54, "M0 100V0L27 58L54 0V100"], W: [60, "M0 0L15 100L30 38L45 100L60 0"], I: [4, "M2 0V100"], ".": [8, "M4 97V98"], " ": [26, ""] };
+  const words = "YOU WIN.", capH = (wide ? 40 : 36) * u, k2 = capH / 100, gap = 62, sw = 16;
+  const total = [...words].reduce((t, ch) => t + G[ch][0] + gap, -gap), x0t = W / 2 - total * k2 / 2, y0t = wide ? H - 92 * u : H - 200 * u;
+  let x = 0, h = ""; for (const ch of words) { h += `<path d="${G[ch][1]}" transform="translate(${x} 0)"/>`; x += G[ch][0] + gap; }
+  o.push(`<g transform="translate(${x0t} ${y0t}) scale(${k2})" fill="none" stroke="#EDEDED" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${h}</g>`); }
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+window.__ready = true;
+</script>
