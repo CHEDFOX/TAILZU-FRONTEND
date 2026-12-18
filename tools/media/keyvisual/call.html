@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Geist; src: url("../trailer/fonts/Geist[wght].ttf"); font-weight: 100 900; }
+html, body { margin: 0; background: #B9604A; } svg { display: block; }
+.ink { stroke: #2A1210; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+.line { stroke: #2A1210; stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.thin { stroke: #2A1210; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.sh { fill: #5A1E1A; opacity: .22; }
+</style>
+<div id="root"></div>
+<script>
+// "Then who's doing everything?" A frame in the manner of a subtitled cartoon: a warm, loud room, bold ink,
+// one woman on the phone doing her nails and nothing else. Behind her on the shelf her phone, lit with the
+// app's red visor, is the one doing it. The caption is the friend's line, as a subtitle.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1080, H = +q.get("h") || 1920;
+const o = [];
+o.push(`<defs>
+  <pattern id="wall" width="90" height="90" patternUnits="userSpaceOnUse"><rect width="90" height="90" fill="#C96E55"/><path d="M45 8 L82 45 L45 82 L8 45 Z" fill="none" stroke="#D98568" stroke-width="5"/><circle cx="45" cy="45" r="7" fill="#D98568"/></pattern>
+  <pattern id="dots" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#F3B63A"/><circle cx="11" cy="11" r="7" fill="#FFF3D6"/><circle cx="33" cy="33" r="7" fill="#FFF3D6"/></pattern>
+  <radialGradient id="lamp"><stop offset="0" stop-color="#FFF2B8" stop-opacity=".85"/><stop offset="1" stop-color="#FFF2B8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="redglow"><stop offset="0" stop-color="#FF4A3E" stop-opacity=".75"/><stop offset="1" stop-color="#FF4A3E" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6A5C"/><stop offset="1" stop-color="#C81E1E"/></linearGradient>
+  <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .8  0 0 0 .45 -.18"/></filter>
+  <clipPath id="faceC"><path id="faceP" d="M360 900 C352 760 440 690 540 690 C640 690 728 760 720 900 C716 1010 640 1120 540 1124 C440 1120 364 1010 360 900 Z"/></clipPath>
+</defs>`);
+const f = [];
+// ---- the room
+f.push(`<rect width="1080" height="1920" fill="url(#wall)"/><rect y="1500" width="1080" height="420" fill="#8E3F34" opacity=".35"/>`);
+f.push(`<circle cx="900" cy="300" r="330" fill="url(#lamp)"/>`);
+// shelf, brackets
+f.push(`<path class="ink" d="M-20 452 H1100 V486 H-20 Z" fill="#5E2A22"/><path class="ink" d="M150 486 V560 L210 486 Z M870 486 V560 L930 486 Z" fill="#4A1F1A"/>`);
+// books, one fallen over
+f.push(`<path class="ink" d="M60 230 H112 V452 H60 Z" fill="#2F6E6A"/><path class="ink" d="M112 270 H156 V452 H112 Z" fill="#F3B63A"/><path class="ink" d="M156 210 H214 V452 H156 Z" fill="#B23A48"/><path class="ink" d="M222 452 L262 262 L306 272 L268 452 Z" fill="#E8DCC4"/><path class="thin" d="M74 270 V420 M172 250 V420"/>`);
+// the phone on its stand: the app's visor on its screen, lit; ticks going up off it
+f.push(`<g transform="translate(-58 0)">`);
+f.push(`<circle cx="500" cy="300" r="230" fill="url(#redglow)"/>`);
+f.push(`<path class="ink" d="M430 452 L452 400 H548 L570 452 Z" fill="#3A2A2A"/><rect class="ink" x="426" y="150" width="148" height="268" rx="24" fill="#141012"/><rect x="442" y="236" width="116" height="52" rx="12" fill="url(#glass)"/><path d="M462 236 l14 0 l-10 52 l-14 0 Z M484 236 l6 0 l-10 52 l-6 0 Z" fill="#fff" opacity=".4"/><path class="thin" d="M474 178 q6 -18 -6 -30 M526 178 q10 -24 34 -26" style="stroke:#141012;stroke-width:5"/>`);
+for (const [x, y, s, op] of [[610, 250, 1, 1], [640, 150, .8, .8], [596, 70, .64, .55]]) f.push(`<g transform="translate(${x} ${y}) scale(${s})" opacity="${op}"><circle r="30" fill="#FFF3D6" class="ink" style="stroke-width:5"/><path class="line" d="M-13 0 L-3 11 L15 -11" style="stroke:#B23A48;stroke-width:7"/></g>`);
+f.push(`</g>`);
+// a plant trailing off the shelf; a lamp
+f.push(`<path class="ink" d="M700 452 L712 360 H800 L812 452 Z" fill="#E08A4A"/><path class="ink" d="M700 372 H812 V394 H700 Z" fill="#F0A566"/>`);
+for (const [d, c] of [["M740 360 C700 300 660 300 640 330 C680 320 710 336 736 364 Z", "#2F6E6A"], ["M760 360 C760 280 800 250 838 262 C800 280 780 320 772 362 Z", "#3E8A7A"], ["M748 362 C720 250 760 200 790 190 C770 250 766 310 764 362 Z", "#2F6E6A"], ["M792 452 C840 520 836 600 800 660 C790 600 780 540 770 470 Z", "#3E8A7A"], ["M716 452 C690 520 700 590 730 630 C726 570 734 520 740 464 Z", "#2F6E6A"]]) f.push(`<path class="ink" d="${d}" fill="${c}" style="stroke-width:5"/>`);
+f.push(`<path class="ink" d="M900 452 V380 M860 452 H940" fill="none"/><path class="ink" d="M836 380 L868 250 H932 L964 380 Z" fill="#FFF2B8"/>`);
+
+// ---- her
+const SK = "#D98B5F", SKS = "#B96A45", HR = "#2A1210", LIP = "#B23A48";
+// hair behind: a big cloud, a bun on top held with a clip
+f.push(`<path class="ink" d="M540 640 C380 620 280 740 300 900 C250 960 270 1080 330 1130 C320 1200 400 1250 470 1220 L620 1220 C700 1250 770 1200 754 1130 C816 1080 830 960 782 900 C800 740 700 620 540 640 Z" fill="${HR}"/><path class="ink" d="M540 420 C440 410 380 500 420 580 C440 640 640 640 664 580 C700 500 640 410 540 420 Z" fill="${HR}"/><path class="thin" d="M470 480 C500 450 560 446 600 470 M450 540 C490 520 560 516 620 540 M330 880 C320 940 330 1000 350 1050 M760 880 C770 940 760 1000 736 1050" style="stroke:#6B4A44"/>`);
+f.push(`<path class="ink" d="M470 622 C500 596 580 596 610 622 C600 650 480 650 470 622 Z" fill="#F3B63A"/><path class="thin" d="M492 620 v18 M516 614 v24 M540 612 v26 M564 614 v24 M588 620 v18"/>`);
+// neck, shoulders, a dotted dress with thin straps
+f.push(`<path class="ink" d="M474 1080 L474 1230 C500 1262 580 1262 606 1230 L606 1080 Z" fill="${SK}"/><path class="sh" d="M474 1110 C510 1150 570 1150 606 1110 L606 1150 C570 1186 510 1186 474 1150 Z"/>`);
+f.push(`<path class="ink" d="M474 1210 C400 1230 300 1250 236 1330 C200 1380 190 1500 196 1940 L884 1940 C890 1500 880 1380 844 1330 C780 1250 680 1230 606 1210 C580 1262 500 1262 474 1210 Z" fill="${SK}"/>`);
+f.push(`<path class="ink" d="M330 1420 C400 1390 470 1400 540 1440 C610 1400 680 1390 750 1420 L770 1940 L310 1940 Z" fill="url(#dots)"/><path class="line" d="M352 1420 L392 1262 M728 1420 L690 1262"/><path class="ink" d="M512 1436 C526 1420 554 1420 568 1436 C554 1456 526 1456 512 1436 Z" fill="${LIP}"/>`);
+f.push(`<path class="sh" d="M330 1420 C400 1390 470 1400 540 1440 L540 1500 C470 1460 400 1456 334 1480 Z"/><path class="thin" d="M474 1250 C440 1280 430 1310 440 1340 M606 1250 C640 1280 650 1310 640 1340" style="opacity:.5"/>`);
+// the face
+f.push(`<use href="#faceP" class="ink" fill="${SK}"/><g clip-path="url(#faceC)"><path class="sh" d="M360 980 C420 1100 660 1100 720 980 L720 1140 L360 1140 Z"/><ellipse cx="420" cy="980" rx="50" ry="34" fill="#E0554A" opacity=".45"/><ellipse cx="660" cy="980" rx="50" ry="34" fill="#E0554A" opacity=".45"/></g>`);
+// fringe
+f.push(`<path class="ink" d="M356 880 C360 740 450 680 540 684 C630 680 720 740 724 880 C690 800 640 770 590 780 C610 800 620 820 616 840 C570 780 500 770 450 800 C410 820 380 850 356 880 Z" fill="${HR}"/>`);
+// eyes: heavy lids in teal, whites, the look going sideways to the phone; lashes; brows
+for (const [cx, sgn] of [[454, -1], [626, 1]]) f.push(`<g transform="translate(${cx} 912)">
+  <path class="ink" d="M-62 0 C-40 -44 40 -44 62 0 C40 34 -40 34 -62 0 Z" fill="#FFF8EC"/>
+  <circle cx="-22" cy="4" r="25" fill="#2A1210"/><circle cx="-30" cy="-4" r="7" fill="#fff"/>
+  <path class="ink" d="M-66 0 C-44 -58 44 -58 66 0 C40 -22 -40 -22 -66 0 Z" fill="#3E8A7A"/>
+  <path class="line" d="M-66 0 C-40 -22 40 -22 66 0" style="stroke-width:8"/><path class="line" d="M${sgn * 66} 0 l${sgn * 22} -14 M${sgn * 60} -10 l${sgn * 18} -18" style="stroke-width:6"/>
+  <path class="line" d="M-58 -78 C-30 -100 30 -100 58 -78" style="stroke-width:7"/></g>`);
+// nose, mouth, a mole; hoops
+f.push(`<path class="line" d="M548 960 C556 990 556 1006 536 1010"/><path class="ink" d="M486 1050 C510 1034 530 1040 540 1046 C550 1040 570 1034 594 1050 C570 1062 510 1062 486 1050 Z" fill="${LIP}"/><path class="ink" d="M494 1054 C520 1086 560 1086 586 1054 C560 1062 520 1062 494 1054 Z" fill="#C9485A"/><circle cx="610" cy="1028" r="5" fill="${HR}"/>`);
+f.push(`<circle cx="738" cy="1040" r="34" fill="none" stroke="#2A1210" stroke-width="14"/><circle cx="738" cy="1040" r="34" fill="none" stroke="#F3B63A" stroke-width="7"/>`);
+// her left arm (ours): elbow down, forearm up, a phone held to her ear
+f.push(`<path class="ink" d="M236 1330 C170 1420 130 1560 150 1700 C160 1760 240 1770 262 1710 C286 1560 320 1320 360 1090 L300 1040 C270 1140 250 1240 236 1330 Z" fill="${SK}"/><path class="sh" d="M150 1700 C160 1760 240 1770 262 1710 C276 1640 290 1560 306 1470 C260 1560 200 1640 150 1700 Z"/>`);
+f.push(`<g transform="rotate(-14 330 950)"><rect class="ink" x="286" y="820" width="92" height="230" rx="22" fill="#E86A8E"/><circle cx="332" cy="852" r="10" fill="#2A1210"/></g>`);
+f.push(`<path class="ink" d="M268 1010 C250 980 262 940 290 940 L352 950 C372 956 372 986 352 990 L372 996 C392 1002 390 1032 370 1036 L376 1040 C394 1048 390 1076 370 1078 L300 1080 C280 1072 270 1040 268 1010 Z" fill="${SK}"/><path class="thin" d="M292 990 H352 M300 1036 H370"/>`);
+for (const [x, y] of [[354, 960], [372, 1006], [374, 1050]]) f.push(`<ellipse class="ink" cx="${x}" cy="${y}" rx="15" ry="10" fill="${LIP}" style="stroke-width:3"/>`);
+// her other arm: hand up, fingers apart, nails drying
+f.push(`<path class="ink" d="M844 1330 C910 1420 950 1560 930 1700 C920 1760 840 1770 818 1710 C800 1600 796 1500 800 1400 Z" fill="${SK}"/>`);
+f.push(`<path class="ink" d="M800 1420 C790 1340 800 1290 820 1260 L900 1270 C916 1320 912 1380 900 1440 C870 1470 820 1460 800 1420 Z" fill="${SK}"/>`);
+for (const [x, y, r, l] of [[812, 1262, -26, 120], [846, 1250, -10, 140], [880, 1254, 6, 136], [910, 1270, 22, 112], [926, 1340, 58, 92]]) f.push(`<g transform="translate(${x} ${y}) rotate(${r})"><rect class="ink" x="-17" y="${-l}" width="34" height="${l + 20}" rx="17" fill="${SK}"/><path d="M-13 ${-l + 14} a13 13 0 0 1 26 0 v20 h-26 Z" fill="${LIP}" stroke="#2A1210" stroke-width="3"/></g>`);
+f.push(`<path class="thin" d="M960 1150 q10 -16 0 -32 M992 1170 q12 -16 2 -34 M770 1160 q-10 -16 0 -32" style="stroke:#FFF3D6;stroke-width:5"/>`);
+o.push(`<g filter="url(#wob)">${f.join("")}</g>`);
+// the subtitle
+o.push(`<text x="540" y="1806" text-anchor="middle" font-family="Geist" font-weight="700" font-size="64" fill="#F6D34A" stroke="#2A1210" stroke-width="12" stroke-linejoin="round" paint-order="stroke">Then who's doing everything?</text>`);
+o.push(`<rect width="1080" height="1920" filter="url(#grain)" opacity=".5" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="${W}" height="${H}">${o.join("")}</svg>`;
+document.fonts.load("700 20px Geist").then(() => setTimeout(() => { window.__ready = true; }, 200));
+</script>
