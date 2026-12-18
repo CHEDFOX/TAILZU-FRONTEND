@@ -1430,6 +1430,7 @@
     "desktop.guide.inkWobble": 1.2,
     "desktop.guide.labelSize": 19,
     "desktop.guide.listenStyle": "glow+spring",
+    "desktop.guide.outCheckMs": 3000,
     "desktop.guide.peekHeight": 54,
     "desktop.guide.peekTallField": 120,
     "desktop.guide.reducedMotion": false,
@@ -1866,6 +1867,7 @@
     ],
     "desktop.tap.maxHoldMs": 350,
     "desktop.tap.minGapMs": 70,
+    "desktop.tap.minHoldMs": 15,
     "desktop.tap.otherKeyTtlMs": 8000,
     "desktop.tasks.countdown": 10,
     "desktop.toast.ms": 2600,
@@ -2491,9 +2493,12 @@
     "ui.Screen.answerLandAbove": 56,
     "ui.Screen.answerLandMs": 8000,
     "ui.Screen.answerSettleMs": 900,
+    "ui.Screen.endAhead": 900,
     "ui.Screen.endSlop": 80,
     "ui.Screen.keyboardGap": 16,
     "ui.Screen.paddingBottom": 120,
+    "ui.Screen.startAhead": 600,
+    "ui.Screen.startLandMs": 15000,
     "ui.SettingsLines.look": {
       "lines": [
         0.5,
@@ -2739,7 +2744,7 @@
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:918"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:936"
     },
     "desktop.pill.askListenGlow": {
       "kind": "num",
@@ -2747,11 +2752,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1737"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1756"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1727"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1746"
     },
     "desktop.router.bots": {
       "kind": "list",
