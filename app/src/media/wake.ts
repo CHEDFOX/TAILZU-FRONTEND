@@ -98,11 +98,21 @@ async function stretch(r: Run): Promise<void> {
     r.timer = setTimeout(() => { void stretch(r); }, 1000);
     return;
   }
+  // CHECKED AGAIN AT EVERY STEP. Asking for the permission above waits, and so does each step here: a call, a recording or a voice
+  // started meanwhile owns the audio now, and the listener must not set the audio session or open the microphone under it (a live
+  // call that found it taken could not start at all, and fell back every time).
+  const yielded = (): boolean => r.stopped || running !== r || callOn() || mediaBusy() || speechOn() || r.io.voiceOn();
+  if (yielded()) { r.timer = setTimeout(() => { void stretch(r); }, 1500); return; }
   try {
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    if (yielded()) { r.timer = setTimeout(() => { void stretch(r); }, 1500); return; }
     const rec = new AudioModule.AudioRecorder(options() as never) as unknown as Recorder;
     await rec.prepareToRecordAsync();
-    if (r.stopped || running !== r) { try { rec.release?.(); } catch { /* gone */ } return; }
+    if (yielded()) {
+      try { rec.release?.(); } catch { /* gone */ }
+      if (!r.stopped && running === r) r.timer = setTimeout(() => { void stretch(r); }, 1500);
+      return;
+    }
     rec.record();
     r.recorder = rec;
   } catch {
