@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html, body { margin: 0; background: #0A0A0A; } svg { display: block; }</style>
+<div id="root"></div>
+<script>
+// DOWN TO ZERO. No bot in it, and no visor. A phone's home screen, close: dark blank tiles, and on one of them
+// the red badge every phone owner knows, the count of what is waiting for you. It says 0. The tile has an X on it:
+// tile and badge together spell the app's name.
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 1920, H = +q.get("h") || 1080, wide = W > H, ultra = W / H > 2.4, u = Math.min(W, H) / 1080;
+const o = [], K = 300, GAP = 110, P = K + GAP, COLS = 9, ROWS = 7, CX = 4, CY = 3;
+o.push(`<defs>
+  <radialGradient id="glass" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#FF6A5C"/><stop offset=".5" stop-color="#E02A24"/><stop offset="1" stop-color="#A81416"/></radialGradient>
+  <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#202020"/><stop offset="1" stop-color="#101010"/></linearGradient>
+  <linearGradient id="capH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#303030"/><stop offset="1" stop-color="#161616"/></linearGradient>
+  <radialGradient id="vig" cx="50%" cy="48%" r="70%"><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".92"/></radialGradient>
+  <filter id="hot" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="30"/></filter>
+  <filter id="wash" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="110"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.2"/></filter>
+</defs>`);
+o.push(`<rect width="${W}" height="${H}" fill="#0A0A0A"/>`);
+const k = [];
+const tile = (x, y, hero) => `<rect x="${x + 10}" y="${y + 18}" width="${K}" height="${K}" rx="68" fill="#000" opacity=".8"/><rect x="${x}" y="${y}" width="${K}" height="${K}" rx="68" fill="${hero ? "#8A8A8A" : "#4E4E4E"}"/><rect x="${x + 4}" y="${y + 4}" width="${K - 4}" height="${K - 4}" rx="66" fill="url(#${hero ? "capH" : "cap"})"/>`;
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!(r === CY && c === CX)) k.push(tile(c * P, r * P, false));
+// the one tile: an X set into it; at its corner the badge, and in the badge, nought
+const hx = CX * P, hy = CY * P, bx = hx + K - 26, by = hy + 26, br = 92;
+k.push(tile(hx, hy, true));
+k.push([45, -45].map((a) => `<g transform="translate(${hx + K / 2} ${hy + K / 2}) rotate(${a})"><rect x="-104" y="-23" width="208" height="46" rx="8" fill="#F2F2F2"/><rect x="-100" y="-18" width="204" height="41" rx="7" fill="#B4B4B4"/></g>`).join(""));
+k.push(`<circle cx="${bx}" cy="${by}" r="${br}" fill="#FF2A22" opacity=".42" filter="url(#wash)"/><circle cx="${bx}" cy="${by}" r="${br}" fill="#FF2A22" opacity=".85" filter="url(#hot)"/><circle cx="${bx + 5}" cy="${by + 8}" r="${br}" fill="#000" opacity=".55"/><circle cx="${bx}" cy="${by}" r="${br}" fill="url(#glass)"/><clipPath id="bc"><circle cx="${bx}" cy="${by}" r="${br}"/></clipPath><g clip-path="url(#bc)"><polygon points="${bx - br * .62},${by - br - 4} ${bx - br * .34},${by - br - 4} ${bx - br * .66},${by + br + 4} ${bx - br * .94},${by + br + 4}" fill="#fff" opacity=".2"/></g><path d="M${bx - br * .7} ${by - br * .68} A${br} ${br} 0 0 1 ${bx + br * .5} ${by - br * .86}" stroke="#FFD2CC" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`);
+k.push(`<g transform="translate(${bx - 22 * .92} ${by - 50 * .92}) scale(.92)"><path d="M15 0H29a15 15 0 0 1 15 15V85a15 15 0 0 1 -15 15H15a15 15 0 0 1 -15 -15V15a15 15 0 0 1 15 -15Z" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linejoin="round"/></g>`);
+const sc = (ultra ? .98 : wide ? .92 : 1.5) * u;
+o.push(`<g transform="translate(${W / 2} ${H * (wide ? .46 : .46)}) rotate(-8) scale(${sc}) translate(${-(hx + K / 2 + 30)} ${-(hy + K / 2 - 30)})">${k.join("")}</g>`);
+o.push(`<rect width="${W}" height="${H}" fill="url(#vig)"/>`);
+
+{ const R = 15, G = {   // each letter in a box 100 tall: [width, path]
+    T: [44, "M0 0H44M22 0V100"], H: [44, "M0 0V100M44 0V100M0 50H44"], E: [38, "M38 0H0V100H38M0 50H32"], Y: [44, "M0 0L22 54L44 0M22 54V100"],
+    N: [44, "M0 100V0L44 100V0"], V: [44, "M0 0L22 100L44 0"], A: [44, "M0 100L22 0L44 100"], L: [38, "M0 0V100H38"],
+    R: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${50 - R}a${R} ${R} 0 0 1 -${R} ${R}H0M24 50L44 100`],
+    P: [44, `M0 100V0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${54 - R}a${R} ${R} 0 0 1 -${R} ${R}H0`],
+    O: [44, `M${R} 0H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${R}a${R} ${R} 0 0 1 ${R} -${R}Z`],
+    U: [44, `M0 0V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V0`],
+    C: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${100 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V${94 - R}`],
+    S: [44, `M44 ${R + 6}V${R}a${R} ${R} 0 0 0 -${R} -${R}H${R}a${R} ${R} 0 0 0 -${R} ${R}V${50 - R}a${R} ${R} 0 0 0 ${R} ${R}H${44 - R}a${R} ${R} 0 0 1 ${R} ${R}V${100 - R}a${R} ${R} 0 0 1 -${R} ${R}H${R}a${R} ${R} 0 0 1 -${R} -${R}V${94 - R}`],
+    M: [54, "M0 100V0L27 58L54 0V100"], W: [60, "M0 0L15 100L30 38L45 100L60 0"], I: [4, "M2 0V100"], D: [44, `M0 0V100H${44 - R}a${R} ${R} 0 0 0 ${R} -${R}V${R}a${R} ${R} 0 0 0 -${R} -${R}H0`], Z: [44, "M0 0H44L0 100H44"], ".": [8, "M4 97V98"], " ": [26, ""] };
+  const words = "DOWN TO ZERO.", capH = (wide ? 40 : 36) * u, k2 = capH / 100, gap = 62, sw2 = 16;
+  const total = [...words].reduce((t, ch) => t + G[ch][0] + gap, -gap), x0t = W / 2 - total * k2 / 2, y0t = wide ? H - 104 * u : H - 220 * u;
+  let x = 0, h = ""; for (const ch of words) { h += `<path d="${G[ch][1]}" transform="translate(${x} 0)"/>`; x += G[ch][0] + gap; }
+  o.push(`<g transform="translate(${x0t} ${y0t}) scale(${k2})" fill="none" stroke="#EDEDED" stroke-width="${sw2}" stroke-linecap="round" stroke-linejoin="round">${h}</g>`); }
+o.push(`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3" style="mix-blend-mode:soft-light"/>`);
+document.getElementById("root").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${o.join("")}</svg>`;
+window.__ready = true;
+</script>
