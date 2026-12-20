@@ -134,7 +134,7 @@ private struct Mark: View {
 
   var body: some View {
     BotFace(face: face, faceUrl: faceUrl, name: name, color: color, size: 30)
-      .opacity(mark == .none ? 0.55 : 1)
+      .opacity(mark == .none ? 0.75 : 1)
       .overlay(alignment: .topTrailing) {
         switch mark {
         case .needs: Circle().fill(X0.ink).frame(width: 8, height: 8)

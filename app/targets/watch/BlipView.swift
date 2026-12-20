@@ -208,7 +208,7 @@ final class BlipRig {
 
     // His size, on a soft spring (body.js bodyGrowK 60, damped a little under critical). The biggest leaves room over him
     // for the periscope.
-    let biggest = Double(size.height) * 0.4
+    let biggest = Double(size.height) * 0.46
     let to = biggest * (BlipRig.size[k] ?? 112) / 130
     if H == 0 || still { H = to; V = 0 } else {
       let gk = 60.0, gc = 2 * sqrt(gk) * 0.75

@@ -53,10 +53,7 @@ struct NotLinkedView: View {
     VStack(spacing: 10) {
       Image("BlipHead").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(height: 54)
         .accessibilityHidden(true)
-      HStack(spacing: 6) {
-        Image(systemName: "iphone").x0Font(15).foregroundStyle(X0.meta).accessibilityHidden(true)
-        Text("Open X0 on your iPhone").x0Font(14).foregroundStyle(X0.meta)
-      }
+      Text("Open X0 on your iPhone").x0Font(14).foregroundStyle(X0.meta).multilineTextAlignment(.center)
     }
     .padding()
   }
