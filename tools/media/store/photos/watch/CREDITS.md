@@ -6,7 +6,7 @@ the Apple Watch shots (`../../watch.mjs`).
 
 | File | Pexels photo |
 | --- | --- |
-| wrist.jpg | Man Looking at His Wristwatch: https://www.pexels.com/photo/man-looking-at-his-wristwatch-25025057/ |
+| wrist.jpg | A Person Looking at the Pulse Displayed on a Smartwatch (an Apple Watch): https://www.pexels.com/photo/a-person-looking-at-the-pulse-displayed-on-a-smartwatch-19961771/ |
 | walk.jpg | Silhouette of Person Walking on Road During Sunset: https://www.pexels.com/photo/silhouette-of-person-walking-on-road-during-sunset-9701538/ |
 | coffee.jpg | Steaming Cup of Coffee in Morning Light: https://www.pexels.com/photo/steaming-cup-of-coffee-in-morning-light-31145275/ |
 | lights.jpg | Brown Photo with Blurred City Lights: https://www.pexels.com/photo/brown-photo-with-blurred-city-lights-9174347/ |

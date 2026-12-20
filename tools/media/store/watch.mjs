@@ -206,7 +206,7 @@ const caseSize = (sw) => ({ cw: sw * 1.14, ch: sw * 514 / 422 + sw * 0.14 });
 /** A watch shot: the photograph, tinted, the title, and the watch. The hero: the photograph and the title alone. */
 function shotPage(shot, w, h, screen) {
   const pad = w * 0.075;
-  const bg = `<div style="position:absolute;inset:-12px;background:url(${url(path.join(PHOTOS, shot.photo))}) center/cover;filter:blur(${shot.hero ? 1.2 : 2.6}px) saturate(${shot.hero ? 0.85 : 0.95})"></div>
+  const bg = `<div style="position:absolute;inset:-12px;background:url(${url(path.join(PHOTOS, shot.photo))}) center/cover;filter:blur(${shot.hero ? 0.7 : 2.6}px) saturate(${shot.hero ? 0.85 : 0.95})"></div>
     <div style="position:absolute;inset:0;background:${shot.hero
       ? "linear-gradient(180deg,rgba(10,8,6,.78) 0%,rgba(10,8,6,.35) 42%,rgba(10,8,6,.15) 62%,rgba(10,8,6,.55) 100%),rgba(201,104,63,.10)"
       : "linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.42) 45%,rgba(0,0,0,.55) 100%)"}"></div>`;
