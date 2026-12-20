@@ -529,7 +529,7 @@ the desktop's own figure and dither, in the app's moves, `watch-blip.js`); Inter
 | # | Key | Title | Photo | What of the app |
 | --- | --- | --- | --- | --- |
 | 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | none: the photograph and the title |
-| 2 | talk | You talk / It works it out / It answers, *out loud* | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
+| 2 | talk | You *talk* / It *works it out* / It answers, *out loud* | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
 | 3 | now | Answer in *one tap* | a desk with plants | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
 | 4 | bots | Your bots at a *glance* | a street at dusk | Now, answered: the job's stage bar and every bot as its face |
 | 5 | face | On your watch *face* | night bokeh | the watch face: the time, "Code bot needs you", the complications' counts |

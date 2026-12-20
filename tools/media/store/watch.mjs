@@ -149,7 +149,7 @@ function faceHtml(w, h) {
 const SHOTS = [
   { key: "wrist", photo: "wrist.jpg", hero: true, title: "X0, on\nyour *wrist*" },
   // Talk, in one: the three steps, one a line, and Blip listening.
-  { key: "talk", photo: "walk.jpg", title: "You talk\nIt works it out\nIt answers, *out loud*", size: 0.083, line: 1.16,
+  { key: "talk", photo: "walk.jpg", title: "You *talk*\nIt *works it out*\nIt answers, *out loud*", size: 0.083, line: 1.3,
     blip: { move: "listen", t: 0.62, v: 0.85 } },
   { key: "now", photo: "desk.jpg", title: "Answer in *one tap*", now: "question" },
   { key: "bots", photo: "dusk.jpg", title: "Your bots at a *glance*", now: "bots" },
