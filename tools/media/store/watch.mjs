@@ -17,7 +17,7 @@
 // point sizes at the watch's 2x; Blip by the desktop's own figure and dither and the app's moves (watch-blip.js). The watch
 // app's text is the system font; Inter stands in for it.
 // The iPhone frame is build.mjs's look: white paper, the heavy Geist headline with one word by hand over the brush in ink
-// (it is no one bot's), and one watch, big, its case alone, Blip listening on its display.
+// (it is no one bot's), and one watch, small, its case alone, Blip listening on its display.
 //
 // Needs Playwright's Chromium (as build.mjs).
 import fs from "node:fs";
@@ -149,7 +149,7 @@ function faceHtml(w, h) {
 const SHOTS = [
   { key: "wrist", photo: "wrist.jpg", hero: true, title: "X0, on\nyour *wrist*" },
   // Talk, in one: the three steps, one a line, and Blip listening.
-  { key: "talk", photo: "walk.jpg", title: "You *talk*\nIt works it out\nIt answers, out loud", size: 0.083, line: 1.16, watchTop: 0.33,
+  { key: "talk", photo: "walk.jpg", title: "You talk\nIt works it out\nIt answers, *out loud*", size: 0.083, line: 1.16,
     blip: { move: "listen", t: 0.62, v: 0.85 } },
   { key: "now", photo: "desk.jpg", title: "Answer in *one tap*", now: "question" },
   { key: "bots", photo: "dusk.jpg", title: "Your bots at a *glance*", now: "bots" },
@@ -211,17 +211,23 @@ function shotPage(shot, w, h, screen) {
       ? "linear-gradient(180deg,rgba(10,8,6,.78) 0%,rgba(10,8,6,.35) 42%,rgba(10,8,6,.15) 62%,rgba(10,8,6,.55) 100%),rgba(201,104,63,.10)"
       : "linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.42) 45%,rgba(0,0,0,.55) 100%)"}"></div>`;
   const size = shot.hero ? w * 0.15 : w * (shot.size ?? 0.088);
-  const head = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero ? "" : "text-align:center"}">
+  const head = `<div id="head" style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero ? "" : "text-align:center"}">
     <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:${shot.line ?? 1.04};letter-spacing:-.04em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)">${hand(shot.title, CLAY_UL)}</h1>${
     shot.sub ? `<div style="margin-top:8px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.062}px;color:rgba(255,255,255,.82)">${shot.sub}</div>` : ""}</div>`;
   let dev = "";
   if (!shot.hero) {
-    const top = h * (shot.watchTop ?? 0.2), bottom = h - h * 0.035, sw = (bottom - top) / (514 / 422 + 0.14), { cw } = caseSize(sw);
-    dev = watchCase((w - cw) / 2, top, sw, screen, `0 ${h * 0.03}px ${h * 0.07}px rgba(0,0,0,.55)`);
+    // Small, for room round it: the case a little over half the height, in the middle of what the title leaves (place()).
+    const sw = (h * 0.56) / (514 / 422 + 0.14), { cw } = caseSize(sw);
+    dev = `<div id="dev" style="position:absolute;left:0;top:0;width:${w}px">${watchCase((w - cw) / 2, 0, sw, screen, `0 ${h * 0.03}px ${h * 0.07}px rgba(0,0,0,.55)`)}</div>`;
   }
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     *{box-sizing:border-box;margin:0;padding:0} html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
-    body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>${bg}${head}${dev}</body></html>`;
+    body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>${bg}${head}${dev}
+    <script>window.place = function () {
+      var d = document.getElementById("dev"); if (!d) return;
+      var b = document.getElementById("head").getBoundingClientRect().bottom, ch = ${shot.hero ? 0 : (h * 0.56)};
+      d.style.top = (b + (${h} - b - ch) / 2 + ${h * 0.01}) + "px";
+    };</script></body></html>`;
 }
 
 // ------------------------------------------------------------------ the iPhone frame, in build.mjs's look
@@ -230,14 +236,14 @@ function framePage(W, H, screen) {
   const head = { top: (tall ? 150 : 92) * u, left: (tall ? 84 : 72) * u, size: (tall ? 104 : 96) * u };
   const ul = url(path.join(OUT, "art/underline-0a0a0a.png"));
   // One watch, big, its case alone: Blip listening on its display.
-  const sw = 1060 * u, { cw, ch } = caseSize(sw), top = (head.top + head.size * 2.4 + H - ch) / 2;
+  const sw = 760 * u, { cw, ch } = caseSize(sw), top = (head.top + head.size * 2.4 + H - ch) / 2;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{width:${W}px;height:${H}px;overflow:hidden;background:#FFFFFF}
     body{position:relative;font-family:Geist,sans-serif;color:#0A0A0A;-webkit-font-smoothing:antialiased}${fontsCss}
   </style></head><body>
     <h1 style="position:absolute;left:${head.left}px;right:${120 * u}px;top:${head.top}px;font-weight:800;font-size:${head.size}px;line-height:1.02;letter-spacing:-.045em">${hand("Talk to it on\nyour *wrist*", ul)}</h1>
-    ${watchCase((W - cw) / 2 - 20 * u, top, sw, screen, `0 ${40 * u}px ${90 * u}px rgba(0,0,0,.28)`)}
+    ${watchCase((W - cw) / 2 - 10 * u, top, sw, screen, `0 ${40 * u}px ${90 * u}px rgba(0,0,0,.28)`)}
   </body></html>`;
 }
 
@@ -273,6 +279,7 @@ for (const [pw, ph] of [[422, 514], [416, 496]]) {
   for (const [i, shot] of SHOTS.entries()) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
     await open(page, shotPage(shot, w, h, screens[shot.key] && url(screens[shot.key])));
+    await page.evaluate(() => window.place());
     const file = path.join(dir, `${String(i + 1).padStart(2, "0")}-${shot.key}.png`);
     fs.writeFileSync(file, rgbPng(await page.screenshot({ type: "png" })));
     console.log(`ok\t${path.relative(OUT, file)}\t${pw}x${ph}`);
