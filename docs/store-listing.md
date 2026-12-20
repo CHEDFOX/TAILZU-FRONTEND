@@ -528,7 +528,7 @@ the desktop's own figure and dither, in the app's moves, `watch-blip.js`); Inter
 
 | # | Key | Title | Photo | What of the app |
 | --- | --- | --- | --- | --- |
-| 1 | wrist | X0, on your *wrist* / "Talk to it. It gets done." | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | none: the photograph and the title |
+| 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | none: the photograph and the title |
 | 2 | talk | Just *talk* | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
 | 3 | think | It works it *out* | a steaming cup in the morning | Blip sitting cross-legged, floating, while it works |
 | 4 | answer | Answers, *out loud* | blurred city lights | Blip explaining with both hands |

@@ -147,7 +147,7 @@ function faceHtml(w, h) {
  * Blip's are a moment of a move: the move, seconds into it, the voice (0..1).
  */
 const SHOTS = [
-  { key: "wrist", photo: "wrist.jpg", hero: true, title: "X0, on\nyour *wrist*", sub: "Talk to it. It gets done." },
+  { key: "wrist", photo: "wrist.jpg", hero: true, title: "X0, on\nyour *wrist*" },
   { key: "talk", photo: "walk.jpg", title: "Just *talk*", blip: { move: "listen", t: 0.62, v: 0.85 } },
   { key: "think", photo: "coffee.jpg", title: "It works it *out*", blip: { move: "monk", t: 2.35, v: 0 } },
   { key: "answer", photo: "lights.jpg", title: "Answers, *out loud*", blip: { move: "explain", t: 1.25, v: 0.7 } },
