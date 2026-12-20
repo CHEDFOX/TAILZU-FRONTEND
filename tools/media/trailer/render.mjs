@@ -5,7 +5,8 @@
  *
  *   PW_ROOT=<dir with playwright> node tools/media/trailer/render.mjs <outDir> [options]
  *
- *   --ratio 9x16|16x9|both   which cut (default both): 1080 x 1920 and 1920 x 1080
+ *   --ratio 9x16|16x9|both   which cut (default both): 1080 x 1920 and 1920 x 1080; also 4x5 and 1x1 for a page that
+ *                            lays itself out at any size (creatives/), and a list: --ratio 9x16,4x5
  *   --scale 0.5              draw smaller (a quick look); the file name says so
  *   --stills                 write a few frames and a contact sheet instead of a film (--at 0.5,2,4 picks the seconds)
  *   --every 1                with --stills: a still on every second (or every s seconds) from 0, named sNNN.png in
@@ -38,8 +39,8 @@ const out = argv.find((a) => !a.startsWith("--")) ?? null;
 if (!out) { console.error("usage: render.mjs <outDir> [--ratio 9x16|16x9|both] [--scale s] [--stills] [--at a,b] [--range a,b] [--fps n] [--crf n] [--silent] [--poster t]"); process.exit(1); }
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : d; };
 const has = (k) => argv.includes(`--${k}`);
-const RATIOS = { "9x16": [1080, 1920], "16x9": [1920, 1080] };
-const ratios = opt("ratio", "both") === "both" ? Object.keys(RATIOS) : [opt("ratio")];
+const RATIOS = { "9x16": [1080, 1920], "16x9": [1920, 1080], "4x5": [1080, 1350], "1x1": [1080, 1080] };   // the last two: feed posts (creatives/)
+const ratios = opt("ratio", "both") === "both" ? ["9x16", "16x9"] : opt("ratio").split(",");
 const SCALE = Number(opt("scale", "1")), FPS = Number(opt("fps", "30")), CRF = opt("crf", "17");
 const stills = has("stills"), silent = has("silent");
 const every = opt("every", null) != null ? Number(opt("every")) : null;

@@ -1,0 +1,78 @@
+<!doctype html><meta charset="utf-8"><title>X0 Bot · creative 01 · Blip peeks at the type box</title>
+<style>html,body{margin:0;background:#fff}canvas{display:block}</style><canvas id="c"></canvas>
+<script src="../trailer/engine.js"></script><script src="blipHead.js"></script><script src="kit.js"></script>
+<script>
+/* CREATIVE 01 · BLIP PEEKS AT THE TYPE BOX.
+ * White. A type box in the middle. Blip's antennae come up over the bottom edge, then his eye; he looks about, finds
+ * the box, and reads along while a query nobody else would ask is typed into it. At the last full stop he comes up
+ * grinning and his antenna lights: he is on it.
+ *
+ *   ?q=<another query>   the sentence typed; %0A (a new line) breaks it where you want (three lines of about 26 letters)
+ *   ?hint=<placeholder>  the box's grey words before the first letter
+ */
+(() => {
+  const { clamp, K, lerp, E } = X0;
+  const QUERY = "Remind me to water Gerald\nevery Tuesday. He's a fern.\nHe gets dramatic.";
+  // the beats, in seconds
+  const T = { tips: 0.45, pop: 1.1, left: 1.7, right: 2.15, up: 2.6, type: 2.9 };
+
+  CR.start({
+    init(S) {
+      const tall = S.H / S.W;                                                   // 16:9 portrait 1.78, 4:5 1.25, square 1
+      S.box = { w: Math.min(S.W - 96, 984), pad: 50 };
+      S.L = CR.typed(S, S.q.get("q") || QUERY, { at: T.type, size: 64, maxW: S.box.w - S.box.pad * 2, pace: 0.043, breath: 0.36 });
+      S.hint = S.q.get("hint") || "Ask your bots anything";
+      T.done = S.L.end + 0.55;
+      // Blip is smaller on a shorter frame; the box sits a little above the middle, and never closer to him than 150
+      S.s = clamp(lerp(0.5, 1, (tall - 1) / 0.78), 0.5, 1);
+      const shown = (CR.BLIP.grin - 100) * S.s, boxH = CR.boxH(S.L, undefined, S.box.pad);
+      S.boxBottom = Math.min(S.H * 0.44 + boxH / 2, S.H - shown - 150);
+    },
+    duration: () => Math.ceil((T.done + 2.6) * 2) / 2,
+    frame(t, S) {
+      const g = S.ctx, L = S.L, W = S.W, P = CR.BLIP, bw = S.box.w, bx = (W - bw) / 2;
+      // ---- the type box, there from the first frame (a feed shows that frame before anything moves)
+      CR.typeBox(S, L, t, { x: bx, w: bw, bottom: S.boxBottom, pad: S.box.pad, placeholder: S.hint });
+
+      // ---- Blip: the row of his head that is on the bottom edge, and his face
+      const edge = P.hidden
+        + (P.antennae - P.hidden) * E.back(1.5)(K(t, T.tips, T.tips + 0.45))
+        + (P.eye - P.antennae) * CR.spring(t, T.pop, 0.46)
+        + (P.grin - P.eye) * CR.spring(t, T.done, 0.5)
+        + 3.5 * Math.sin(t * CR.TAU * 0.3) * K(t, T.pop + 0.7, T.pop + 1.3);            // his breathing, once he is up
+      // the caret he reads along with, a moment behind it
+      g.font = L.font;
+      let fx = 0;
+      for (let i = 0; i < 5; i++) {
+        const n = CR.written(L, t - 0.05 * i); let c = 0;
+        for (const ln of L.lines) if (n >= ln.start) c = g.measureText(ln.text.slice(0, clamp(n - ln.start, 0, ln.text.length))).width;
+        fx += (bx + S.box.pad + c) / 5;
+      }
+      const follow = clamp((fx - W / 2) / (bw * 0.5), -1, 1);
+      const reading = E.io(K(t, T.type - 0.1, T.type + 0.3)) * (1 - E.io(K(t, T.done - 0.15, T.done + 0.2)));
+      const look = [
+        lerp(CR.track(t, [[0, 0.1], [T.left, -0.95], [T.right, 0.95], [T.up, 0, 0.3], [T.done, 0.1, 0.3]]), follow * 0.8, reading),
+        CR.track(t, [[0, 0.1], [T.left, 0.15], [T.up, -0.85, 0.3], [T.done, -0.12, 0.3]]),
+      ];
+      // he blinks as he finds the box, once while he reads, and once more after he grins (well before the last frame, which is the still)
+      const blink = (at) => Math.sin(clamp((t - at) / 0.16) * Math.PI);
+      const shut = Math.max(blink(T.up + 0.02), blink(T.type + 2.1), blink(T.done + 0.95));
+      const lid = lerp(CR.track(t, [[0, 0.3], [T.pop, 0.55, 0.2], [T.up, 0.86, 0.3], [T.done, 0.92, 0.25]]), -0.82, shut);
+      const kick = (t0, a) => (t > t0 ? a * Math.exp(-4.2 * (t - t0)) * Math.sin(20 * (t - t0)) : 0);
+      const wob = kick(T.tips, 0.2) + kick(T.pop, 0.3) + kick(T.done, 0.28) + 0.025 * Math.sin(t * CR.TAU * 0.8);
+      CR.head(S, {
+        x: W / 2, s: S.s, edge, look, lid,
+        tilt: CR.track(t, [[0, 0], [T.left, -0.055], [T.right, 0.05], [T.up, -0.035, 0.3], [T.done, 0.04, 0.4]]),
+        brow: CR.track(t, [[0, 0], [T.pop, 0.5], [T.up, 1, 0.3], [T.type + 0.7, 0.45, 0.5], [T.done, 1, 0.2]]),
+        mouth: t >= T.done ? "grin" : "smile",
+        glow: E.o3(K(t, T.done + 0.1, T.done + 0.45)),
+        wobL: wob, wobR: -wob * 0.7,
+      });
+    },
+    cues(S) {
+      const keys = S.L.times.filter((_, i) => S.L.text[i] !== " ").map((at) => ({ at, kind: "key", gain: 0.45 }));
+      return [{ at: T.pop, kind: "land", gain: 0.8 }, ...keys, { at: T.done + 0.1, kind: "notify", gain: 0.9 }];
+    },
+  }).catch((e) => { console.error(e); document.title = "ERROR " + e.message; });
+})();
+</script>

@@ -322,7 +322,8 @@ function build(v) {
   // the ink sticker: head, ears, ball casing, stalk casings
   const casing = v.casingW;
   o.push(`<g fill="none" stroke="${deep}" stroke-width="${casing}" stroke-linecap="round" stroke-linejoin="round"><path d="${ptsPath(stalkL)}"/><path d="${ptsPath(stalkR)}"/></g>`);
-  if (v.scallop) o.push(scallopSticker({ deep, ear, HX, HY, ...v.scallop }));
+  const sticker = v.scallop ? scallopSticker({ deep, ear, HX, HY, ...v.scallop }) : null;
+  if (sticker) o.push(sticker);
   else o.push(`<g fill="${deep}"><path d="${headPath(S)}"/>` + [-1, 1].map((s) => `<rect x="${HX + s * ear.cx - ear.hw - S}" y="${HY - ear.hh - S}" width="${2 * (ear.hw + S)}" height="${2 * (ear.hh + S)}" rx="${ear.r + S}"/>`).join("") + `</g>`);
   o.push(`<circle cx="${f1(ball[0])}" cy="${f1(ball[1])}" r="${br + v.ballCase}" fill="${deep}"/>`);
   // a faint lit base under the dots, so the head reads light and round when the dots blur together
@@ -351,7 +352,9 @@ function build(v) {
   if (v.extra) o.push(v.extra({ E, Ri, Ro, ball, neon, cream, white, ink, HX, HY }));
   o.push(`</svg>`);
   const svg = o.join("\n");
-  return { svg, stats: { dots: dots.length, rim: rimD.length, ears: earDots.length, freckles: freckles.length, beads: beadsL.length + beadsR.length, dropped, nudged, bytes: svg.length } };
+  // the parts the picture was made of, for anything that wants to move him (tools/media/creatives/head.mjs)
+  const parts = { G: { ...G }, E, Ri, Ro, KE, KM, TO, ball, br, deep, casing, ballCase: v.ballCase, stalkL, stalkR, beadsL, beadsR, beadR, dots, earDots, freckles, brow: { d: brow.d, pivot }, mouth: { kind: M.kind, ink: mouth.ink, key: mouth.key }, tooth, sticker, headBase: headPath(-2), dtC, dtR, PAL };
+  return { svg, parts, stats: { dots: dots.length, rim: rimD.length, ears: earDots.length, freckles: freckles.length, beads: beadsL.length + beadsR.length, dropped, nudged, bytes: svg.length } };
 }
 
 // ---------- eye moods ----------
@@ -435,10 +438,15 @@ const variants = {
   },
 };
 
-const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
-for (const [name, v] of Object.entries(variants)) {
-  if (only && !only.includes(name)) continue;
-  const r = build(v);
-  fs.writeFileSync(path.join(OUT, name + ".svg"), r.svg);
-  console.log(name.padEnd(10), JSON.stringify(r.stats));
+export { build, variants, base, eyeOpen, eyeHappy, PAL, G };
+
+// Run as a script it writes the family; imported (creatives/head.mjs) it only lends build and the variants.
+if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname) {
+  const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
+  for (const [name, v] of Object.entries(variants)) {
+    if (only && !only.includes(name)) continue;
+    const r = build(v);
+    fs.writeFileSync(path.join(OUT, name + ".svg"), r.svg);
+    console.log(name.padEnd(10), JSON.stringify(r.stats));
+  }
 }
