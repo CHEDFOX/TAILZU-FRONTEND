@@ -15,46 +15,27 @@ struct TalkView: View {
   @Environment(\.scenePhase) private var phase
 
   var body: some View {
-    NavigationStack {
-      ScrollView {
-        VStack(spacing: 8) {
-          Button { talk.tap() } label: {
-            BlipView(act: talk.act, since: talk.actSince, level: talk.level, talkSeconds: talk.talkSeconds,
-                     speaking: talk.state == .speaking)
-              .frame(height: talk.act == .answering && talk.state != .speaking ? 92 : 112)
-              .frame(maxWidth: .infinity)
-              .contentShape(Rectangle())
-              .animation(.easeOut(duration: 0.3), value: talk.act)
-          }
-          .buttonStyle(.plain)
-          .disabled(talk.state == .sending)
-          .x0DoubleTap()
-          .accessibilityLabel(talk.buttonLabel)
-          Text(talk.hint)
-            .x0Font(13, .medium)
-            .foregroundStyle(X0.meta)
-            .multilineTextAlignment(.center)
-          if let said = talk.said {
-            Text(said)
-              .x0Font(14, .semibold)
-              .foregroundStyle(X0.ink)
-              .frame(maxWidth: .infinity, alignment: .leading)
-          }
-          if let answer = talk.answer {
-            Card {
-              HStack(spacing: 6) {
-                Image("Face-tailzu").resizable().interpolation(.medium).aspectRatio(contentMode: .fit).frame(width: 18, height: 18)
-                  .accessibilityHidden(true)
-                Text("X0").x0Font(11, .bold).tracking(0.5).foregroundStyle(X0.meta)
-              }
-              Text(answer).x0Font(14).foregroundStyle(X0.ink)
-            }
-          }
-        }
-        .frame(maxWidth: .infinity)
+    // Blip, and nothing else: he shows which part of the conversation it is with his whole body (BlipView.swift). Words
+    // appear only when the person has something to do (the microphone refused) or X0's voice could not say the answer.
+    VStack(spacing: 6) {
+      Button { talk.tap() } label: {
+        BlipView(act: talk.act, since: talk.actSince, level: talk.level, speaking: talk.state == .speaking)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .contentShape(Rectangle())
       }
-      // No title: Blip is the page.
+      .buttonStyle(.plain)
+      .disabled(talk.state == .sending)
+      .x0DoubleTap()
+      .accessibilityLabel(talk.buttonLabel)
+      if let words = talk.shownWords {
+        ScrollView {
+          Text(words).x0Font(14).foregroundStyle(words == talk.problem ? X0.meta : X0.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxHeight: 72)
+      }
     }
+    .ignoresSafeArea(edges: .bottom)
     .onDisappear { talk.end() }
     // Lowering the wrist ends the conversation: the microphone never stays open on a dark screen.
     .onChange(of: phase) { _, p in if p != .active { talk.end() } }
@@ -112,18 +93,12 @@ final class TalkModel: NSObject, ObservableObject, AVAudioPlayerDelegate {
   private var listenStart = Date()
   private let file = FileManager.default.temporaryDirectory.appendingPathComponent("x0-talk.m4a")
 
-  /// How long he talks the answer out when X0's voice could not be played: about as long as it would take to say.
-  var talkSeconds: Double { min(6, 1.5 + Double(answer?.count ?? 0) * 0.035) }
+  /// The answer, when X0's voice could not say it.
+  @Published private(set) var unspoken: String?
 
-  var hint: String {
-    if let problem { return problem }
-    switch state {
-    case .listening: return heard ? "Listening · sends when you stop" : "Listening · say what you need"
-    case .sending: return "On it…"
-    case .speaking: return "Tap Blip to stop"
-    case .idle: return said == nil ? "Tap Blip and say what you need" : "Tap Blip to talk again"
-    }
-  }
+  /// The only words Talk shows: something the person must do, or an answer that could not be said.
+  var shownWords: String? { problemNeedsThem ? problem : unspoken }
+  private var problemNeedsThem = false
 
   var buttonLabel: String {
     switch state {
@@ -170,8 +145,10 @@ final class TalkModel: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
   private func listen() async {
     problem = nil
+    problemNeedsThem = false
+    unspoken = nil
     guard await AVAudioApplication.requestRecordPermission() else {
-      fail("X0 needs the microphone. Allow it in the Watch app on your iPhone.")
+      fail("Allow the microphone for X0 in the Watch app on your iPhone.", needsThem: true)
       return
     }
     do {
@@ -271,8 +248,9 @@ final class TalkModel: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
   }
 
-  private func fail(_ words: String) {
+  private func fail(_ words: String, needsThem: Bool = false) {
     problem = words
+    problemNeedsThem = needsThem
     conversing = false
     state = .idle
     become(.oops)
@@ -288,7 +266,7 @@ final class TalkModel: NSObject, ObservableObject, AVAudioPlayerDelegate {
     do {
       let audio = try await API.speak(text)
       try? await Task.sleep(nanoseconds: 900_000_000)
-      guard conversing else { state = .idle; return }
+      guard conversing else { unspoken = text; state = .idle; return }
       try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
       try AVAudioSession.sharedInstance().setActive(true)
       let p = try AVAudioPlayer(data: audio)
@@ -306,6 +284,8 @@ final class TalkModel: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
       }
     } catch {
+      // No voice: the answer is shown instead, and the conversation ends.
+      unspoken = text
       conversing = false
       state = .idle
     }

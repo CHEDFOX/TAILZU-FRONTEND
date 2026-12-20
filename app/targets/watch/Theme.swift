@@ -106,23 +106,6 @@ struct BotFace: View {
   }
 }
 
-/// "● NEEDS YOU · CODE BOT".
-struct NeedsLabel: View {
-  let needsYou: String
-  let botName: String
-  var body: some View {
-    HStack(spacing: 5) {
-      Circle().fill(X0.ink).frame(width: 6, height: 6)
-      Text(botName.isEmpty ? needsYou.uppercased() : needsYou.uppercased() + " · " + botName.uppercased())
-        .x0Font(11, .bold)
-        .tracking(0.5)
-        .foregroundStyle(X0.ink)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-    }
-  }
-}
-
 /// Working: the bot's colour, with its halo.
 struct WorkingDot: View {
   let color: Color

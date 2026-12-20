@@ -50,14 +50,13 @@ struct X0WatchApp: App {
 
 struct NotLinkedView: View {
   var body: some View {
-    VStack(spacing: 8) {
+    VStack(spacing: 10) {
       Image("BlipHead").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(height: 54)
         .accessibilityHidden(true)
-      Text("X0").x0Font(22, .bold).tracking(-0.4).foregroundStyle(X0.ink)
-      Text("Open X0 on your iPhone, signed in, to set up your watch.")
-        .x0Font(14)
-        .multilineTextAlignment(.center)
-        .foregroundStyle(X0.meta)
+      HStack(spacing: 6) {
+        Image(systemName: "iphone").x0Font(15).foregroundStyle(X0.meta).accessibilityHidden(true)
+        Text("Open X0 on your iPhone").x0Font(14).foregroundStyle(X0.meta)
+      }
     }
     .padding()
   }
