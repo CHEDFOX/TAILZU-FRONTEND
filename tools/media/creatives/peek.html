@@ -5,7 +5,7 @@
 /* CREATIVE 01 · BLIP PEEKS AT THE TYPE BOX.
  * White. A type box in the middle. Blip's antennae come up over the bottom edge, then his eye; he looks about, finds
  * the box, and reads along while a query nobody else would ask is typed into it. At the last full stop he comes up
- * grinning and his antenna lights: he is on it.
+ * grinning and the ball of his long antenna comes on (the ball alone, no halo): ok, got it.
  *
  *   ?q=<another query>   the sentence typed; %0A (a new line) breaks it where you want (three lines of about 26 letters)
  *   ?hint=<placeholder>  the box's grey words before the first letter
@@ -23,10 +23,10 @@
       S.L = CR.typed(S, S.q.get("q") || QUERY, { at: T.type, size: 64, maxW: S.box.w - S.box.pad * 2, pace: 0.043, breath: 0.36 });
       S.hint = S.q.get("hint") || "Ask your bots anything";
       T.done = S.L.end + 0.55;
-      // Blip is smaller on a shorter frame; the box sits a little above the middle, and never closer to him than 150
+      // Blip is smaller on a shorter frame; the box sits a little above the middle, and never closer to him than 110
       S.s = clamp(lerp(0.5, 1, (tall - 1) / 0.78), 0.5, 1);
-      const shown = (CR.BLIP.grin - 100) * S.s, boxH = CR.boxH(S.L, undefined, S.box.pad);
-      S.boxBottom = Math.min(S.H * 0.44 + boxH / 2, S.H - shown - 150);
+      const shown = (CR.BLIP.grin - CR.BLIP.top) * S.s, boxH = CR.boxH(S.L, undefined, S.box.pad);
+      S.boxBottom = Math.min(S.H * 0.44 + boxH / 2, S.H - shown - 110);
     },
     duration: () => Math.ceil((T.done + 2.6) * 2) / 2,
     frame(t, S) {
@@ -65,13 +65,15 @@
         tilt: CR.track(t, [[0, 0], [T.left, -0.055], [T.right, 0.05], [T.up, -0.035, 0.3], [T.done, 0.04, 0.4]]),
         brow: CR.track(t, [[0, 0], [T.pop, 0.5], [T.up, 1, 0.3], [T.type + 0.7, 0.45, 0.5], [T.done, 1, 0.2]]),
         mouth: t >= T.done ? "grin" : "smile",
-        glow: E.o3(K(t, T.done + 0.1, T.done + 0.45)),
+        // "ok, got it": the ball comes on with a pop, the ball alone, no halo
+        lit: E.o3(K(t, T.done + 0.12, T.done + 0.26)),
+        ballS: 1 + 0.2 * Math.sin(K(t, T.done + 0.12, T.done + 0.5) * Math.PI) * (1 - 0.5 * K(t, T.done + 0.12, T.done + 0.5)),
         wobL: wob, wobR: -wob * 0.7,
       });
     },
     cues(S) {
       const keys = S.L.times.filter((_, i) => S.L.text[i] !== " ").map((at) => ({ at, kind: "key", gain: 0.45 }));
-      return [{ at: T.pop, kind: "land", gain: 0.8 }, ...keys, { at: T.done + 0.1, kind: "notify", gain: 0.9 }];
+      return [{ at: T.pop, kind: "land", gain: 0.8 }, ...keys, { at: T.done + 0.12, kind: "notify", gain: 0.9 }];
     },
   }).catch((e) => { console.error(e); document.title = "ERROR " + e.message; });
 })();

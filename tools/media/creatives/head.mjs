@@ -3,7 +3,8 @@
  * Blip's head as a rig: the refined icon's dotted head on paper (brand/blip-icon/refined/gen.mjs, the `alt` design:
  * whole dots sized by the light, a die-cut ink sticker with a scalloped edge), handed over in parts instead of as one
  * picture, so a film can move his eye, lid, brow, antennae and mouth. Two faces come out, the smile and the grin, each
- * with its own dots, because the dots keep clear of the mouth; the brow is given more room so it can lift.
+ * with its own dots, because the dots keep clear of the mouth; the brow is given more room so it can lift, and the left
+ * antenna is longer than the icon's.
  *
  *   node tools/media/creatives/head.mjs        writes blipHead.js (window.BLIP_HEAD), which kit.js draws
  */
@@ -19,7 +20,11 @@ const dOf = (svg) => { const m = svg.match(/ d="([^"]+)"/); if (!m) throw new Er
 const line = (a) => a.map((p, i) => (i ? "L" : "M") + r1(p[0]) + " " + r1(p[1])).join("");
 
 // The brow is drawn a little lifted, with room round it, so that it can rise and settle without cutting a dot.
-const common = { ...variants.alt, pre: "cr-", eyeDraw: () => "", browClear: 15, brow: { ...base.brow, lift: 4 } };
+// His left antenna is longer here than on the icon (an icon has to fit its square; a film has the room), and bows more.
+const common = {
+  ...variants.alt, pre: "cr-", eyeDraw: () => "", browClear: 15, brow: { ...base.brow, lift: 4 },
+  ball: { ...base.ball, dx: base.ball.dx - 14, dy: base.ball.dy - 96 }, stalk: { ...base.stalk, bow: 58 },
+};
 const smile = build(common).parts;
 const grin = build({ ...common, mouth: variants.done.mouth, tooth: null }).parts;
 

@@ -61,7 +61,8 @@ window.CR = (() => {
     faces: Object.fromEntries(Object.entries(HD.faces).map(([k, f]) => [k, { dots: dotsPath(f.dots), freckles: dotsPath(f.freckles), mouth: P2(f.mouth.d) }])),
   };
   /** The rows of his head (in its own 1000-unit square) a film may want on an edge he is peeking over. */
-  const BLIP = { hidden: 80, antennae: 244, brow: 400, eye: 698, grin: 796, whole: 880, width: 730 };
+  const BLIP = { top: HD ? HD.ball.c[1] - HD.ball.r - HD.ball.casing : 0, antennae: 244, brow: 400, eye: 698, grin: 796, whole: 880, width: 730 };
+  BLIP.hidden = BLIP.top - 30;
 
   /**
    * Blip's head (blipHead.js: the refined icon's dotted head on paper, in parts), peeking over an edge.
@@ -72,11 +73,13 @@ window.CR = (() => {
    *   tilt        his head's lean, in radians, about his chin
    *   look        where his pupil is, [-1..1, -1..1]; lid 1 is wide open, 0.3 his sleepy self, -0.8 shut
    *   brow        how far his brow is lifted (0 at rest, 1 raised, -1 down)
-   *   mouth       "smile" or "grin";  glow 0..1 lights his antenna;  wobL, wobR swing the antennae (radians)
+   *   mouth       "smile" or "grin";  wobL, wobR swing the antennae (radians)
+   *   lit         0..1 turns his antenna's ball on (neon, the ball alone);  glow 0..1 adds the halo round it
+   *   ballS       the ball's size (1 at rest), for a pop as it comes on
    */
   function head(S, o) {
     const g = S.ctx, H = HD, F = H.faces[o.mouth ?? "smile"], R = RIG.faces[o.mouth ?? "smile"];
-    const s = o.s ?? 1, bottom = o.bottom ?? S.H, glow = clamp(o.glow ?? 0), look = o.look ?? [0.04, 0.12], lid = o.lid ?? 0.3;
+    const s = o.s ?? 1, bottom = o.bottom ?? S.H, glow = clamp(o.glow ?? 0), lit = clamp(o.lit ?? o.glow ?? 0), bs = o.ballS ?? 1, look = o.look ?? [0.04, 0.12], lid = o.lid ?? 0.3;
     const lightOf = (stops) => { const rg = g.createRadialGradient(H.light.c[0], H.light.c[1], 0, H.light.c[0], H.light.c[1], H.light.r); for (const [at, c] of stops) rg.addColorStop(at, c); return rg; };
     const about = ([x, y], a, draw) => { g.save(); g.translate(x, y); g.rotate(a); g.translate(-x, -y); draw(); g.restore(); };
     g.save();
@@ -103,7 +106,7 @@ window.CR = (() => {
     });
     right(() => { casing(); g.stroke(RIG.stalkR); });
     g.fillStyle = H.ink; for (const p of RIG.sticker) g.fill(p);
-    left(() => { g.fillStyle = H.ink; g.beginPath(); g.arc(B.c[0], B.c[1], B.r + B.casing, 0, TAU); g.fill(); });
+    left(() => { g.fillStyle = H.ink; g.beginPath(); g.arc(B.c[0], B.c[1], (B.r + B.casing) * bs, 0, TAU); g.fill(); });
 
     // the head: a faint lit base, then the dots, the ears, the freckles, the beads on the stalks
     const hb = g.createRadialGradient(H.HX - 0.4 * H.RX, H.HY - 0.45 * H.RY, 0, H.HX - 0.4 * H.RX, H.HY - 0.45 * H.RY, 1.6 * H.RX);
@@ -151,13 +154,14 @@ window.CR = (() => {
 
     // the ball: pale like his dots, neon when it is lit
     left(() => {
+      g.translate(B.c[0], B.c[1]); g.scale(bs, bs); g.translate(-B.c[0], -B.c[1]);
       const ball = (stops, a) => {
         const rg = g.createRadialGradient(B.c[0] - B.r * 0.35, B.c[1] - B.r * 0.4, 0, B.c[0] - B.r * 0.35, B.c[1] - B.r * 0.4, B.r * 1.5);
         stops.forEach(([at, c]) => rg.addColorStop(at, c));
         g.globalAlpha = a; g.fillStyle = rg; g.beginPath(); g.arc(B.c[0], B.c[1], B.r, 0, TAU); g.fill(); g.globalAlpha = 1;
       };
       ball([[0, "#FFF8EA"], [0.4, "#F3E2C6"], [1, "#C9A67A"]], 1);
-      if (glow > 0) ball([[0, "#D8FFC8"], [0.4, "#39FF14"], [1, "#1FA80A"]], glow);
+      if (lit > 0) ball([[0, "#D8FFC8"], [0.4, "#39FF14"], [1, "#1FA80A"]], lit);
       g.fillStyle = "#FFFFFF"; g.globalAlpha = 0.9; g.beginPath(); g.arc(B.c[0] - B.r * 0.36, B.c[1] - B.r * 0.38, B.r * 0.2, 0, TAU); g.fill(); g.globalAlpha = 1;
     });
     g.restore();
