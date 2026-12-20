@@ -519,25 +519,26 @@ edges on some devices).
 
 Built by `node tools/media/store/watch.mjs` into `tools/media/store/out/`: `watch-422x514/` (Apple Watch Ultra 3 and 4, the size
 App Store Connect lists first) and `watch-416x496/` (Series 10 to 12), RGB PNG without alpha, sRGB. App Store Connect takes
-ONE watch size for every localisation: upload `watch-422x514/`, in this order. The App Store draws its own watch round them,
-so they are the screen alone, edge to edge, with watchOS's clock: no paper, no headline. They are drawn as the watch app
-draws itself (TAILZU-I-WATCH watch/: its palette and point sizes at the watch's 2x; Blip by the desktop's own figure and
-dither, in the app's moves, `watch-blip.js`); Inter stands in for the system font. Check them once against a TestFlight
-build on a watch, and take a simulator capture instead of any that differs.
+ONE watch size for every localisation: upload `watch-422x514/`, in this order. The App Store shows each on a watch's
+display, so each is the display edge to edge: a photograph behind, blurred a little and tinted dark so the words read
+(`tools/media/store/photos/watch/`, Pexels, free to use, credited in its `CREDITS.md`), a title in the listing's look (heavy
+Geist in white, one word by hand in Caveat over the clay brush), and the app. The app's parts are drawn as the watch app
+draws them (TAILZU-I-WATCH watch/: its palette and point sizes at the watch's 2x; Blip by the desktop's own figure and
+dither, in the app's moves, `watch-blip.js`); Inter stands in for the system font.
 
-| # | Key | What it shows |
-| --- | --- | --- |
-| 1 | listen | Talk: Blip listening, a hand at his ear, his antenna lit |
-| 2 | think | Talk: Blip sitting cross-legged and floating while it works |
-| 3 | answer | Talk: Blip explaining with both hands as the answer is said |
-| 4 | now | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
-| 5 | bots | Now, answered: the job and every bot as its face (needs you, working, done) |
-| 6 | periscope | Talk: Blip's neck, far too long, for a look round |
-| 7 | face | The watch face with X0's complications: "Code bot needs you" |
+| # | Key | Title | Photo | What of the app |
+| --- | --- | --- | --- | --- |
+| 1 | wrist | X0, on your *wrist* / "Talk to it. It gets done." | a man looking at his watch, tinted and softened | none |
+| 2 | talk | Just *talk* | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
+| 3 | think | It works it *out* | a steaming cup in the morning | Blip sitting cross-legged, floating, while it works |
+| 4 | answer | Answers, *out loud* | blurred city lights | Blip explaining with both hands |
+| 5 | now | Answer in *one tap* | a desk with plants | Code bot's question, "Per item" / "At the end" |
+| 6 | bots | Your bots at a *glance* | a street at dusk | the job's stage bar and every bot as its face |
+| 7 | face | On your watch *face* | night bokeh | "Code bot needs you" and the complications' marks |
 
 `watch-frame/ios-6.9.png` (1320 x 2868) and `ios-6.5.png` (1284 x 2778) are one iPhone frame in the look above: "Talk to
 it on your *wrist*", the brush in ink (it is no one bot's), Blip listening on a big watch and Code bot's question on a
-smaller one. The App Store already takes ten iPhone frames (its limit), so it goes in only in place of one of them.
+smaller one, their cases alone (no bands). The App Store already takes ten iPhone frames (its limit), so it goes in only in place of one of them.
 
 ### App Preview
 
