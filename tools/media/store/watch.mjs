@@ -7,17 +7,17 @@
 //   watch-416x496/NN-<key>.png   Apple Watch Series 10 to 12
 //   watch-frame/ios-6.9.png      1320 x 2868, and ios-6.5.png 1284 x 2778: the iPhone frame for the watch, in build.mjs's look
 //
-// App Store Connect takes ONE watch size for every localisation: upload one folder, in its order. The App Store shows each
-// on a watch's display, so each is that display edge to edge: a photograph behind (photos/watch/, from Pexels, credited
-// there), blurred a little and tinted so the words and the app read, a title in the listing's look (heavy Geist, one word by
-// hand in Caveat over the clay brush), and the app itself: Blip in a moment of his move, or Now. The first is the hero: a
-// person looking at their watch, tinted and softened, and the title alone.
+// App Store Connect takes ONE watch size for every localisation: upload one folder, in its order. Each is the listing's look
+// on a photograph (photos/watch/, from Pexels, credited there), blurred a little and tinted: a title (heavy Geist, one word by
+// hand in Caveat over the clay brush) and one watch, its case alone, its display the app exactly as it is: black, the time,
+// and Blip in a moment of his move, or Now, or the watch face with X0's complications. Nothing is laid over the app. The
+// first is the hero: a person looking at their watch, tinted and softened, and the title alone.
 //
 // The app's parts are drawn as the watch app draws them (TAILZU-I-WATCH watch/: NowView, Theme, BlipView): its palette and
 // point sizes at the watch's 2x; Blip by the desktop's own figure and dither and the app's moves (watch-blip.js). The watch
 // app's text is the system font; Inter stands in for it.
 // The iPhone frame is build.mjs's look: white paper, the heavy Geist headline with one word by hand over the brush in ink
-// (it is no one bot's), and the watch big, its case alone.
+// (it is no one bot's), and one watch, big, its case alone, Blip listening on its display.
 //
 // Needs Playwright's Chromium (as build.mjs).
 import fs from "node:fs";
@@ -124,110 +124,120 @@ function nowHtml(answered, faces = true, job = true) {
     </div>${faces ? "" : "-->"}`;
 }
 
-/** The watch face with X0's complications: inline, the rectangle, the circle. */
+/** The watch face with X0's complications: the time, the rectangle with the question, two circles. */
 function faceHtml(w, h) {
   return `
-    <div style="position:absolute;left:${w * 0.085}px;right:${w * 0.085}px;bottom:${h * 0.07}px;display:flex;flex-direction:column;gap:12px;align-items:stretch">
-      <div style="padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.6)">
-        <div style="font-size:15px;font-weight:700;letter-spacing:-.3px">Code bot needs you</div>
-        <div style="font-size:13px;line-height:1.25;color:${X0.meta};margin-top:2px">Round the cart total per item, or once at the end?</div>
-      </div>
-      <div style="display:flex;gap:10px;align-items:center;justify-content:center">
-        <div style="width:50px;height:50px;border-radius:50%;background:rgba(38,38,40,.92);display:flex;align-items:center;justify-content:center;gap:3px">
-          <span style="width:5px;height:5px;border-radius:50%;background:#fff"></span><span style="font-size:20px;font-weight:700">1</span></div>
-        <div style="width:50px;height:50px;border-radius:50%;background:rgba(38,38,40,.92);display:flex;align-items:center;justify-content:center;gap:3px">
-          <span style="width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)"></span><span style="font-size:20px;font-weight:700">2</span></div>
-      </div>
+    <div style="position:absolute;left:0;right:0;top:${h * 0.07}px;text-align:center;font-size:13px;font-weight:600;color:${X0.code};letter-spacing:.3px">SUN 20</div>
+    <div style="position:absolute;left:0;right:0;top:${h * 0.11}px;text-align:center;font-size:66px;font-weight:600;letter-spacing:-2px">10:09</div>
+    <div style="position:absolute;left:${w * 0.07}px;right:${w * 0.07}px;top:${h * 0.47}px;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:#1c1c1e">
+      <div style="position:relative;flex:none">${img(FACE("code"), 24)}<span class="dot" style="right:-1px;top:-1px;width:7px;height:7px;background:#fff"></span></div>
+      <div style="min-width:0"><div style="font-size:13px;font-weight:700;letter-spacing:-.2px">Code bot needs you</div>
+        <div style="font-size:12px;line-height:1.2;color:${X0.meta};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Per item, or at the end?</div></div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:${h * 0.07}px;display:flex;justify-content:space-between;padding:0 ${w * 0.07}px">
+      <div style="width:50px;height:50px;border-radius:50%;background:#1c1c1e;display:flex;align-items:center;justify-content:center;gap:3px">
+        <span style="width:5px;height:5px;border-radius:50%;background:#fff"></span><span style="font-size:20px;font-weight:700">1</span></div>
+      <div style="width:50px;height:50px;border-radius:50%;background:#1c1c1e;display:flex;align-items:center;justify-content:center;gap:3px">
+        <span style="width:5px;height:5px;border-radius:50%;background:${X0.code};box-shadow:0 0 0 3px rgba(128,159,113,.3)"></span><span style="font-size:20px;font-weight:700">2</span></div>
     </div>`;
 }
 
 /**
- * The shots, in their order: the photograph behind, the title (the *word* by hand), and what of the app is on it. Blip's
- * are a moment of a move: the move, seconds into it, the voice (0..1).
+ * The shots, in their order: the photograph behind, the title (the *word* by hand), and the app on the watch's display.
+ * Blip's are a moment of a move: the move, seconds into it, the voice (0..1).
  */
 const SHOTS = [
   { key: "wrist", photo: "wrist.jpg", hero: true, title: "X0, on\nyour *wrist*", sub: "Talk to it. It gets done." },
-  { key: "talk", photo: "walk.jpg", title: "Just\n*talk*", blip: { move: "listen", t: 0.62, v: 0.85 } },
-  { key: "think", photo: "coffee.jpg", title: "It works\nit *out*", blip: { move: "monk", t: 2.35, v: 0 } },
-  { key: "answer", photo: "lights.jpg", title: "Answers,\n*out loud*", blip: { move: "explain", t: 1.25, v: 0.7 } },
-  { key: "now", photo: "desk.jpg", title: "Answer in\n*one tap*", now: "question" },
-  { key: "bots", photo: "dusk.jpg", title: "Your bots at\na *glance*", now: "bots" },
-  { key: "face", photo: "amber.jpg", title: "On your\nwatch *face*", face: true },
+  { key: "talk", photo: "walk.jpg", title: "Just *talk*", blip: { move: "listen", t: 0.62, v: 0.85 } },
+  { key: "think", photo: "coffee.jpg", title: "It works it *out*", blip: { move: "monk", t: 2.35, v: 0 } },
+  { key: "answer", photo: "lights.jpg", title: "Answers, *out loud*", blip: { move: "explain", t: 1.25, v: 0.7 } },
+  { key: "now", photo: "desk.jpg", title: "Answer in *one tap*", now: "question" },
+  { key: "bots", photo: "dusk.jpg", title: "Your bots at a *glance*", now: "bots" },
+  { key: "face", photo: "amber.jpg", title: "On your watch *face*", face: true },
 ];
 
 const PHOTOS = path.join(HERE, "photos/watch");
 const CLAY_UL = url(path.join(OUT, "art/underline-c9683f.png"));
-const title = (t, size) => `<h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:1.04;letter-spacing:-.04em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)">${
-  t.replace(/\n/g, "<br>").replace(/\*([^*]+)\*/g, (_, w) => `<span class="hand">${w}<img class="ul" src="${CLAY_UL}"></span>`)}</h1>`;
+const fontsCss = `
+  @font-face{font-family:"Geist";font-weight:100 900;src:url(${url(path.join(F, "Geist[wght].ttf"))}) format("truetype")}
+  @font-face{font-family:"Caveat";font-weight:700;src:url(${url(path.join(F, "Caveat-Bold.woff2"))}) format("woff2")}
+  h1 .hand{position:relative;display:inline-block;font-family:Caveat,cursive;font-weight:700;font-size:1.32em;line-height:.7;letter-spacing:-.005em;transform:rotate(-2.5deg) translateY(.02em);margin:0 .02em}
+  h1 .ul{position:absolute;left:-6%;width:112%;bottom:-.2em;height:.28em;object-fit:fill}`;
+const hand = (t, ul) => t.replace(/\n/g, "<br>").replace(/\*([^*]+)\*/g, (_, w) => `<span class="hand">${w}<img class="ul" src="${ul}"></span>`);
 
-function screenPage(shot, w, h) {
-  const pad = w * 0.085;
-  const bg = `<div style="position:absolute;inset:-12px;background:url(${url(path.join(PHOTOS, shot.photo))}) center/cover;filter:blur(${shot.hero ? 1.2 : 2.2}px) saturate(${shot.hero ? 0.85 : 1})"></div>
-    <div style="position:absolute;inset:0;background:${shot.hero
-      ? "linear-gradient(180deg,rgba(10,8,6,.78) 0%,rgba(10,8,6,.35) 42%,rgba(10,8,6,.15) 62%,rgba(10,8,6,.55) 100%),rgba(201,104,63,.10)"
-      : "linear-gradient(180deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.5) 38%,rgba(0,0,0,.62) 100%)"}"></div>`;
-  const head = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.07}px">${title(shot.title, shot.hero ? w * 0.15 : w * 0.118)}${
-    shot.sub ? `<div style="margin-top:8px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.062}px;color:rgba(255,255,255,.82)">${shot.sub}</div>` : ""}</div>`;
+/** The app as the watch shows it: black, the time at the top right, and Talk (Blip), Now, or the watch face. */
+function appPage(shot, w, h) {
+  const pad = w * 0.06;
   let body = "";
-  if (shot.blip) {
-    body = `<canvas id="c" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px"></canvas>`;
-  } else if (shot.now === "question") {
-    body = `<div style="position:absolute;left:${pad}px;right:${pad}px;bottom:${h * 0.04}px;display:flex;flex-direction:column;gap:9px;transform:scale(.84);transform-origin:50% 100%">${nowHtml(false, false, false)}</div>`;
-  } else if (shot.now === "bots") {
-    body = `<div style="position:absolute;left:${pad}px;right:${pad}px;bottom:${h * 0.1}px;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-radius:16px;background:rgba(0,0,0,.55)">${nowHtml(true, true, true)}</div>`;
-  } else if (shot.face) {
-    body = faceHtml(w, h);
-  }
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${watchCss(w, h)}
-    @font-face{font-family:"Geist";font-weight:100 900;src:url(${url(path.join(F, "Geist[wght].ttf"))}) format("truetype")}
-    @font-face{font-family:"Caveat";font-weight:700;src:url(${url(path.join(F, "Caveat-Bold.woff2"))}) format("woff2")}
-    h1 .hand{position:relative;display:inline-block;font-family:Caveat,cursive;font-weight:700;font-size:1.32em;line-height:.7;letter-spacing:-.005em;transform:rotate(-2.5deg) translateY(.02em);margin:0 .02em}
-    h1 .ul{position:absolute;left:-6%;width:112%;bottom:-.2em;height:.28em;object-fit:fill}
-    </style></head><body>
-    ${bg}${body}${head}
+  if (shot.blip) body = `<canvas id="c" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px"></canvas>`;
+  else if (shot.now === "question") body = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.15}px;display:flex;flex-direction:column;gap:10px">${nowHtml(false, false, true)}</div>`;
+  else if (shot.now === "bots") body = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.34}px;display:flex;flex-direction:column;gap:22px">${nowHtml(true, true, true)}</div>`;
+  else if (shot.face) body = faceHtml(w, h);
+  const clock = shot.face ? "" : `<div style="position:absolute;right:${w * 0.08}px;top:${h * 0.035}px;font-size:16px;font-weight:600">10:09</div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${watchCss(w, h)}</style></head><body>
+    ${body}${clock}
     <script>${BLIP}
       window.draw = function (spec) {
-        var cv = document.getElementById("c"); if (!cv) return true;
+        var cv = document.getElementById("c"); if (!cv || !spec) return true;
         var dpr = window.devicePixelRatio || 1; cv.width = ${w} * dpr; cv.height = ${h} * dpr;
         var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-        var p = movePose(spec.move, spec.t, spec.v), H = ${h} * 0.42;
+        var p = movePose(spec.move, spec.t, spec.v), H = ${h} * 0.46;
         var st = Object.assign({}, p, { bob: p.bob * H, drop: 0, swayK: 0, walkK: 0, antWob: p.antWob * H, legs: p.legs.map(function (l) { return { th: l.th, lift: l.lift * H }; }) });
-        BLIP_LOOK(c, { H: H, cell: Math.max(1.3, H / 60), x: ${w} / 2, y: ${h} - ${h} * 0.06, st: st, t: spec.t, glow: p.glow || 0,
+        BLIP_LOOK(c, { H: H, cell: Math.max(1.3, H / 60), x: ${w} / 2, y: ${h} - ${h} * 0.05, st: st, t: spec.t, glow: p.glow || 0,
           padX: H * 0.22, padY: H * (0.2 + Math.max(0, p.headLift || 0)), lift: (p.hop || 0) * H, sx: 1 });
         return true;
       };
     </script></body></html>`;
 }
 
+/** One watch, its case alone (the crown and the side button, no band), its display the app's screen. sw: the display's width. */
+function watchCase(x, y, sw, src, shadow) {
+  const sh = sw * 514 / 422, bez = sw * 0.07, cw = sw + 2 * bez, ch = sh + 2 * bez;
+  return `<div style="position:absolute;left:${x}px;top:${y}px;width:${cw}px;height:${ch}px">
+    <div style="position:absolute;right:${-cw * 0.045}px;top:${ch * 0.22}px;width:${cw * 0.06}px;height:${ch * 0.16}px;border-radius:${cw * 0.02}px;background:repeating-linear-gradient(#55555a 0 ${cw * 0.006}px,#2e2e31 ${cw * 0.006}px ${cw * 0.012}px)"></div>
+    <div style="position:absolute;right:${-cw * 0.022}px;top:${ch * 0.46}px;width:${cw * 0.03}px;height:${ch * 0.2}px;border-radius:${cw * 0.015}px;background:#2e2e31"></div>
+    <div style="position:absolute;inset:0;border-radius:${cw * 0.24}px;background:linear-gradient(145deg,#4a4a4e,#161618 55%,#0c0c0d);box-shadow:inset 0 0 0 ${Math.max(1, cw * 0.004)}px rgba(255,255,255,.14),${shadow}"></div>
+    <div style="position:absolute;left:${bez}px;top:${bez}px;width:${sw}px;height:${sh}px;border-radius:${sw * 0.2}px;overflow:hidden;background:#000">
+      <img src="${src}" style="width:100%;height:100%;display:block"></div>
+  </div>`;
+}
+const caseSize = (sw) => ({ cw: sw * 1.14, ch: sw * 514 / 422 + sw * 0.14 });
+
+/** A watch shot: the photograph, tinted, the title, and the watch. The hero: the photograph and the title alone. */
+function shotPage(shot, w, h, screen) {
+  const pad = w * 0.075;
+  const bg = `<div style="position:absolute;inset:-12px;background:url(${url(path.join(PHOTOS, shot.photo))}) center/cover;filter:blur(${shot.hero ? 1.2 : 2.6}px) saturate(${shot.hero ? 0.85 : 0.95})"></div>
+    <div style="position:absolute;inset:0;background:${shot.hero
+      ? "linear-gradient(180deg,rgba(10,8,6,.78) 0%,rgba(10,8,6,.35) 42%,rgba(10,8,6,.15) 62%,rgba(10,8,6,.55) 100%),rgba(201,104,63,.10)"
+      : "linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.42) 45%,rgba(0,0,0,.55) 100%)"}"></div>`;
+  const size = shot.hero ? w * 0.15 : w * 0.088;
+  const head = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero ? "" : "text-align:center"}">
+    <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:1.04;letter-spacing:-.04em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)">${hand(shot.title, CLAY_UL)}</h1>${
+    shot.sub ? `<div style="margin-top:8px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.062}px;color:rgba(255,255,255,.82)">${shot.sub}</div>` : ""}</div>`;
+  let dev = "";
+  if (!shot.hero) {
+    const top = h * 0.2, bottom = h - h * 0.035, sw = (bottom - top) / (514 / 422 + 0.14), { cw } = caseSize(sw);
+    dev = watchCase((w - cw) / 2, top, sw, screen, `0 ${h * 0.03}px ${h * 0.07}px rgba(0,0,0,.55)`);
+  }
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box;margin:0;padding:0} html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
+    body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>${bg}${head}${dev}</body></html>`;
+}
+
 // ------------------------------------------------------------------ the iPhone frame, in build.mjs's look
-function framePage(W, H, shots) {
+function framePage(W, H, screen) {
   const u = W / 1320, tall = H / W > 2;
   const head = { top: (tall ? 150 : 92) * u, left: (tall ? 84 : 72) * u, size: (tall ? 104 : 96) * u };
   const ul = url(path.join(OUT, "art/underline-0a0a0a.png"));
-  // The big watch, its case alone: its screen the listening Blip; a second, smaller, with Now's question.
-  const watch = (x, y, sw, src, z, rot) => {
-    const sh = sw * 514 / 422, bez = sw * 0.07, cw = sw + 2 * bez, ch = sh + 2 * bez;
-    return `<div style="position:absolute;left:${x}px;top:${y}px;width:${cw}px;height:${ch}px;z-index:${z};transform:rotate(${rot}deg)">
-      <div style="position:absolute;right:${-cw * 0.045}px;top:${ch * 0.22}px;width:${cw * 0.06}px;height:${ch * 0.16}px;border-radius:${cw * 0.02}px;background:repeating-linear-gradient(#4a4a4e 0 3px,#2e2e31 3px 6px)"></div>
-      <div style="position:absolute;right:${-cw * 0.022}px;top:${ch * 0.46}px;width:${cw * 0.03}px;height:${ch * 0.2}px;border-radius:${cw * 0.015}px;background:#2e2e31"></div>
-      <div style="position:absolute;inset:0;border-radius:${cw * 0.24}px;background:linear-gradient(145deg,#3a3a3d,#141416 60%);box-shadow:0 ${30 * u}px ${70 * u}px rgba(0,0,0,.28)"></div>
-      <div style="position:absolute;left:${bez}px;top:${bez}px;width:${sw}px;height:${sh}px;border-radius:${sw * 0.2}px;overflow:hidden;background:#000">
-        <img src="${src}" style="width:100%;height:100%;display:block"></div>
-    </div>`;
-  };
-  const big = 700 * u, small = 490 * u;
+  // One watch, big, its case alone: Blip listening on its display.
+  const sw = 1060 * u, { cw, ch } = caseSize(sw), top = (head.top + head.size * 2.4 + H - ch) / 2;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-    @font-face{font-family:"Geist";font-weight:100 900;src:url(${url(path.join(F, "Geist[wght].ttf"))}) format("truetype")}
-    @font-face{font-family:"Caveat";font-weight:700;src:url(${url(path.join(F, "Caveat-Bold.woff2"))}) format("woff2")}
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{width:${W}px;height:${H}px;overflow:hidden;background:#FFFFFF}
-    body{position:relative;font-family:Geist,sans-serif;color:#0A0A0A;-webkit-font-smoothing:antialiased}
-    h1 .hand{position:relative;display:inline-block;font-family:Caveat,cursive;font-weight:700;font-size:1.34em;line-height:.7;letter-spacing:-.005em;transform:rotate(-2.5deg) translateY(.02em);margin:0 .02em}
-    h1 .ul{position:absolute;left:-6%;width:112%;bottom:-.2em;height:.28em;object-fit:fill}
+    body{position:relative;font-family:Geist,sans-serif;color:#0A0A0A;-webkit-font-smoothing:antialiased}${fontsCss}
   </style></head><body>
-    <h1 style="position:absolute;left:${head.left}px;right:${120 * u}px;top:${head.top}px;font-weight:800;font-size:${head.size}px;line-height:1.02;letter-spacing:-.045em">Talk to it on<br>your <span class="hand">wrist<img class="ul" src="${ul}"></span></h1>
-    ${watch(W - small * 1.14 - 40 * u, H * 0.625, small, shots.now, 1, 5)}
-    ${watch(56 * u, H * 0.33, big, shots.listen, 2, -4)}
+    <h1 style="position:absolute;left:${head.left}px;right:${120 * u}px;top:${head.top}px;font-weight:800;font-size:${head.size}px;line-height:1.02;letter-spacing:-.045em">${hand("Talk to it on\nyour *wrist*", ul)}</h1>
+    ${watchCase((W - cw) / 2 - 20 * u, top, sw, screen, `0 ${40 * u}px ${90 * u}px rgba(0,0,0,.28)`)}
   </body></html>`;
 }
 
@@ -243,37 +253,37 @@ async function open(page, html) {
   await page.goto(url(file), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
 }
-const shotFiles = {};
+// The app's screens first, at 4x (the 422 x 514 display, twice over): every watch shot and the iPhone frame show one.
+const tmp = fs.mkdtempSync(path.join(OUT, ".watch-"));
+const screens = {};
+for (const shot of SHOTS.filter((s) => !s.hero)) {
+  const w = 211, h = 257;
+  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 4 });
+  await open(page, appPage(shot, w, h));
+  await page.evaluate((spec) => window.draw(spec), shot.blip ?? null);
+  screens[shot.key] = path.join(tmp, `${shot.key}.png`);
+  fs.writeFileSync(screens[shot.key], await page.screenshot({ type: "png" }));
+  await page.close();
+}
 for (const [pw, ph] of [[422, 514], [416, 496]]) {
   const dir = path.join(OUT, `watch-${pw}x${ph}`);
+  fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const w = pw / 2, h = ph / 2;
   for (const [i, shot] of SHOTS.entries()) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
-    await open(page, screenPage(shot, w, h));
-    await page.evaluate((spec) => window.draw(spec), shot.blip ?? null);
+    await open(page, shotPage(shot, w, h, screens[shot.key] && url(screens[shot.key])));
     const file = path.join(dir, `${String(i + 1).padStart(2, "0")}-${shot.key}.png`);
-    fs.writeFileSync(file, rgbPng(await page.screenshot({ type: "png", omitBackground: false })));
+    fs.writeFileSync(file, rgbPng(await page.screenshot({ type: "png" })));
     console.log(`ok\t${path.relative(OUT, file)}\t${pw}x${ph}`);
     await page.close();
   }
-}
-// The frame's two screens, drawn big enough for it (the 422 x 514 screen at 4x).
-const tmp = fs.mkdtempSync(path.join(OUT, ".watch-"));
-for (const key of ["talk", "now"]) {
-  const shot = SHOTS.find((s) => s.key === key), w = 211, h = 257;
-  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 4 });
-  await open(page, screenPage(shot, w, h));
-  await page.evaluate((spec) => window.draw(spec), shot.blip ?? null);
-  shotFiles[key] = path.join(tmp, `${key}.png`);
-  fs.writeFileSync(shotFiles[key], await page.screenshot({ type: "png" }));
-  await page.close();
 }
 const fdir = path.join(OUT, "watch-frame");
 fs.mkdirSync(fdir, { recursive: true });
 for (const [name, W, H] of [["ios-6.9", 1320, 2868], ["ios-6.5", 1284, 2778]]) {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-  await open(page, framePage(W, H, { listen: url(shotFiles.talk), now: url(shotFiles.now) }));
+  await open(page, framePage(W, H, url(screens.talk)));
   const file = path.join(fdir, `${name}.png`);
   fs.writeFileSync(file, rgbPng(await page.screenshot({ type: "png" })));
   console.log(`ok\t${path.relative(OUT, file)}\t${W}x${H}`);
