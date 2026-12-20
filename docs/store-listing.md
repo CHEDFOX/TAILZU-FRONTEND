@@ -529,12 +529,10 @@ the desktop's own figure and dither, in the app's moves, `watch-blip.js`); Inter
 | # | Key | Title | Photo | What of the app |
 | --- | --- | --- | --- | --- |
 | 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | none: the photograph and the title |
-| 2 | talk | Just *talk* | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
-| 3 | think | It works it *out* | a steaming cup in the morning | Blip sitting cross-legged, floating, while it works |
-| 4 | answer | Answers, *out loud* | blurred city lights | Blip explaining with both hands |
-| 5 | now | Answer in *one tap* | a desk with plants | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
-| 6 | bots | Your bots at a *glance* | a street at dusk | Now, answered: the job's stage bar and every bot as its face |
-| 7 | face | On your watch *face* | night bokeh | the watch face: the time, "Code bot needs you", the complications' counts |
+| 2 | talk | You *talk* / It works it out / It answers, out loud | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
+| 3 | now | Answer in *one tap* | a desk with plants | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
+| 4 | bots | Your bots at a *glance* | a street at dusk | Now, answered: the job's stage bar and every bot as its face |
+| 5 | face | On your watch *face* | night bokeh | the watch face: the time, "Code bot needs you", the complications' counts |
 
 `watch-frame/ios-6.9.png` (1320 x 2868) and `ios-6.5.png` (1284 x 2778) are one iPhone frame in the look above: "Talk to
 it on your *wrist*", the brush in ink (it is no one bot's), and one watch, big, its case alone, Blip listening on its display.

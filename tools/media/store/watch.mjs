@@ -148,9 +148,9 @@ function faceHtml(w, h) {
  */
 const SHOTS = [
   { key: "wrist", photo: "wrist.jpg", hero: true, title: "X0, on\nyour *wrist*" },
-  { key: "talk", photo: "walk.jpg", title: "Just *talk*", blip: { move: "listen", t: 0.62, v: 0.85 } },
-  { key: "think", photo: "coffee.jpg", title: "It works it *out*", blip: { move: "monk", t: 2.35, v: 0 } },
-  { key: "answer", photo: "lights.jpg", title: "Answers, *out loud*", blip: { move: "explain", t: 1.25, v: 0.7 } },
+  // Talk, in one: the three steps, one a line, and Blip listening.
+  { key: "talk", photo: "walk.jpg", title: "You *talk*\nIt works it out\nIt answers, out loud", size: 0.083, line: 1.16, watchTop: 0.33,
+    blip: { move: "listen", t: 0.62, v: 0.85 } },
   { key: "now", photo: "desk.jpg", title: "Answer in *one tap*", now: "question" },
   { key: "bots", photo: "dusk.jpg", title: "Your bots at a *glance*", now: "bots" },
   { key: "face", photo: "amber.jpg", title: "On your watch *face*", face: true },
@@ -210,13 +210,13 @@ function shotPage(shot, w, h, screen) {
     <div style="position:absolute;inset:0;background:${shot.hero
       ? "linear-gradient(180deg,rgba(10,8,6,.78) 0%,rgba(10,8,6,.35) 42%,rgba(10,8,6,.15) 62%,rgba(10,8,6,.55) 100%),rgba(201,104,63,.10)"
       : "linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.42) 45%,rgba(0,0,0,.55) 100%)"}"></div>`;
-  const size = shot.hero ? w * 0.15 : w * 0.088;
+  const size = shot.hero ? w * 0.15 : w * (shot.size ?? 0.088);
   const head = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero ? "" : "text-align:center"}">
-    <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:1.04;letter-spacing:-.04em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)">${hand(shot.title, CLAY_UL)}</h1>${
+    <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:${shot.line ?? 1.04};letter-spacing:-.04em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)">${hand(shot.title, CLAY_UL)}</h1>${
     shot.sub ? `<div style="margin-top:8px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.062}px;color:rgba(255,255,255,.82)">${shot.sub}</div>` : ""}</div>`;
   let dev = "";
   if (!shot.hero) {
-    const top = h * 0.2, bottom = h - h * 0.035, sw = (bottom - top) / (514 / 422 + 0.14), { cw } = caseSize(sw);
+    const top = h * (shot.watchTop ?? 0.2), bottom = h - h * 0.035, sw = (bottom - top) / (514 / 422 + 0.14), { cw } = caseSize(sw);
     dev = watchCase((w - cw) / 2, top, sw, screen, `0 ${h * 0.03}px ${h * 0.07}px rgba(0,0,0,.55)`);
   }
   return `<!doctype html><html><head><meta charset="utf-8"><style>
