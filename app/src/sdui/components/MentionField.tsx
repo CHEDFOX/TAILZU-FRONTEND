@@ -309,7 +309,8 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
         {sendable && (
           <Pressable accessibilityRole="button" accessibilityLabel={K.txt("ui.MentionField.send", "Send")} onPress={submit}
             style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, backgroundColor: INK, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
-            <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" /></Svg>
+            {/* Send: an airplane seen from above, nose up, solid. The server's own glyph (TAILZU-BACKEND glyphs.ts `send`): the same path, the same size. */}
+            <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M12 1.8c1 0 1.6 1.4 1.6 3.2v4l8 6.6v1.9l-8-2.9-.3 4 2.7 2.3v1.3L12 21.2l-4 1v-1.3l2.7-2.3-.3-4-8 2.9v-1.9l8-6.6V5c0-1.8.6-3.2 1.6-3.2z" fill="#fff" stroke="#fff" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" /></Svg>
           </Pressable>
         )}
       </View>
