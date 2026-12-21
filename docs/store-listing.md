@@ -519,8 +519,10 @@ edges on some devices).
 
 Built by `node tools/media/store/watch.mjs` into `tools/media/store/out/`: `watch-422x514/` (Apple Watch Ultra 3 and 4, the size
 App Store Connect lists first) and `watch-416x496/` (Series 10 to 12), RGB PNG without alpha, sRGB. App Store Connect takes
-ONE watch size for every localisation: upload `watch-422x514/`, in this order. Each is the listing's look on a photograph
-(`tools/media/store/photos/watch/`, Pexels, free to use, credited in its `CREDITS.md`), blurred a little and tinted dark: a
+ONE watch size for every localisation: upload `watch-422x514/`, in this order. Behind each is one of three looks,
+`LOOK=studio` (the default: a warm charcoal lit in Blip's amber behind the watch, with grain), `paper` (the iPhone set's
+white) or `photo` (the photograph below, sharp, graded warm, shaded under the title); the first shot is always its photograph
+(`tools/media/store/photos/watch/`, Pexels, free to use, credited in its `CREDITS.md`), tinted and softened. On it: a
 title (heavy Geist in white, one word by hand in Caveat over the clay brush) and one watch, small, its case alone (no band), its
 display the app exactly as it is, black, with the time, and nothing laid over it. The first is the photograph and the title
 alone. The app's screens are drawn as the watch app draws them (TAILZU-I-WATCH watch/: its palette and point sizes; Blip by
@@ -529,7 +531,7 @@ the desktop's own figure and dither, in the app's moves, `watch-blip.js`); Inter
 | # | Key | Title | Photo | What of the app |
 | --- | --- | --- | --- | --- |
 | 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | none: the photograph and the title |
-| 2 | talk | You *talk* / It *works it out* / It answers, *out loud* | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
+| 2 | talk | You talk / It works it out / It answers, *out loud* | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
 | 3 | now | Answer in *one tap* | a desk with plants | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
 | 4 | bots | Your bots at a *glance* | a street at dusk | Now, answered: the job's stage bar and every bot as its face |
 | 5 | face | On your watch *face* | night bokeh | the watch face: the time, "Code bot needs you", the complications' counts |
