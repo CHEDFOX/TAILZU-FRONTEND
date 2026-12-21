@@ -152,8 +152,8 @@ const SHOTS = [
   { key: "talk", photo: "walk.jpg", title: "You talk\nIt works it out\nIt answers, *out loud*", size: 0.083, line: 1.12,
     blip: { move: "listen", t: 0.62, v: 0.85 } },
   { key: "now", photo: "desk.jpg", title: "Answer in *one tap*", now: "question" },
-  { key: "bots", photo: "dusk.jpg", title: "Your bots at a *glance*", now: "bots" },
-  { key: "face", photo: "amber.jpg", title: "On your watch *face*", face: true },
+  { key: "bots", photo: "ride.jpg", title: "Your bots at a *glance*", now: "bots" },
+  { key: "face", photo: "street.jpg", focus: "62% 70%", zoom: "auto 150%", title: "On your watch *face*", face: true },
 ];
 
 const PHOTOS = path.join(HERE, "photos/watch");
@@ -204,10 +204,12 @@ function watchCase(x, y, sw, src, shadow) {
 const caseSize = (sw) => ({ cw: sw * 1.14, ch: sw * 514 / 422 + sw * 0.14 });
 
 /** A watch shot: the photograph, tinted, the title, and the watch. The hero: the photograph and the title alone. */
-// The look behind the watch (LOOK=studio|paper|photo; studio unless set). studio: a warm charcoal, lit from behind the
+// The look behind the watch (LOOK=arch|card|studio|paper|photo; arch unless set). arch: the photograph, graded as one
+// shoot, in a tall arch on a warm charcoal, the watch standing in front of its foot. card: the photograph as a tilted print
+// on warm paper, the watch over its corner. studio: a warm charcoal, lit from behind the
 // watch in Blip's amber, with fine grain. paper: the iPhone set's white. photo: the photograph sharp, graded as one shoot
 // (lifted blacks, a warm cast, a vignette, grain) and shaded only where the title sits. The hero is always its photograph.
-const LOOK = process.env.LOOK || "studio";
+const LOOK = process.env.LOOK || "arch";
 const GRAIN = (o) => `<svg style="position:absolute;inset:0;width:100%;height:100%;opacity:${o};mix-blend-mode:overlay" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .7 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
 function backdrop(shot, w, h) {
   const photo = (sharp) => `<div style="position:absolute;inset:${sharp ? 0 : -12}px;background:url(${url(path.join(PHOTOS, shot.photo))}) center/cover;filter:brightness(.82) contrast(1.08) saturate(.92) sepia(.1)${sharp ? "" : " blur(.7px)"}"></div>
@@ -215,6 +217,21 @@ function backdrop(shot, w, h) {
   if (shot.hero) return `${photo(false)}
     <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,9,6,.8) 0%,rgba(14,9,6,.3) 45%,rgba(14,9,6,.1) 62%,rgba(14,9,6,.55) 100%)"></div>${GRAIN(0.1)}`;
   if (LOOK === "paper") return `<div style="position:absolute;inset:0;background:#fff"></div>`;
+  if (LOOK === "arch" || LOOK === "card") {
+    const dark = LOOK === "arch";
+    const ground = dark
+      ? `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#1c1714,#0e0b09)"></div>`
+      : `<div style="position:absolute;inset:0;background:#F2ECE4"></div>`;
+    const frame = dark
+      ? `border-radius:${w}px ${w}px ${w * 0.05}px ${w * 0.05}px`
+      : `border-radius:${w * 0.05}px;border:${w * 0.022}px solid #fff;box-shadow:0 ${h * 0.02}px ${h * 0.05}px rgba(60,30,10,.22);transform:rotate(-5deg)`;
+    return `${ground}
+      <div id="win" style="position:absolute;overflow:hidden;${frame}">
+        <div style="position:absolute;inset:0;background:url(${url(path.join(PHOTOS, shot.photo))}) ${shot.focus ?? "center"}/${shot.zoom ?? "cover"} no-repeat;filter:brightness(.86) contrast(1.1) saturate(.9) sepia(.12)"></div>
+        <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:.4"></div>
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(14,9,6,.35))"></div>
+      </div>${GRAIN(dark ? 0.12 : 0.07)}`;
+  }
   if (LOOK === "photo") return `${photo(true)}
     <div style="position:absolute;inset:0;background:radial-gradient(130% 90% at 50% 60%,transparent 40%,rgba(10,6,3,.55) 100%),linear-gradient(180deg,rgba(14,9,6,.78) 0%,rgba(14,9,6,.25) 34%,rgba(14,9,6,0) 55%)"></div>${GRAIN(0.1)}`;
   return `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#1b1714 0%,#100d0b 55%,#0a0807 100%)"></div>
@@ -224,25 +241,36 @@ function backdrop(shot, w, h) {
 
 /** A watch shot: the backdrop, the title, and the watch. The hero: the photograph and the title alone. */
 function shotPage(shot, w, h, screen) {
-  const pad = w * 0.075, ink = LOOK === "paper" && !shot.hero ? "#0A0A0A" : "#fff";
+  const pad = w * 0.075, ink = (LOOK === "paper" || LOOK === "card") && !shot.hero ? "#0A0A0A" : "#fff";
   const bg = backdrop(shot, w, h);
   const size = shot.hero ? w * 0.15 : w * (shot.size ?? 0.088);
-  const head = `<div id="head" style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero ? "" : "text-align:center"}">
+  const head = `<div id="head" style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero || LOOK === "card" ? "" : "text-align:center"}">
     <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:${shot.line ?? 1.04};letter-spacing:-.04em;color:${ink};${ink === "#fff" ? "text-shadow:0 1px 8px rgba(0,0,0,.3)" : ""}">${hand(shot.title, CLAY_UL)}</h1>${
     shot.sub ? `<div style="margin-top:8px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.062}px;color:rgba(255,255,255,.82)">${shot.sub}</div>` : ""}</div>`;
   let dev = "";
   if (!shot.hero) {
     // Small, for room round it: the case a little over half the height, in the middle of what the title leaves (place()).
-    const sw = (h * 0.56) / (514 / 422 + 0.14), { cw } = caseSize(sw);
-    dev = `<div id="dev" style="position:absolute;left:0;top:0;width:${w}px">${watchCase((w - cw) / 2, 0, sw, screen, LOOK === "paper" ? `0 ${h * 0.025}px ${h * 0.06}px rgba(0,0,0,.22)` : `0 ${h * 0.03}px ${h * 0.08}px rgba(0,0,0,.6)`)}</div>`;
+    const sw = (h * (LOOK === "arch" || LOOK === "card" ? 0.5 : 0.56)) / (514 / 422 + 0.14), { cw } = caseSize(sw);
+    dev = `<div id="dev" style="position:absolute;left:0;top:0;width:${w}px">${watchCase((w - cw) / 2, 0, sw, screen, LOOK === "paper" || LOOK === "card" ? `0 ${h * 0.025}px ${h * 0.06}px rgba(0,0,0,.22)` : `0 ${h * 0.03}px ${h * 0.08}px rgba(0,0,0,.6)`)}</div>`;
   }
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     *{box-sizing:border-box;margin:0;padding:0} html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
     body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>${bg}${head}${dev}
     <script>window.place = function () {
       var d = document.getElementById("dev"); if (!d) return;
-      var b = document.getElementById("head").getBoundingClientRect().bottom, ch = ${shot.hero ? 0 : (h * 0.56)};
-      d.style.top = (b + (${h} - b - ch) / 2 + ${h * 0.01}) + "px";
+      var b = document.getElementById("head").getBoundingClientRect().bottom, ch = ${shot.hero ? 0 : h * (LOOK === "arch" || LOOK === "card" ? 0.5 : 0.56)};
+      var win = document.getElementById("win");
+      if (win && "${LOOK}" === "arch") {
+        // The arch: from under the title to near the foot; the watch stands in front of its lower half.
+        var top = b + ${h * 0.04}, ww = ${w * 0.74};
+        Object.assign(win.style, { left: (${w} - ww) / 2 + "px", width: ww + "px", top: top + "px", height: (${h * 0.9} - top) + "px" });
+        d.style.top = (${h * 0.965} - ch) + "px";
+      } else if (win) {
+        // The card: a print, tilted, up and to the right; the watch over its lower left.
+        var top = b + ${h * 0.05}, ww = ${w * 0.66};
+        Object.assign(win.style, { left: ${w * 0.27} + "px", width: ww + "px", top: top + "px", height: (${h * 0.74} - top) + "px" });
+        d.style.top = (${h * 0.965} - ch) + "px"; d.style.left = -${w * 0.13} + "px";
+      } else d.style.top = (b + (${h} - b - ch) / 2 + ${h * 0.01}) + "px";
     };</script></body></html>`;
 }
 
