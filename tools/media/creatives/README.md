@@ -12,23 +12,28 @@ blipHead.js    written by head.mjs; do not edit by hand
 peek.html      creative 01, "Blip peeks at the type box": he comes up over the bottom edge and reads a query as it is typed
 plan.mjs       Nudj's own screen for creative 02, made by the backend's own code  ->  planScreens.json
 planScreens.json  written by plan.mjs; do not edit by hand
-remind.html    creative 02's stage: white, with frames for the desktop app's own window page and its own Blip
-remind.mjs     creative 02, "A reminder, for real": captures the stage frame by frame
+remind.html    creative 02's stage: white, one grid, the ad kit's headline and mark, and frames for the desktop app's own
+               window page and its own Blip
+remind.mjs     creative 02, "Say it once. It's handled.": the layout and the beats; captures the stage frame by frame
 out/           what a render writes (not in git)
 ```
 
-## Creative 02: a reminder, with the app's own things
+## Creative 02: "Say it once. It's handled."
 
-Nothing in it is drawn here. A sentence is typed into Nudj's box; the to-do the app reads in it, its row in the list and
+An ad, not a screen recording: the headline says its first line at the start and its second when the to-do lands (the
+last word by hand, underlined in Nudj's ochre), everything stands on one left margin, and it ends on the X0 painted
+large. The headline, the mark and the end are the ad kit's (`../ad/adkit.js`, `../trailer/engine.js`).
+
+Nothing of the app or of Blip is drawn here. A sentence is typed into Nudj's box; the to-do the app reads in it, its row in the list and
 the "Added ... Undo" under the box are the backend's own (`plan.mjs` runs `calendar/words.ts` readLine,
 `botsBots/planRows.ts` rowOf and `screens/bots/planPage.ts` on the sentence), drawn by the desktop app's own window page
 (`src/app/app.html`, its renderer told to paint that screen). Blip is the desktop's `src/shared/blip.js`: at the edge as
-the rest window draws him (`src/dictation/rest/rest.js`), whole as the app's small Blip plays his catalog (stroll, done).
+the rest window draws him (`src/dictation/rest/rest.js`), whole as the app's small Blip plays his catalog (travel, done); his double take at the sentence is one of his own acts.
 The film only says when. Both need the other repositories checked out beside this one (or `--desk`, `--back`).
 
 ```sh
 node tools/media/creatives/plan.mjs --q "Remind me to tell the cat he's not the boss at 8 am"     # another sentence
-PW_ROOT=$PW node tools/media/creatives/remind.mjs $PWD/tools/media/creatives/out --ratio 9x16,4x5,1x1 --poster 7.6
+PW_ROOT=$PW node tools/media/creatives/remind.mjs $PWD/tools/media/creatives/out --ratio 9x16,4x5,1x1 --poster 7.4
 PW_ROOT=$PW node tools/media/creatives/remind.mjs $PWD/tools/media/creatives/out/remind --stills 1,3,5,7,9
 ```
 

@@ -69,8 +69,9 @@ function screen(rows) {
   const body = page.root.children[0].children, box = page.root.children[1].children[0];
   const list = body.filter((n) => n.type === "Stack" && n.children?.[0]?.props?.content === label);
   if (rows.length && list.length !== 1) throw new Error("plan: planPage.ts has changed shape");
-  return { ...page, root: { type: "Stack", style: { flexDirection: "column", backgroundColor: "#ffffff", paddingHorizontal: 4 }, children: [
-    { type: "Stack", style: { flexDirection: "column", height: 112, justifyContent: "flex-end", paddingBottom: 22, paddingHorizontal: 14 }, children: list },
+  // As on the page, the list and the box share their left edge: the round tick stands over the box's own edge.
+  return { ...page, root: { type: "Stack", style: { flexDirection: "column", backgroundColor: "#ffffff" }, children: [
+    { type: "Stack", style: { flexDirection: "column", height: 112, justifyContent: "flex-end", paddingBottom: 22 }, children: list },
     box,
   ] } };
 }
