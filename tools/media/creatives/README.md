@@ -10,8 +10,27 @@ head.mjs       Blip's head as a rig: the refined icon's dotted head on paper (..
                written out in parts so his eye, lid, brow, antennae and mouth can move  ->  blipHead.js
 blipHead.js    written by head.mjs; do not edit by hand
 peek.html      creative 01, "Blip peeks at the type box": he comes up over the bottom edge and reads a query as it is typed
+ask.html       creative 02's stage: white, a small type box, Blip resting at the right edge (the app's rest window's own
+               drawing), and a frame for the desktop app's own Ask page
+ask.mjs        creative 02, "Ask, for real": captures the stage frame by frame while playing the app's part to the Ask page
 out/           what a render writes (not in git)
 ```
+
+## Creative 02: the real Ask, captured
+
+Not drawn here: `ask.mjs` loads the desktop app's own pages (a checkout of TAILZU-DESKTOP beside this repository, or
+`--desk <path>`) and films them. Blip at the edge is `src/shared/blip.js` drawn as `src/dictation/rest/rest.js` draws him;
+the whole Blip and the card are `src/agent/guide/guide.html?layer=card` on its review clock, sent the messages
+`src/agent/ask.js` sends (where, show, heard, say, state, hide) and answered when it asks for its window to be moved. So a
+change to Blip's moves or to the card in the desktop app is in the next render.
+
+```sh
+PW_ROOT=$PW node tools/media/creatives/ask.mjs $PWD/tools/media/creatives/out --ratio 9x16,4x5,1x1 --poster 10.2
+PW_ROOT=$PW node tools/media/creatives/ask.mjs $PWD/tools/media/creatives/out/ask --stills 1,3,6,8,10,12 --log
+```
+
+`--q "<question>"` types another question; the answer, the times and his moves for each part (the page's own knobs) are
+at the top of `ask.mjs`. `--log` prints what the page asked of the app, and when.
 
 ## Render
 

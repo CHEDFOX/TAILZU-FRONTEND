@@ -1,0 +1,89 @@
+<!doctype html><meta charset="utf-8"><title>X0 Bot · creative 02 · Ask, for real (the stage)</title>
+<!--
+  THE STAGE for creative 02. White, a small type box, and on it the desktop app's own Blip and Ask, as they are today:
+
+    at the right edge   Blip resting behind the screen's edge, his antenna out, his head peeking (the app's rest window,
+                        src/dictation/rest/rest.js: the same figure, shared/blip.js createBlip, drawn the same way; only
+                        when he peeks, cranes and ducks is the film's to say, where the app leaves it to a timer)
+    #card               the app's own Ask page (src/agent/guide/guide.html, the card's window): the whole Blip on the
+                        floor, the answer's card hanging from his antenna. ask.mjs tells it what the app would.
+
+  Nothing of Blip or of the card is drawn by hand here. This page draws the type box, and puts things where ask.mjs
+  says: STAGE.set({ ... }).
+-->
+<style>
+  @font-face { font-family: Geist; font-weight: 100 900; src: url("../trailer/fonts/Geist[wght].ttf") format("truetype"); }
+  html, body { margin: 0; background: #fff; overflow: hidden; }
+  iframe { position: absolute; border: 0; background: transparent; pointer-events: none; }
+  #rest { position: absolute; right: 0; pointer-events: none; }
+  #box { position: absolute; left: 50%; width: 372px; margin-left: -186px; box-sizing: border-box; background: #fff;
+    border: 1.5px solid #151311; border-radius: 17px; padding: 13px 54px 13px 17px; min-height: 52px;
+    font: 500 16px/23px Geist, system-ui, sans-serif; color: #151311; letter-spacing: -.005em; }
+  #text { white-space: pre-wrap; overflow-wrap: break-word; }
+  #ph { color: #A39F98; }
+  #caret { display: inline-block; width: 1.5px; height: 19px; margin: 0 0 -4px 1px; background: #151311; }
+  #send { position: absolute; right: 9px; bottom: 9px; width: 32px; height: 32px; border-radius: 50%; background: #DCD9D3; }
+  #send::after { content: ""; position: absolute; inset: 0; background: center / 16px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V3.5M3.6 7.6 8 3.2l4.4 4.4'/%3E%3C/svg%3E"); }
+</style>
+<div id="box"><span id="text"></span><span id="caret"></span><span id="ph"></span><div id="send"></div></div>
+<canvas id="rest"></canvas><iframe id="card"></iframe>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
+  const guide = q.get("guide");                                                 // file:// address of the desktop's guide.html
+  const desk = guide.replace(/src\/agent\/guide\/guide\.html$/, "");
+  const CARD = { w: 480, h: 540 };
+  $("card").style.width = CARD.w + "px"; $("card").style.height = CARD.h + "px";
+  // "valueOf" names no scene of the page's review mode, and is not nothing either: the page runs no script of its own.
+  $("card").src = guide + "?demo=valueOf&capture&bots&pill=off&layer=card";
+  const rect = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+  const script = (src) => new Promise((ok, no) => { const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = () => no(new Error("no " + src)); document.head.appendChild(el); });
+
+  // ---- Blip at rest, behind the right edge: rest.js's drawing, with its numbers (antenna 0.35, gone 1.2; 64 tall unless ?rest= says, its knob desktop.rest.height)
+  const REST = { h: Number(q.get("rest")) || 64, w: 260, tall: 220, sink: 0.35, blip: null };
+  const cv = $("rest"), g = cv.getContext("2d");
+  cv.width = REST.w * 2; cv.height = REST.tall * 2; cv.style.width = REST.w + "px"; cv.style.height = REST.tall + "px";
+  function rest(p, dt) {
+    const b = REST.blip, h = REST.h;
+    REST.sink += (p.sink - REST.sink) * (1 - Math.exp(-dt * 8));
+    cv.style.top = (p.y - REST.tall / 2) + "px";
+    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, REST.w, REST.tall);
+    // The screen's right edge is the edge he peeks over: his "up" is to the left, into the screen.
+    g.save(); g.translate(REST.w, REST.tall / 2); g.rotate(-Math.PI / 2);
+    g.beginPath(); g.rect(-2 * h, -3 * h, 4 * h, 3 * h); g.clip();
+    b.pose(p.pose); b.still(false); b.live(false);
+    b.lookAt(p.look ? [-p.look[1], p.look[0]] : null);                           // a point on the stage, in his turned frame
+    b.draw(g, 0, REST.sink * h, p.t, 2);
+    g.restore();
+  }
+
+  window.STAGE = {
+    card: CARD,
+    /** boxBottom: where the box's foot is; text: what is written; hint: the grey words; caret: shown or not;
+     *  on: 0..1 the send key lit; press: 0..1 pressed; gone: 0..1 the words leaving; floor: { cx, bottom } of the card's
+     *  window; rest: { y, sink, pose, look: [dx, dy] from where he is | null, t } Blip at the edge; dt seconds since the last. */
+    set(p) {
+      const box = $("box");
+      $("text").textContent = p.text; $("ph").textContent = p.text ? "" : p.hint;
+      $("caret").style.visibility = p.caret ? "visible" : "hidden";
+      $("text").style.opacity = String(1 - p.gone);
+      const k = p.on, mix = (a, b) => Math.round(a + (b - a) * k);
+      $("send").style.background = `rgb(${mix(220, 21)},${mix(217, 19)},${mix(211, 17)})`;
+      $("send").style.transform = `scale(${1 - .14 * Math.sin(Math.PI * p.press)})`;
+      box.style.top = "0px"; box.style.top = (p.boxBottom - box.offsetHeight) + "px";
+      $("card").style.left = (p.floor.cx - CARD.w / 2) + "px"; $("card").style.top = (p.floor.bottom - CARD.h) + "px";
+      const caret = rect($("caret"));
+      if (p.rest.look === "caret") p.rest.look = [caret[0] - innerWidth, caret[1] + caret[3] / 2 - p.rest.y];
+      rest(p.rest, p.dt);
+      return { caret, field: rect(box) };
+    },
+  };
+  Promise.all([
+    document.fonts.load("500 16px Geist"),
+    new Promise((r) => $("card").addEventListener("load", r)),
+    // in the rest window's own order (rest.html): the catalog is written in the bots' motion language, which botTiles.js reads
+    ["knobs.js", "botTiles.js", "src/shared/blipCatalog.js", "src/shared/blipStarter.js", "src/shared/blip.js"].reduce((p, f) => p.then(() => script(desk + f)), Promise.resolve()),
+  ]).then(() => { REST.blip = window.TailzuBlip.createBlip({ height: REST.h }); window.__ready = true; });
+})();
+</script>
