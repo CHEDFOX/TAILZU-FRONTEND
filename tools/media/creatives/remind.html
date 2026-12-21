@@ -1,0 +1,89 @@
+<!doctype html><meta charset="utf-8"><title>X0 Bot · creative 02 · a reminder, for real (the stage)</title>
+<!--
+  THE STAGE for creative 02. White, and on it the app's own things, none of them drawn by hand here:
+
+    #app     the desktop app's own window page (TAILZU-DESKTOP src/app/app.html), drawing Nudj's list and its one box
+             from the screen the backend's own page builder made (planScreens.json, by plan.mjs)
+    #rest    Blip resting behind the right edge, his antenna out, his head peeking (the app's rest window,
+             src/dictation/rest/rest.js: the same figure, shared/blip.js createBlip, drawn the same way; only when he
+             peeks, cranes and ducks is the film's to say, where the app leaves it to a timer)
+    #walk    the whole small Blip, playing moves from his catalog (shared/blip.js createPerformer, as the app's small
+             Blip does: stroll, done)
+
+  This page puts them where remind.mjs says (STAGE.set) and draws the caret in the box, which a page not in front has not.
+-->
+<style>
+  html, body { margin: 0; background: #fff; overflow: hidden; }
+  iframe { position: absolute; border: 0; background: transparent; pointer-events: none; }
+  canvas { position: absolute; pointer-events: none; }
+  #rest { right: 0; }
+  #walk { left: 0; top: 0; }
+  #caret { position: absolute; width: 1.5px; background: #0a0a0a; }
+</style>
+<iframe id="app"></iframe><div id="caret"></div><canvas id="rest"></canvas><canvas id="walk"></canvas>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
+  const desk = q.get("desk");                                                   // file:// address of TAILZU-DESKTOP/
+  const APP = { w: 456, h: 300 };
+  // The app's page at its own size inside, drawn a step bigger on the stage (z): the film is watched on a phone.
+  $("app").style.width = APP.w + "px"; $("app").style.height = APP.h + "px"; $("app").style.transformOrigin = "0 0";
+  $("app").src = desk + "src/app/app.html";
+  const script = (src) => new Promise((ok, no) => { const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = () => no(new Error("no " + src)); document.head.appendChild(el); });
+
+  // ---- Blip at rest, behind the right edge: rest.js's drawing, with its numbers (antenna 0.35, gone 1.2; 64 tall unless ?rest= says, its knob desktop.rest.height)
+  const REST = { h: Number(q.get("rest")) || 64, w: 260, tall: 220, sink: 0.35, blip: null };
+  const cv = $("rest"), g = cv.getContext("2d");
+  cv.width = REST.w * 2; cv.height = REST.tall * 2; cv.style.width = REST.w + "px"; cv.style.height = REST.tall + "px";
+  function rest(p, dt) {
+    const b = REST.blip, h = REST.h;
+    REST.sink += (p.sink - REST.sink) * (1 - Math.exp(-dt * 8));
+    cv.style.top = (p.y - REST.tall / 2) + "px";
+    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, REST.w, REST.tall);
+    // The screen's right edge is the edge he peeks over: his "up" is to the left, into the screen.
+    g.save(); g.translate(REST.w, REST.tall / 2); g.rotate(-Math.PI / 2);
+    g.beginPath(); g.rect(-2 * h, -3 * h, 4 * h, 3 * h); g.clip();
+    b.pose(p.pose); b.still(false); b.live(false);
+    b.lookAt(p.look ? [-p.look[1], p.look[0]] : null);                           // a point on the stage, in his turned frame
+    b.draw(g, 0, REST.sink * h, p.t, 2);
+    g.restore();
+  }
+
+  // ---- the whole small Blip, walking in to say it is done
+  const wc = $("walk"), wg = wc.getContext("2d");
+  let perf = null;
+  function walk(p) {
+    if (wc.width !== innerWidth * 2) { wc.width = innerWidth * 2; wc.height = innerHeight * 2; wc.style.width = innerWidth + "px"; wc.style.height = innerHeight + "px"; }
+    wg.setTransform(2, 0, 0, 2, 0, 0); wg.clearRect(0, 0, innerWidth, innerHeight);
+    if (!p) return;
+    wg.save();
+    if (p.face !== 1) { wg.translate(p.x, 0); wg.scale(p.face, 1); wg.translate(-p.x, 0); }   // as the app turns him (guide/body.js)
+    perf.draw(wg, p.x, p.y, p.H, p.now, 0);
+    wg.restore();
+  }
+
+  window.STAGE = {
+    app: APP,
+    /** A move of his, from now (ms on the film's clock). */
+    play(name, now, then) { perf.play(name, { now, ...(then ? { then } : {}) }); },
+    /** app: { left, top, z } of the app's page (z: how much bigger than its own size); caret: { x, y, h } | null; rest: { y, sink, pose, look, t } Blip at the edge;
+     *  walk: { x, y, H, face, now } | null the whole Blip; dt: seconds since the last. */
+    set(p) {
+      $("app").style.left = p.app.left + "px"; $("app").style.top = p.app.top + "px"; $("app").style.transform = `scale(${p.app.z})`;
+      const c = $("caret");
+      if (p.caret) { c.style.display = "block"; c.style.left = p.caret.x + "px"; c.style.top = p.caret.y + "px"; c.style.height = p.caret.h + "px"; } else c.style.display = "none";
+      rest(p.rest, p.dt);
+      walk(p.walk);
+    },
+  };
+  Promise.all([
+    new Promise((r) => $("app").addEventListener("load", r)),
+    // in the rest window's own order (rest.html): the catalog is written in the bots' motion language, which botTiles.js reads
+    ["knobs.js", "botTiles.js", "src/shared/blipCatalog.js", "src/shared/blipStarter.js", "src/shared/blip.js"].reduce((p, f) => p.then(() => script(desk + f)), Promise.resolve()),
+  ]).then(() => {
+    REST.blip = window.TailzuBlip.createBlip({ height: REST.h });
+    perf = window.TailzuBlip.createPerformer({ dpr: 2, reduced: false });
+    window.__ready = true;
+  });
+})();
+</script>

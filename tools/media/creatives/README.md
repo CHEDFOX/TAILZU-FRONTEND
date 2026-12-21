@@ -10,43 +10,30 @@ head.mjs       Blip's head as a rig: the refined icon's dotted head on paper (..
                written out in parts so his eye, lid, brow, antennae and mouth can move  ->  blipHead.js
 blipHead.js    written by head.mjs; do not edit by hand
 peek.html      creative 01, "Blip peeks at the type box": he comes up over the bottom edge and reads a query as it is typed
-ask.html       creative 02's stage: white, a small type box, Blip resting at the right edge (the app's rest window's own
-               drawing), and a frame for the desktop app's own Ask page
-ask.mjs        creative 02, "Ask, for real": captures the stage frame by frame while playing the app's part to the Ask page
+plan.mjs       Nudj's own screen for creative 02, made by the backend's own code  ->  planScreens.json
+planScreens.json  written by plan.mjs; do not edit by hand
+remind.html    creative 02's stage: white, with frames for the desktop app's own window page and its own Blip
+remind.mjs     creative 02, "A reminder, for real": captures the stage frame by frame
 out/           what a render writes (not in git)
 ```
 
-## Creative 02: the real Ask, captured
+## Creative 02: a reminder, with the app's own things
 
-Not drawn here: `ask.mjs` loads the desktop app's own pages (a checkout of TAILZU-DESKTOP beside this repository, or
-`--desk <path>`) and films them. Blip at the edge is `src/shared/blip.js` drawn as `src/dictation/rest/rest.js` draws him;
-the whole Blip and the card are `src/agent/guide/guide.html?layer=card` on its review clock, sent the messages
-`src/agent/ask.js` sends (where, show, heard, say, state, hide) and answered when it asks for its window to be moved. So a
-change to Blip's moves or to the card in the desktop app is in the next render.
-
-```sh
-PW_ROOT=$PW node tools/media/creatives/ask.mjs $PWD/tools/media/creatives/out --ratio 9x16,4x5,1x1 --poster 10.2
-PW_ROOT=$PW node tools/media/creatives/ask.mjs $PWD/tools/media/creatives/out/ask --stills 1,3,6,8,10,12 --log
-```
-
-`--q "<question>"` types another question; the answer, the times and his moves for each part (the page's own knobs) are
-at the top of `ask.mjs`. `--log` prints what the page asked of the app, and when.
-
-## Render
+Nothing in it is drawn here. A sentence is typed into Nudj's box; the to-do the app reads in it, its row in the list and
+the "Added ... Undo" under the box are the backend's own (`plan.mjs` runs `calendar/words.ts` readLine,
+`botsBots/planRows.ts` rowOf and `screens/bots/planPage.ts` on the sentence), drawn by the desktop app's own window page
+(`src/app/app.html`, its renderer told to paint that screen). Blip is the desktop's `src/shared/blip.js`: at the edge as
+the rest window draws him (`src/dictation/rest/rest.js`), whole as the app's small Blip plays his catalog (stroll, done).
+The film only says when. Both need the other repositories checked out beside this one (or `--desk`, `--back`).
 
 ```sh
-PW=$(npm root -g)/..                                   # or any dir whose node_modules has playwright
-PW_ROOT=$PW node tools/media/trailer/render.mjs $PWD/tools/media/creatives/out --page tools/media/creatives/peek.html \
-  --ratio 9x16,4x5,1x1 --name x0-blip-peek --poster 9.6                            # the films, with sound, and a still of each
-PW_ROOT=$PW node tools/media/trailer/render.mjs $PWD/tools/media/creatives/out --page tools/media/creatives/peek.html \
-  --ratio 9x16 --stills --every 0.4 --scale 0.33                                 # a contact sheet of the whole film
+node tools/media/creatives/plan.mjs --q "Remind me to tell the cat he's not the boss at 8 am"     # another sentence
+PW_ROOT=$PW node tools/media/creatives/remind.mjs $PWD/tools/media/creatives/out --ratio 9x16,4x5,1x1 --poster 7.6
+PW_ROOT=$PW node tools/media/creatives/remind.mjs $PWD/tools/media/creatives/out/remind --stills 1,3,5,7,9
 ```
 
-Give the output folder as a full path (the contact sheet needs one). A page lays itself out at any size, so one page gives
-the Reel (9x16), the feed post (4x5) and the square (1x1). Opened in a browser with no `?w=&h=`, a page plays in a loop.
-
-Another query, without touching the file: `--query "q=Find%20my%20keys.%0AThey%20are%20not%20in%20the%20fridge."`
-(`%0A` is a line break; about 26 letters fit on a line). `hint=` changes the grey words the box starts with.
+`plan.mjs` refuses a sentence the app would not add as a to-do for today or tomorrow, and prints what the app read in
+it. It runs the backend's code where its packages are: `TAILZU-BACKEND/tulmi` after `npm install` there, or `--work <dir>`.
 
 ## A new creative
 
