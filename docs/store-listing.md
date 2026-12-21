@@ -525,13 +525,13 @@ and set in a tall arch on a warm charcoal with grain, the watch standing in fron
 default; `card`, `studio`, `paper` and `photo` are the other looks tried). The first shot is its photograph alone, tinted and
 softened. On it: a
 title (heavy Geist in white, one word by hand in Caveat over the clay brush) and one watch, small, its case alone (no band), its
-display the app exactly as it is, black, with the time, and nothing laid over it. The first is the photograph and the title
+display the app exactly as it is, black, each shot at its own time of day, and nothing laid over it. The first is the photograph and the title
 alone. The app's screens are drawn as the watch app draws them (TAILZU-I-WATCH watch/: its palette and point sizes; Blip by
 the desktop's own figure and dither, in the app's moves, `watch-blip.js`); Inter stands in for the system font.
 
 | # | Key | Title | Photo | What of the app |
 | --- | --- | --- | --- | --- |
-| 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | none: the photograph and the title |
+| 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | the photograph's own watch shows Blip listening, warped onto its display |
 | 2 | talk | You talk / It works it out / It answers, *out loud* | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
 | 3 | now | Answer in *one tap* | a desk with a lamp and plants | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
 | 4 | bots | Your bots at a *glance* | cyclists at golden hour, from behind | Now, answered: the job's stage bar and every bot as its face |
