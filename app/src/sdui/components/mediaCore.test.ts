@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert";
 import {
-  MEDIA_LIMITS, ScanGate, barcodeTypes, cameraFacing, cameraMode, capturedUrl, clampRate, clampVolume, clock,
+  MEDIA_LIMITS, SHOT_LIMITS, ScanGate, ShotGate, barcodeTypes, cameraFacing, cameraMode, capturedUrl, clampRate, clampVolume, clock,
   contentFit, mediaInto, mediaUrl, progressOf, statusWrites, tickMs, type MediaStatus,
 } from "./mediaCore.ts";
 
@@ -94,4 +94,58 @@ test("only the state paths the node named are written, and only when something c
   assert.deepStrictEqual(statusWrites(into, first, { ...first, time: 5 }), [["t", 5], ["k", 0.5]]);
   assert.deepStrictEqual(statusWrites(into, first, { ...first, playing: false }), [["p", false]]);
   assert.deepStrictEqual(statusWrites(mediaInto({}), null, first), [], "a node that named no paths writes nothing");
+});
+
+// TestFlight 8.9.3 (91), an iPhone 12 mini on a video call: the camera was flipped, and the picture the call takes every five
+// seconds was asked for while the session was changing its input. AVCapturePhotoOutput raised, and nothing can catch that.
+test("no picture is asked for until the camera is running, nor while it changes lens", () => {
+  const g = new ShotGate();
+  const { settleMs, switchMaxMs } = SHOT_LIMITS;
+  assert.strictEqual(g.may(0), false, "the preview has not started: the first timer tick must not take one");
+  assert.strictEqual(g.may(60_000), false, "however long it has been");
+  g.ready(1000);
+  assert.strictEqual(g.may(1000), false, "running, but only just");
+  assert.strictEqual(g.may(1000 + settleMs - 1), false);
+  assert.strictEqual(g.may(1000 + settleMs), true);
+
+  // The flip: nothing until the camera says the new lens is in, and a moment after that.
+  g.change(5000);
+  assert.strictEqual(g.may(5000), false, "the very tick the crash was on");
+  assert.strictEqual(g.may(5300), false);
+  g.changed(5600);
+  assert.strictEqual(g.may(5600), false);
+  assert.strictEqual(g.may(5600 + settleMs), true);
+
+  // Two flips, one after the other: the first one's report does not open the gate for the second.
+  g.change(10_000);
+  g.changed(10_200);
+  g.change(10_300);
+  assert.strictEqual(g.may(10_200 + settleMs), false, "the second change is still on");
+  g.changed(10_700);
+  assert.strictEqual(g.may(10_700 + settleMs), true);
+});
+
+test("a camera that never says a change is done is waited for, and then trusted", () => {
+  const g = new ShotGate();
+  const { settleMs, switchMaxMs } = SHOT_LIMITS;
+  g.ready(0);
+  g.change(10_000);
+  assert.strictEqual(g.may(10_000 + switchMaxMs - 1), false);
+  assert.strictEqual(g.may(10_000 + switchMaxMs), false, "done at the limit, and then the same moment's quiet");
+  assert.strictEqual(g.may(10_000 + switchMaxMs + settleMs), true);
+  // A report with no change on (the lenses are also reported as the preview starts) changes nothing.
+  const h = new ShotGate();
+  h.changed(0);
+  assert.strictEqual(h.may(10_000), false, "it is not running");
+});
+
+test("a camera turned off must say it is running again before the next picture", () => {
+  const g = new ShotGate();
+  g.ready(0);
+  assert.strictEqual(g.may(5000), true);
+  g.stopped();
+  assert.strictEqual(g.may(6000), false);
+  assert.strictEqual(g.may(600_000), false);
+  g.ready(7000);
+  assert.strictEqual(g.may(7000 + SHOT_LIMITS.settleMs), true);
 });
