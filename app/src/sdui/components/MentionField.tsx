@@ -33,6 +33,7 @@ import { callEndpoint } from "../client";
 import type { ActionRef } from "../types";
 import { FooterField } from "./Screen";
 import { PasteBubble, sendPasted, usePasteHold } from "./pasteKey";
+import { SendPlane, type SendPlaneHandle } from "./SendPlane";
 import { useDraftKeep } from "../drafts/draftKeep";
 import { ThoughtContext } from "../bots/thought";
 import { PersonBotView } from "../bots/PersonBot";
@@ -162,6 +163,12 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
     keeper.sent();
     fire("onSubmit", draftOf(r.state));
   };
+
+  // The send key's plane takes off first and the words go when it has left, a fifth of a second later. What is sent is what is
+  // in the box THEN, so a letter typed in that moment goes too: the plane is handed this, never a `submit` of its own render.
+  const plane = useRef<SendPlaneHandle>(null);
+  const submitNow = useRef(submit);
+  submitNow.current = submit;
 
   // ---- the list over the words
   const row = (key: string, onPress: () => void, body: React.ReactNode, h = 48) => (
@@ -295,7 +302,7 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
               // Left empty as the keyboard goes: the thought it is in closes (a moment later, unless it is back).
               setTimeout(() => { if (!focused.current && !canSend(stRef.current) && !stRef.current.person && !stRef.current.bot && !stRef.current.menu) thought?.close(); }, 150);
             }}
-            onSubmitEditing={submit}
+            onSubmitEditing={() => (plane.current ? plane.current.fly(() => submitNow.current()) : submit())}
             submitBehavior="submit"
             returnKeyType="send"
             multiline
@@ -306,13 +313,8 @@ export const MentionField = ({ node, props, store, ctx, fire }: CompProps): Reac
             style={[{ flexGrow: 1, minWidth: 80, maxHeight: 120, paddingVertical: 8, paddingHorizontal: 0, fontFamily: FACE, fontWeight: "normal", fontSize: 15, lineHeight: 20, color: INK }, WEB_FIELD]}
           />
         </View>
-        {sendable && (
-          <Pressable accessibilityRole="button" accessibilityLabel={K.txt("ui.MentionField.send", "Send")} onPress={submit}
-            style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, backgroundColor: INK, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
-            {/* Send: an airplane seen from above, nose up, solid. The server's own glyph (TAILZU-BACKEND glyphs.ts `send`): the same path, the same size. */}
-            <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M12 1.8c1 0 1.6 1.4 1.6 3.2v4l8 6.6v1.9l-8-2.9-.3 4 2.7 2.3v1.3L12 21.2l-4 1v-1.3l2.7-2.3-.3-4-8 2.9v-1.9l8-6.6V5c0-1.8.6-3.2 1.6-3.2z" fill="#fff" stroke="#fff" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" /></Svg>
-          </Pressable>
-        )}
+        {/* Send: the airplane, which lands when the key arrives and takes off with the words (SendPlane.tsx). */}
+        {sendable && <SendPlane ref={plane} label={K.txt("ui.MentionField.send", "Send")} onSend={() => submitNow.current()} />}
       </View>
     </View>
   );
