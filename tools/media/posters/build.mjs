@@ -6,8 +6,8 @@
  *   PW_ROOT=<dir with playwright> node tools/media/posters/build.mjs [--only=name,name]
  *
  * plate/ holds each artwork with the earlier posters' words and mark taken out
- * (their buttons and cards are still in the picture; X0 Bot's are drawn over them,
- * in the same place and shape). The type and the layout are the earlier posters'
+ * (their cards are still in the picture, and X0 Bot's are drawn over them in the
+ * same place and shape; their buttons are out, so X0 Bot's can be small). The type and the layout are the earlier posters'
  * own, measured from them: Newsreader for the headline, light, with its stressed
  * lines in italic (gold, or cream where they were cream); Caveat where the headline
  * was written by hand; Instrument Sans for the labels and the button; Poppins for
@@ -40,7 +40,7 @@ const TAG = ["Your team", "of bots"];
  *   hand   { size, rot, lines: [{ x, y, t, gold }], stroke: [x0, y0, x1, y1] }
  *   tag    { right, y: [b1, b2], size, dim }        mark { x, y, s }   the app's icon where the old mark was
  *   word   { x | right | cx, y, size }  the name       line { cx | x, y, size, t }   a tracked line of capitals
- *   cta    { x, y, w, h, t, hand }                  url  { x | right, y, size, rule }
+ *   cta    { x, y, w, h }  a fifth of the poster wide      url  { x | right, y, size, rule }
  *   said / wrote  { x, y, w, h, bg, r, label, lab: { x, y, size }, body: { x, y, size, pitch, w }, t }
  */
 const POSTERS = [
@@ -61,22 +61,22 @@ const POSTERS = [
   { name: "lean-back", plate: "moon-chair", w: 509, h: 1024, k: 3,
     serif: { x: 40, y: [167, 211.5, 256, 300.5], size: 49, lines: [["Lean back", ""], ["and ramble.", "g"], ["Your bots", ""], ["handle it.", "g"]] },
     mark: { x: 40, y: 36, s: 20 }, word: { x: 67, y: 52.5, size: 17 }, tag: { right: 474, y: [44, 59.5], size: 9.2 },
-    cta: { x: 38, y: 932, w: 184, h: 49 }, url: { right: 472, y: 962, size: 8.6 } },
+    cta: { x: 40, y: 941, w: 104, h: 31 }, url: { right: 472, y: 962, size: 8.6 } },
   { name: "whole-list", plate: "window-cat", w: 384, h: 510, k: 3,
     serif: { x: 39, y: [341.5, 372.3, 403, 433.8], size: 34.5, lines: [["Dump the", ""], ["whole list.", "g"], ["Each bot", ""], ["takes its own.", "g"]] },
-    mark: { x: 28, y: 24, s: 17 }, word: { x: 51, y: 38, size: 14.5 }, cta: { x: 211, y: 454, w: 138, h: 36 } },
+    mark: { x: 28, y: 24, s: 17 }, word: { x: 51, y: 38, size: 14.5 }, cta: { x: 269, y: 460, w: 80, h: 24 } },
   { name: "talk-messy", plate: "lamp-desk", w: 386, h: 575, k: 3,
     serif: { x: 39, y: [131, 167, 203.5, 239.5], size: 40, lines: [["Talk it", ""], ["messy.", "g"], ["X0 Bot", ""], ["sends it clean.", "g"]] },
     mark: { x: 39, y: 34, s: 18 }, word: { x: 63, y: 49, size: 15.5 }, tag: { right: 364, y: [38.5, 52], size: 7.5 },
     said: { x: 39, y: 309, w: 184, h: 89, bg: "#2E2D29", r: 9, label: "You speak", lab: { x: 70, y: 329, size: 7.2 }, body: { x: 52, y: 347, size: 8.7, pitch: 12.6, w: 164 }, t: "hey so um can you send me that file whenever you get a chance also can you check the other one and let me know if it looks fine thanks" },
     wrote: { x: 39, y: 408, w: 184, h: 90, bg: "#F4ECDF", r: 9, label: "X0 Bot writes", lab: { x: 70, y: 427, size: 7.2 }, body: { x: 52, y: 445, size: 9.3, pitch: 13.4, w: 164 }, t: "Hey, could you send me that file when you get a chance? Also, could you check the other one and let me know if it looks fine? Thanks!" },
-    cta: { x: 38, y: 513, w: 152, h: 41 } },
+    cta: { x: 39, y: 522, w: 80, h: 24 } },
   { name: "say-it-once", plate: "sunset-mug", w: 386, h: 445, k: 3,
     serif: { x: 39, y: [110, 146, 181], size: 42, lines: [["Say it", ""], [["once, ", ""], ["a bot", "c"]], ["handles it.", ""]] },
     mark: { x: 39, y: 30, s: 18 }, word: { x: 63, y: 45, size: 15.5 }, tag: { right: 356, y: [37.5, 51], size: 7.5 },
-    cta: { x: 38, y: 378, w: 155, h: 40 } },
-  { name: "faster-than-fingers", plate: "night-typing", w: 1024, h: 1536, k: 2,
-    serif: { x: 108, y: [292, 376, 460, 544, 628], size: 90, lines: [["Say it", ""], ["and it’s", ""], ["typed faster", "g"], ["than your", ""], ["fingers.", ""]] },
+    cta: { x: 39, y: 386, w: 80, h: 24 } },
+  { name: "curious-minds", plate: "night-typing", w: 1024, h: 1536, k: 2,
+    serif: { x: 108, y: [304, 404, 504], size: 106, lines: [["A tool for", ""], ["curious", "g"], ["minds.", ""]] },
     mark: { x: 108, y: 70, s: 38 }, word: { x: 158, y: 102, size: 33 }, tag: { right: 951, y: [80, 100], size: 13, dim: true },
     said: { x: 258, y: 767, w: 276, h: 166, bg: "#252223", r: 17, wave: true, body: { x: 281, y: 841, size: 14.6, pitch: 21.6, w: 236 }, t: "ok so the deck is almost done um can we push the review to thursday and tell priya i’ll send it tonight" },
     wrote: { x: 289, y: 961, w: 274, h: 174, bg: "#F3EBE0", r: 19, label: "X0 Bot writes", lab: { x: 311, y: 1000, size: 9.6 }, body: { x: 311, y: 1040, size: 16.4, pitch: 23.4, w: 232 }, t: "The deck is almost done. Can we push the review to Thursday? Priya, I’ll send it tonight." },
@@ -86,7 +86,7 @@ const POSTERS = [
     mark: { x: 86, y: 62, s: 38 }, word: { x: 136, y: 94, size: 33 }, tag: { right: 868, y: [71, 91], size: 13 },
     said: { x: 90, y: 788, w: 376, h: 166, bg: "#262320", r: 18, label: "You speak", lab: { x: 149, y: 818, size: 11.5 }, body: { x: 110, y: 853, size: 18.2, pitch: 26.3, w: 338 }, t: "um uh wait no actually tell them friday works not thursday and say sorry for the back and forth and i’ll bring the samples" },
     wrote: { x: 93, y: 990, w: 373, h: 158, bg: "#F3EADD", r: 16, label: "X0 Bot writes", lab: { x: 150, y: 1018, size: 11.5 }, body: { x: 114, y: 1052, size: 19.4, pitch: 27.5, w: 334 }, t: "Friday works for me, not Thursday. Sorry for the back and forth! I’ll bring the samples. See you then." },
-    cta: { x: 80, y: 1462, w: 330, h: 71 }, url: { x: 90, y: 1612, size: 12.5 } },
+    cta: { x: 88, y: 1468, w: 190, h: 58 }, url: { x: 90, y: 1612, size: 12.5 } },
 ];
 // The earlier posters' own words, for --cal.
 const ORIG = { serif4: [["Ramble like", ""], ["a maniac.", "g"], ["Send like", ""], ["a genius.", "g"]], your: [["Your", ""], ["thoughts,", ""], ["beautifully", "g"], ["written.", "g"]] };
@@ -152,7 +152,7 @@ function html(P) {
   if (P.cta) { const C = P.cta, cy = C.y + C.h / 2, fs0 = C.h * .34, as = C.h * .3, gap = C.h * .2, tw = fs0 * 5.35, x0 = C.x + (C.w - tw - gap - as) / 2;
     o.push(`<rect x="${C.x}" y="${C.y}" width="${C.w}" height="${C.h}" rx="${C.h / 2}" fill="${PAPER}"/>`);
     o.push(`<text id="ctat" x="${x0}" y="${cy + fs0 * .35}" font-family="Sans" font-weight="600" font-size="${fs0}" letter-spacing="${fs0 * .005}" fill="${INK}">Try X0 Bot</text>`);
-    o.push(`<g id="ctaa">${arrow(x0 + tw + gap, cy - as / 2, as, INK, 1.7)}</g>`); }
+    o.push(`<g id="ctaa">${arrow(x0 + tw + gap, cy - as / 2, as, INK, Math.max(.8, as * .1))}</g>`); }
   return `<!doctype html><meta charset="utf-8"><style>${css}</style><div id="p" style="width:${P.w}px;height:${P.h}px">
 <img class="plate" src="${url(`posters/plate/${P.plate}.jpg`)}">
 <svg class="type" viewBox="0 0 ${P.w} ${P.h}" xmlns="http://www.w3.org/2000/svg">${o.join("\n")}</svg>
