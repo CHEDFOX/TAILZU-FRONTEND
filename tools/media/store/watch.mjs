@@ -369,6 +369,9 @@ const { chromium } = playwright();
 const browser = await chromium.launch();
 // A page is written to a file and opened from there: a page set from a string has no origin, and may load no file beside it.
 const pages = fs.mkdtempSync(path.join(OUT, ".watch-pages-"));
+// The working folders go even when a shot fails (a photograph that cannot cover its shot stops the build).
+const working = [pages];
+process.on("exit", () => { for (const d of working) fs.rmSync(d, { recursive: true, force: true }); });
 let n = 0;
 async function open(page, html) {
   const file = path.join(pages, `p${n++}.html`);
@@ -379,6 +382,7 @@ async function open(page, html) {
 // The app's screens first, at 4x (the 422 x 514 display, twice over): every watch shot and the iPhone frame show one. The
 // hero's is Blip listening, bigger, as it reads on a watch seen across a photograph.
 const tmp = fs.mkdtempSync(path.join(OUT, ".watch-"));
+working.push(tmp);
 const screens = {};
 for (const shot of [...SHOTS.filter((s) => !s.hero), { key: "talkBig", time: "8:42", blip: { move: "listen", t: 0.62, v: 0.85, size: 0.62, foot: 0.07 } }, { key: "hero", time: "6:30", blip: { move: "listen", t: 0.62, v: 0.85, size: 0.72, foot: 0.1 } }]) {
   const w = 211, h = 257;
