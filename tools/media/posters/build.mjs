@@ -44,18 +44,18 @@ const TAG = ["Your team", "of bots"];
  *   said / wrote  { x, y, w, h, bg, r, label, lab: { x, y, size }, body: { x, y, size, pitch, w }, t }
  */
 const POSTERS = [
-  { name: "say-it-square", plate: "square-talk", w: 1254, h: 1254, k: 2,
-    hand: { size: 80, rot: -9, lines: [{ x: 102, y: 332, t: "Say it" }, { x: 104, y: 400, t: "out loud," }, { x: 108, y: 470, t: "your bots", gold: true }, { x: 120, y: 540, t: "handle it." }], stroke: [148, 578, 230, 552] },
+  { name: "go-on-ramble-square", plate: "square-talk", w: 1254, h: 1254, k: 2,
+    hand: { size: 80, rot: -9, lines: [{ x: 102, y: 332, t: "Go on," }, { x: 104, y: 400, t: "ramble." }, { x: 108, y: 470, t: "Your bots", gold: true }, { x: 120, y: 540, t: "catch it all." }], stroke: [148, 578, 230, 552] },
     shade: [250, 420, 330, 300, .5], mark: { x: 548, y: 1090, s: 38 }, word: { x: 598, y: 1122, size: 36 }, line: { cx: 630, y: 1170, size: 12.5, t: "Your team of bots" } },
-  { name: "say-it-desk", plate: "square-desk", w: 1254, h: 1254, k: 2,
-    serif: { x: 100, y: [291, 374, 457, 540], size: 86, lines: [["Say it", ""], ["out loud,", ""], ["your bots", "g"], ["handle it.", "g"]] },
+  { name: "stay-curious", plate: "square-desk", w: 1254, h: 1254, k: 2,
+    serif: { x: 100, y: [291, 374, 457, 540], size: 86, lines: [["Stay", ""], ["curious,", ""], ["we’ll handle", "g"], ["the rest.", "g"]] },
     rule: { x: 102, y: 612, w: 58 }, line: { x: 102, y: 652, size: 13, t: "Your team of bots" },
     mark: { x: 100, y: 78, s: 38 }, word: { x: 150, y: 110, size: 34 }, sticker: { x: 1166, y: 934, w: 64 } },
-  { name: "say-it-wide", plate: "wide-talk", w: 1728, h: 910, k: 2,
-    hand: { size: 78, rot: -10, lines: [{ x: 200, y: 214, t: "Say it" }, { x: 202, y: 280, t: "out loud," }, { x: 216, y: 346, t: "your bots", gold: true }, { x: 220, y: 404, t: "handle it." }], stroke: [230, 452, 332, 424] },
+  { name: "go-on-ramble-wide", plate: "wide-talk", w: 1728, h: 910, k: 2,
+    hand: { size: 78, rot: -10, lines: [{ x: 200, y: 214, t: "Go on," }, { x: 202, y: 280, t: "ramble." }, { x: 216, y: 346, t: "Your bots", gold: true }, { x: 220, y: 404, t: "catch it all." }], stroke: [230, 452, 332, 424] },
     shade: [340, 300, 330, 280, .45], mark: { x: 784, y: 774, s: 36 }, word: { x: 832, y: 804, size: 34 }, line: { cx: 866, y: 850, size: 12.5, t: "Your team of bots" } },
-  { name: "say-it-tall", plate: "tall-talk", w: 941, h: 1672, k: 2,
-    serif: { x: 72, y: [573, 634.5, 696, 757.5], size: 65, lines: [["Say it", ""], ["out loud,", ""], ["your bots", "g"], ["handle it.", "g"]] }, squiggle: { x: 76, y: 800, w: 150 },
+  { name: "go-on-ramble-tall", plate: "tall-talk", w: 941, h: 1672, k: 2,
+    serif: { x: 72, y: [573, 634.5, 696, 757.5], size: 65, lines: [["Go on,", ""], ["ramble.", ""], ["Your bots", "g"], ["catch it all.", "g"]] }, squiggle: { x: 76, y: 800, w: 150 },
     mark: { x: 393, y: 1526, s: 34 }, word: { x: 438, y: 1554, size: 32 }, line: { cx: 470, y: 1600, size: 11.5, t: "Your team of bots" } },
 
   { name: "lean-back", plate: "moon-chair", w: 509, h: 1024, k: 3,
