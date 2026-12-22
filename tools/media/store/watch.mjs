@@ -17,7 +17,7 @@
 // point sizes at the watch's 2x; Blip by the desktop's own figure and dither and the app's moves (watch-blip.js). The watch
 // app's text is the system font; Inter stands in for it.
 // The iPhone frame is build.mjs's look: white paper, the heavy Geist headline with one word by hand over the brush in ink
-// (it is no one bot's), and one watch, small, its case alone, Blip listening on its display.
+// (it is no one bot's), and the watch shots' arch and watch on white.
 //
 // Needs Playwright's Chromium (as build.mjs).
 import fs from "node:fs";
@@ -211,7 +211,10 @@ const caseSize = (sw) => ({ cw: sw * 1.14, ch: sw * 514 / 422 + sw * 0.14 });
 // on warm paper, the watch over its corner. studio: a warm charcoal, lit from behind the
 // watch in Blip's amber, with fine grain. paper: the iPhone set's white. photo: the photograph sharp, graded as one shoot
 // (lifted blacks, a warm cast, a vignette, grain) and shaded only where the title sits. The hero is always its photograph.
-const LOOK = process.env.LOOK || "arch";
+const LOOK = process.env.LOOK || "frame";
+// The watch case's height, as a share of the shot's, by look; and whether the title sits left (an editorial page) or centred.
+const WATCH_H = { arch: 0.5, card: 0.5, bleed: 0.6, frame: 0.55 }[LOOK] ?? 0.56;
+const LEFT = ["card", "bleed", "frame"].includes(LOOK);
 const GRAIN = (o) => `<svg style="position:absolute;inset:0;width:100%;height:100%;opacity:${o};mix-blend-mode:overlay" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .7 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
 function backdrop(shot, w, h, screen) {
   const photo = (sharp) => `<div style="position:absolute;inset:${sharp ? 0 : -12}px;background:url(${url(path.join(PHOTOS, shot.photo))}) center/cover;filter:brightness(.82) contrast(1.08) saturate(.92) sepia(.1)${sharp ? "" : " blur(.7px)"}"></div>
@@ -262,6 +265,17 @@ function backdrop(shot, w, h, screen) {
         <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(14,9,6,.35))"></div>
       </div>${GRAIN(dark ? 0.12 : 0.07)}`;
   }
+  const graded = `<div style="position:absolute;inset:0;background:url(${url(path.join(PHOTOS, shot.photo))}) ${shot.focus ?? "center"}/${shot.zoom ?? "cover"} no-repeat;filter:brightness(.88) contrast(1.1) saturate(.92) sepia(.12)"></div>
+        <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:.4"></div>`;
+  if (LOOK === "bleed") return `<div style="position:absolute;inset:0;background:#0e0b09"></div>
+      <div id="win" style="position:absolute;left:0;right:0;top:0;overflow:hidden">${graded}
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,11,9,.85) 0%,rgba(14,11,9,.3) 30%,rgba(14,11,9,0) 48%,rgba(14,11,9,0) 62%,#0e0b09 100%)"></div>
+      </div>
+      <div id="glow" style="position:absolute;left:50%;width:${w * 1.1}px;height:${h * 0.5}px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(232,162,60,.28),rgba(201,104,63,.1) 55%,transparent)"></div>${GRAIN(0.11)}`;
+  if (LOOK === "frame") return `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#1c1714,#0e0b09)"></div>
+      <div id="win" style="position:absolute;overflow:hidden;border-radius:${w}px ${w}px ${w * 0.04}px ${w * 0.04}px">${graded}
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(14,9,6,.45))"></div>
+      </div>${GRAIN(0.12)}`;
   if (LOOK === "photo") return `${photo(true)}
     <div style="position:absolute;inset:0;background:radial-gradient(130% 90% at 50% 60%,transparent 40%,rgba(10,6,3,.55) 100%),linear-gradient(180deg,rgba(14,9,6,.78) 0%,rgba(14,9,6,.25) 34%,rgba(14,9,6,0) 55%)"></div>${GRAIN(0.1)}`;
   return `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#1b1714 0%,#100d0b 55%,#0a0807 100%)"></div>
@@ -274,13 +288,13 @@ function shotPage(shot, w, h, screen) {
   const pad = w * 0.075, ink = (LOOK === "paper" || LOOK === "card") && !shot.hero ? "#0A0A0A" : "#fff";
   const bg = backdrop(shot, w, h, screen);
   const size = shot.hero ? w * 0.15 : w * (shot.size ?? 0.088);
-  const head = `<div id="head" style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero || LOOK === "card" ? "" : "text-align:center"}">
+  const head = `<div id="head" style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero || LEFT ? "" : "text-align:center"}">
     <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:${shot.line ?? 1.04};letter-spacing:-.04em;color:${ink};${ink === "#fff" ? "text-shadow:0 1px 8px rgba(0,0,0,.3)" : ""}">${hand(shot.title, CLAY_UL)}</h1>${
     shot.sub ? `<div style="margin-top:${h * 0.018}px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.054}px;line-height:1.3;letter-spacing:-.01em;text-wrap:balance;color:${ink === "#fff" ? "rgba(255,255,255,.72)" : "rgba(10,10,10,.65)"}">${shot.sub}</div>` : ""}</div>`;
   let dev = "";
   if (!shot.hero) {
     // Small, for room round it: the case a little over half the height, in the middle of what the title leaves (place()).
-    const sw = (h * (LOOK === "arch" || LOOK === "card" ? 0.5 : 0.56)) / (514 / 422 + 0.14), { cw } = caseSize(sw);
+    const sw = (h * WATCH_H) / (514 / 422 + 0.14), { cw } = caseSize(sw);
     dev = `<div id="dev" style="position:absolute;left:0;top:0;width:${w}px">${watchCase((w - cw) / 2, 0, sw, screen, LOOK === "paper" || LOOK === "card" ? `0 ${h * 0.025}px ${h * 0.06}px rgba(0,0,0,.22)` : `0 ${h * 0.03}px ${h * 0.08}px rgba(0,0,0,.6)`)}</div>`;
   }
   return `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -288,9 +302,20 @@ function shotPage(shot, w, h, screen) {
     body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>${bg}${head}${dev}
     <script>window.place = function () {
       var d = document.getElementById("dev"); if (!d) return;
-      var b = document.getElementById("head").getBoundingClientRect().bottom, ch = ${shot.hero ? 0 : h * (LOOK === "arch" || LOOK === "card" ? 0.5 : 0.56)};
+      var b = document.getElementById("head").getBoundingClientRect().bottom, ch = ${shot.hero ? 0 : h * WATCH_H};
       var win = document.getElementById("win");
-      if (win && "${LOOK}" === "arch") {
+      if (win && "${LOOK}" === "bleed") {
+        // The photograph from the top down to the watch's middle, fading into the ground; the watch straddles it, lit from below.
+        var top = ${h * 0.955} - ch;
+        d.style.top = top + "px"; win.style.height = (top + ch * 0.62) + "px";
+        var g = document.getElementById("glow"); g.style.top = (top + ch * 0.55) + "px";
+      } else if (win && "${LOOK}" === "frame") {
+        // A wide arch under the title; the watch smaller, low and to the right, over the arch's corner.
+        var top = b + ${h * 0.04}, ww = ${w * 0.86}, cw = ch * 1.14 / (514 / 422 + 0.14);
+        Object.assign(win.style, { left: ${w * 0.07} + "px", width: ww + "px", top: top + "px", height: (${h * 0.9} - top) + "px" });
+        d.style.top = (${h * 0.975} - ch) + "px";
+        d.style.left = (${w} - cw * 1.05 - ${w * 0.035} - (${w} - cw) / 2) + "px";
+      } else if (win && "${LOOK}" === "arch") {
         // The arch: from under the title to near the foot; the watch stands in front of its lower half.
         var top = b + ${h * 0.04}, ww = ${w * 0.74};
         Object.assign(win.style, { left: (${w} - ww) / 2 + "px", width: ww + "px", top: top + "px", height: (${h * 0.9} - top) + "px" });
@@ -309,15 +334,22 @@ function framePage(W, H, screen) {
   const u = W / 1320, tall = H / W > 2;
   const head = { top: (tall ? 150 : 92) * u, left: (tall ? 84 : 72) * u, size: (tall ? 104 : 96) * u };
   const ul = url(path.join(OUT, "art/underline-0a0a0a.png"));
-  // One watch, big, its case alone: Blip listening on its display.
-  const sw = 760 * u, { cw, ch } = caseSize(sw), top = (head.top + head.size * 2.4 + H - ch) / 2;
+  // The watch shots' composition on the iPhone set's white: a wide arch of the walk at sunset under the headline, and the
+  // watch, its case alone, low and to the right over the arch's corner, Blip listening on its display.
+  const archTop = head.top + head.size * 2.6, archBottom = H * (tall ? 0.8 : 0.79), aw = W - head.left * 2;
+  const sw = 620 * u, { cw, ch } = caseSize(sw), wy = H * (tall ? 0.93 : 0.935) - ch, wx = W - cw * 1.05 - 56 * u;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{width:${W}px;height:${H}px;overflow:hidden;background:#FFFFFF}
     body{position:relative;font-family:Geist,sans-serif;color:#0A0A0A;-webkit-font-smoothing:antialiased}${fontsCss}
   </style></head><body>
     <h1 style="position:absolute;left:${head.left}px;right:${120 * u}px;top:${head.top}px;font-weight:800;font-size:${head.size}px;line-height:1.02;letter-spacing:-.045em">${hand("Talk to it on\nyour *wrist*", ul)}</h1>
-    ${watchCase((W - cw) / 2 - 10 * u, top, sw, screen, `0 ${40 * u}px ${90 * u}px rgba(0,0,0,.28)`)}
+    <div style="position:absolute;left:${head.left}px;top:${archTop}px;width:${aw}px;height:${archBottom - archTop}px;overflow:hidden;border-radius:${W}px ${W}px ${36 * u}px ${36 * u}px">
+      <div style="position:absolute;inset:0;background:url(${url(path.join(PHOTOS, "walk.jpg"))}) center/cover;filter:brightness(.88) contrast(1.1) saturate(.92) sepia(.12)"></div>
+      <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:.4"></div>
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(14,9,6,.4))"></div>
+    </div>
+    ${watchCase(wx, wy, sw, screen, `0 ${40 * u}px ${90 * u}px rgba(0,0,0,.32)`)}
   </body></html>`;
 }
 
