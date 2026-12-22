@@ -18,6 +18,15 @@
     (no query)                       every film playing, every poster, for review
 
   Rendered by render-social.mjs into tools/media/promo.
+
+  X0 BOT. The product is X0 Bot now and the keyboard is its bot Keylessbord.
+  Seven of these films are X0 Bot's (marked `x0: true`; they render as
+  x0-*.mp4): to Maa, to him, Hinglish to Spanish, the iPhone lesson, the
+  Cursor lesson, the Zara lesson and Time back. They show the app as it is
+  served today (the keyboard's X0 key with the bot in its window, the one
+  held key on a Mac, Blip in the pill's place, the desktop app's own white
+  pages) in X0 Bot's system: see "X0 BOT: THE BRAND'S OWN LAYER" below.
+  The rest are still the films of the product as it was.
 -->
 <html lang="en">
 <head>
@@ -47,6 +56,8 @@
 <script src="voice/downloads.js"></script>
 <script src="voice/due.js"></script>
 <script src="voice/pay.js"></script>
+<script src="trailer/engine.js"></script>
+<script src="ad/adkit.js"></script>
 <script>
 (function () {
 "use strict";
@@ -1087,6 +1098,173 @@ function underline(ctx, lay, from, to, ox, oy, dy, p, color, width) {
   ctx.restore();
 }
 
+// ---- X0 BOT: THE BRAND'S OWN LAYER ---------------------------------------------------
+/**
+ * These films were made when the keyboard was the product. The product is
+ * X0 Bot now, a team of bots, and the keyboard is one of them: Keylessbord
+ * (the bot whose id is still "keybot": TAILZU-BACKEND tulmi/src/bots/builtin.ts),
+ * its face the black head with a clay visor (app/faces/face-clay.png, a copy of
+ * the backend's tulmi/faces/face-clay.png). A film
+ * marked `x0: true` keeps what it shows (the phone, the Mac, the dictation)
+ * and takes X0 Bot's system for everything round it, from the campaign's own
+ * kit (trailer/engine.js, ad/adkit.js; the rules are bible.json's `system`):
+ * white paper for the stage, ink, Geist, what is SAID in Caveat on the
+ * voice's clock, Keylessbord's clay for the one accent, a taped card for what
+ * Keylessbord wrote or has to tell you, Blip standing on its edge, a two-line
+ * headline with one word by hand and one brush underline, and an end card
+ * to seal it. The bot on screen is Blip, as the app draws him (app/blip),
+ * and the app's own icon (the visor): the campaign's painted hero, the black
+ * face with cream eyes, is no longer the app's and is not drawn here. XB.on is set for the film being drawn, so a film that
+ * is not marked draws exactly as it did.
+ */
+const XB = { on: false, plate: false, A: null, rig: null, ink: "#0A0A0A", grey: "#5C5C5C", line: "#E6E6E6", clay: "#A9573A", stampTop: "Coming soon", HEAD_S: 3.4, END_S: window.AD ? window.AD.END_S : 4.9 };
+XB.CLOSE_S = XB.HEAD_S + XB.END_S;
+const GEIST = `"Geist",${SCRIPTS},system-ui,sans-serif`, GMONO = `"GeistMono","IBM Plex Mono",monospace`, CAVEAT = `"Caveat",${SCRIPTS},cursive`;
+const gf = (px, weight = 400) => `${weight} ${Math.max(1, px)}px ${GEIST}`;
+const hf = (px, weight = 700) => `${weight} ${Math.max(1, px)}px ${CAVEAT}`;
+function loadBrand() {
+  if (!window.X0 || !window.AD) return Promise.resolve();
+  const man = { paper: "components/paper.jpg", tape: "components/tape-grey.png", mark: "components/mark-x0-ink.png", stamp: "components/pen-stamp.png",
+    "ul-clay": "../store/out/art/underline-a9573a.png", "face-clay": "../app/faces/face-clay.png", icon: "../../../app/assets/icon.png" };
+  return Promise.all([window.X0.fonts(), window.X0.load(man)]).then(([, A]) => { XB.A = A; });
+}
+/** The stage: white cotton paper, its grain faint. `a` lays it over what is there (a scene leaving). */
+function paper(ctx, w, h, a = 1) {
+  if (!(a > 0)) return;
+  ctx.save(); ctx.globalAlpha *= clamp(a); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, w, h);
+  if (XB.A) window.X0.cover(ctx, XB.A.paper, 0, 0, w, h, { alpha: .9 }); ctx.restore();
+}
+/** A lesson's pose, as one of Blip's (app/blip). */
+const BLIP_POSE = { present: "wave-l", tap: "listen-s", tada: "tada-s", thumbs: "thumbs-s", shrug: "think-s", wave: "wave-l", neutral: "wave-l" };
+/** Blip standing on an edge: his feet on (cx, y), `hgt` tall, stepping up onto it as `k` goes 0..1. */
+function blipOn(ctx, pose, t, cx, y, hgt, k) {
+  if (!(k > 0)) return; const e = E.out(clamp(k));
+  ctx.save(); ctx.imageSmoothingEnabled = false; blipAt(ctx, pose, t, cx, y + 8 + (1 - e) * 26, hgt, 0, Math.min(1, k * 2.5)); ctx.restore();
+}
+/**
+ * A taped card: white paper pressed on, a strip of tape, Keylessbord's
+ * head and name at the top left, a small grey line (whose phone it is), then
+ * what was written, in ink. `k` presses it in. Returns its box.
+ */
+function tapedCard(ctx, o) {
+  const k = clamp(o.k ?? 1); if (k <= 0) return null;
+  const A = XB.A, x = o.x, y = o.y, w = o.w, pad = 40, size = o.size ?? 36, lh = Math.round(size * 1.42);
+  const lay = o.text ? layout(ctx, o.text, gf(size, o.weight ?? 500), w - pad * 2, lh) : { lines: [] };
+  const headH = o.bare ? 0 : 64, h = o.h ?? pad + headH + (o.note ? 46 : 16) + lay.lines.length * lh + pad - 14, cx = x + w / 2, cy = y + h / 2;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(o.rot ?? 0); const press = 1.12 - .12 * E.expo(k); ctx.scale(press, press); ctx.translate(-cx, -cy); ctx.globalAlpha *= Math.min(1, k * 2.2);
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,.16)"; ctx.shadowBlur = 44; ctx.shadowOffsetY = 16; ctx.fillStyle = "#FFFFFF"; rr(ctx, x, y, w, h, 26); ctx.fill(); ctx.restore();
+  if (A) { ctx.save(); rr(ctx, x, y, w, h, 26); ctx.clip(); window.X0.cover(ctx, A.paper, x, y, w, h, { alpha: .8 }); ctx.restore(); }
+  ctx.strokeStyle = XB.line; ctx.lineWidth = 2; rr(ctx, x, y, w, h, 26); ctx.stroke();
+  let ly = y + pad;
+  if (!o.bare) {
+    if (A) ctx.drawImage(A["face-clay"], x + pad - 6, ly - 6, 64, 64);
+    text(ctx, o.name ?? "Keylessbord", x + pad + 72, ly + 38, gf(32, 600), XB.clay);
+    if (o.tag) { ctx.save(); ctx.font = gf(32, 600); const nw = ctx.measureText(o.name ?? "Keylessbord").width; ctx.restore(); text(ctx, o.tag.toUpperCase(), x + pad + 72 + nw + 22, ly + 36, `400 20px ${GMONO}`, XB.grey, 1, "left", 3); }
+    ly += headH;
+  }
+  if (o.note) { text(ctx, o.note, x + pad, ly + 34, gf(26, 400), XB.grey); ly += 46; } else ly += 16;
+  lay.lines.forEach((ln, i) => text(ctx, ln, x + pad, ly + size + i * lh, lay.font, XB.ink));
+  if (o.draw) o.draw(x + pad, ly, w - pad * 2);
+  if (A && !o.noTape) { const tw = 210, th = tw * A.tape.height / A.tape.width; ctx.save(); ctx.translate(x + (o.tapeAt ?? .3) * w, y + 2); ctx.rotate(o.tapeRot ?? -.07); ctx.globalAlpha *= .92; ctx.drawImage(A.tape, -tw / 2, -th / 2, tw, th); ctx.restore(); }
+  ctx.restore();
+  return { x, y, w, h };
+}
+/**
+ * The headline that closes a film: two lines of heavy Geist in ink on paper,
+ * no full stop, one word by hand in Caveat with Keylessbord's brush underline
+ * under it. Above it Keylessbord's head and a small line; under it one line of
+ * what it means. Sized to its longer line, inside the safe area.
+ *   o: { eyebrow, lines: [a, b], hand: [line, word], sub, y (first baseline), x }
+ */
+function x0Headline(ctx, w, t, o) {
+  const X = window.X0, A = XB.A, x = o.x ?? 80, maxW = w - x - 130;
+  const mk = (size) => o.lines.map((s, i) => X.layout(ctx, s.split(" ").map((wd) => (o.hand && o.hand[0] === i && wd === o.hand[1] ? { text: wd, hand: true, handWeight: 700, scale: 1.16 } : { text: wd })), { x, y: 0, size, weight: 900, color: XB.ink }));
+  let size = o.size ?? 128, lines = mk(size); const widest = Math.max(...lines.map((l) => l.w)); if (widest > maxW) { size = Math.floor(size * maxW / widest); lines = mk(size); }
+  const y1 = o.y ?? 520, pitch = size * 1.16, at = [.3, .62], handAt = .95, ulAt = 1.2;
+  if (o.eyebrow) { const k = E.out(seg(t, .08, .5)); ctx.save(); ctx.globalAlpha *= k; if (A) ctx.drawImage(A["face-clay"], x - 6, y1 - size - 118, 64, 64); text(ctx, o.eyebrow, x + 72, y1 - size - 74, gf(34, 500), XB.grey); ctx.restore(); }
+  lines.forEach((line, i) => {
+    const by = y1 + i * pitch; if (t < at[i]) return;
+    line.words.forEach((wd) => { wd.y = by + wd.dy; });
+    const k = E.out(seg(t, at[i], at[i] + .26));
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 20, by - size * 1.3, (line.w + 60) * k, size * 1.8); ctx.clip(); X.drawLine(ctx, line, (j, wd) => (wd.hand ? { a: 0 } : { a: 1 })); ctx.restore();
+    const hw = line.words.find((wd) => wd.hand);
+    if (hw && t >= handAt) {
+      const kh = E.out(seg(t, handAt, handAt + .26));
+      ctx.save(); ctx.beginPath(); ctx.rect(hw.x - 10, by - size * 1.3, (hw.w + 40) * kh, size * 1.9); ctx.clip(); X.drawLine(ctx, { words: [hw] }); ctx.restore();
+      if (A && !o.noUl && t >= ulAt) { const im = A["ul-clay"], uw = hw.w * 1.08, uh = Math.max(24, uw * im.height / im.width * 1.15); X.reveal(ctx, im, hw.x - (uw - hw.w) / 2 + 8, hw.y + size * .12, uw, uh, E.out(seg(t, ulAt, ulAt + .32)), "x", { rot: -.012, rag: 10, seed: 2 }); }
+    }
+  });
+  const subY = y1 + pitch + size * .5 + 44;
+  if (o.sub) text(ctx, o.sub, x, subY, gf(o.subSize ?? 38, 400), XB.ink, E.out(seg(t, 1.35, 1.8)));
+  return { size, bottom: o.sub ? subY + 20 : y1 + pitch + size * .3 };
+}
+/**
+ * How an X0 film closes, from `t` = 0: the paper, the headline (and whatever
+ * `o.extra(ctx, t, below)` adds under it: the taped card of what landed),
+ * then at XB.HEAD_S the end card slides up over it (x0EndCard).
+ */
+function x0Close(ctx, w, h, t, o) {
+  paper(ctx, w, h);
+  if (t < XB.HEAD_S + .6) { const m = x0Headline(ctx, w, t, o); if (o.extra) o.extra(ctx, t, m.bottom); }
+  x0EndCard(ctx, t - XB.HEAD_S, o.end);
+}
+/**
+ * The end card, from `te` = 0: a white sheet slides up; the app's icon (the
+ * visor) and Blip beside it, waving; the painted X0 in three strokes; the
+ * line; the stamped address. The campaign's timing (ad/adkit.js endCard),
+ * without its hero.
+ */
+function x0EndCard(ctx, te, o = {}) {
+  if (te < 0 || !window.AD || !XB.A) return;
+  const X = window.X0, A = XB.A, F = (n) => n / 30, fr = (t, t0, d) => clamp((t - t0) / d);
+  const kin = E.expo(fr(te, 0, F(14))), dy = (1 - kin) * 1920;
+  ctx.save(); ctx.translate(0, dy);
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 60; ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, 1080, 1960); ctx.restore();
+  X.cover(ctx, A.paper, 0, 0, 1080, 1920, { alpha: .9 });
+  // The icon, pressed on.
+  const ki = fr(te, F(16), F(8)); if (ki > 0) { const s = 300, x = 80, y = 380, sc = 1.1 - .1 * E.expo(ki);
+    ctx.save(); ctx.globalAlpha *= Math.min(1, ki * 2); ctx.translate(x + s / 2, y + s / 2); ctx.scale(sc, sc); ctx.translate(-(x + s / 2), -(y + s / 2));
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16; ctx.fillStyle = "#101010"; rr(ctx, x, y, s, s, s * .225); ctx.fill(); ctx.restore();
+    ctx.save(); rr(ctx, x, y, s, s, s * .225); ctx.clip(); ctx.imageSmoothingQuality = "high"; ctx.drawImage(A.icon, x, y, s, s); ctx.restore(); ctx.restore(); }
+  blipOn(ctx, "wave-l", te, 560, 672, 300, fr(te, F(34), F(14)));
+  window.AD.markPaint({ ctx, A }, 80, 760, 460, fr(te, F(24), F(6)), fr(te, F(30), F(6)), E.io(fr(te, F(36), F(16))));
+  const kl = E.out(fr(te, F(58), F(9))); if (kl > 0) { ctx.save(); ctx.beginPath(); ctx.rect(60, 1050, 1000 * kl, 100); ctx.clip(); X.text(ctx, o.line ?? "Your team of bots", 80, 1115, X.font(600, 60), XB.ink); ctx.restore(); }
+  const ks = fr(te, F(70), F(4)); if (ks > 0) { const sw = 560, sh = sw * A.stamp.height / A.stamp.width, sx = 80, sy = 1185 + (150 - sh) / 2;
+    ctx.save(); ctx.translate(sx + sw / 2, sy + sh / 2); ctx.rotate(-.045); const ps = 1.08 - .08 * E.expo(ks); ctx.scale(ps, ps); ctx.translate(-(sx + sw / 2), -(sy + sh / 2));
+    ctx.drawImage(A.stamp, sx, sy, sw, sh);
+    X.text(ctx, o.stampTop ?? XB.stampTop, sx + 40, sy + sh * .4, X.font(500, 38), "#555555");
+    const uf = X.font(700, 58), ux = sx + 40, uy = sy + sh * .8; X.text(ctx, "x0bot.com", ux, uy, uf, "#111111");
+    // The 0 of the address is a zero: a slash through it, as the campaign's stamp has.
+    const zx = ux + X.width(ctx, "x", uf), zw = X.width(ctx, "0", uf); ctx.strokeStyle = "#111111"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(zx + zw * .72, uy - 58 * .66); ctx.lineTo(zx + zw * .28, uy - 58 * .06); ctx.stroke();
+    ctx.restore(); }
+  ctx.restore();
+}
+/** The close's sounds, in this page's own kinds (sound.mjs), from film time `t0`. */
+function x0CloseCues(t0, card = true) {
+  const e = t0 + XB.HEAD_S, c = [{ at: t0 + .3, kind: "land", gain: .7 }, { at: t0 + .62, kind: "land", gain: .7 }, { at: t0 + .95, kind: "write", gain: .9 }];
+  if (card) c.push({ at: t0 + 1.7, kind: "land", gain: .5 });
+  return c.concat(x0EndCues(e));
+}
+function x0EndCues(e) { return [{ at: e, kind: "open", gain: .8 }, { at: e + .47, kind: "land", gain: .6 }, { at: e + .8, kind: "write", gain: .8 }, { at: e + 1.0, kind: "land", gain: .45 }, { at: e + 1.93, kind: "write", gain: .6 }, { at: e + 2.33, kind: "land", gain: .7 }, { at: e + 2.33, kind: "click", gain: .6 }]; }
+/** The end card alone, sliding up from film time 0 (a lesson's last frame under it). */
+function x0End(ctx, t, o) { x0EndCard(ctx, t, o); }
+/** What was SAID, as handwriting: Caveat in ink, each word written on as it is said, the words meant for the bot in clay. Two lines at most, the latest. */
+function captionHand(ctx, words, times, isInstr, x, y, maxW, t, size, fade) {
+  let n = 0; while (n < words.length && times[n] <= t) n++; if (!n) return;
+  const font = hf(size), lh = size * 1.02; ctx.save(); ctx.font = font; ctx.globalAlpha *= fade;
+  const sp = ctx.measureText(" ").width * 1.15, wd = words.map((s) => ctx.measureText(s).width), lines = [[]]; let lw = 0;
+  for (let i = 0; i < n; i++) { const add = (lw ? sp : 0) + wd[i]; if (lw + add > maxW && lines[lines.length - 1].length) { lines.push([i]); lw = wd[i]; } else { lines[lines.length - 1].push(i); lw += add; } }
+  const show = lines.slice(-2), widths = show.map((ln) => ln.reduce((a, i) => a + wd[i], 0) + sp * (ln.length - 1));
+  // Over a screen (the camera in close, no paper under the words): a slip of paper behind them, so ink still reads.
+  if (XB.plate) { const pw = Math.max(...widths) + size * 1.1, ph = show.length * lh + size * .5; ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10; ctx.fillStyle = "#FFFFFF"; rr(ctx, x - pw / 2, y - size * .95, pw, ph, 18); ctx.fill(); ctx.restore(); }
+  show.forEach((ln, li) => { let cx = x - widths[li] / 2; ln.forEach((i) => {
+    const k = E.out(seg(t, times[i], times[i] + .16)), r = rng(i * 131 + 7), by = y + li * lh + (r() - .5) * 4;
+    ctx.save(); ctx.beginPath(); ctx.rect(cx - 6, by - size, (wd[i] + 12) * k, size * 1.5); ctx.clip();
+    ctx.translate(cx, by); ctx.rotate((r() - .5) * .03); ctx.fillStyle = isInstr(i) ? XB.clay : XB.ink; ctx.textBaseline = "alphabetic"; ctx.fillText(words[i], 0, 0); ctx.restore();
+    cx += wd[i] + sp; }); });
+  ctx.restore();
+}
+
 // ---- V2 FILMS -------------------------------------------------------------------
 
 /**
@@ -1327,60 +1505,7 @@ FILMS.boss = { w: 1080, h: 1920, duration: 15.7, v2: true, draw(ctx, t, w, h) {
  * example — and it is written in Spanish.
  */
 const MARTA = { said: "Marta ko bolo main das minute late hoon, spanish mein likho", cmd: "spanish mein likho", wrote: "Marta, llego diez minutos tarde." };
-FILMS.spanish = { w: 1080, h: 1920, duration: 12.3, v2: true, draw(ctx, t, w, h) {
-  field(ctx, w, h, "#1A8A7D", P.tealDeep, .15); glow(ctx, w * .2, h * .08, w, "#FFFFFF", .1);
-  const th = TH.light, voice = 2.1, heard = 4.6, send = 6.9;
-  ctx.save(); push(ctx, w, h, t, 12.3, .03);
-  const hs = w * .098, hx = w * .08, hy = h * .115;
-  hook(ctx, ["Marta only", "speaks *Spanish.*"], hx, hy, hs, P.pale, -.3, t, { out: 4.85 });
-  hook(ctx, ["You don't."], hx, hy + hs * 1.08 * 2, hs, rgba(P.pale, .7), 1.5, t, { out: 4.9 });
-  hook(ctx, ["Say it in *Hinglish.*"], hx, hy, hs, P.pale, 5.1, t);
-  hook(ctx, ["It writes *Spanish.*"], hx, hy + hs * 1.08, hs, P.pale, 5.75, t);
-  const rise = (1 - E.out(seg(t, -.35, .6))) * h * .14 + Math.sin(t * .9) * 3;
-  const s = phone(ctx, w * .1, h * .27 + rise, w * .8, w * .8 * 2.1, th);
-  ctx.save(); clipScreen(ctx, s);
-  statusBar(ctx, s, th, "7:52");
-  const typing = t > 7.35 && t < 7.95;
-  const top = chatHeader(ctx, s, th, { name: "Marta", color: "#D98A1C" }, typing ? "typing…" : "online");
-  const boardTop = s.y + s.w * .92;
-  const L = seg(t, voice + .05, voice + .2) * (1 - seg(t, heard, heard + .2));
-  const tz = tzBoard(ctx, s.x, boardTop, s.w, th, { chips: ["Zu", "Professional", "Friendly", "Witty"], sel: 0, listening: L, lt: t, press: t > voice ? 1 - seg(t, voice, voice + .2) : 0, label: L > .5 ? "Listening" : "Press. Say anything." });
-  const micAt = onFrame(ctx, tz.mx, tz.my);
-  const F = FIELD(s), maxW = s.w * .66, font = f(F.fs, SANS, 400);
-  const saidLay = layout(ctx, MARTA.said, f(F.fs * 1.12, HAND, 600), maxW, F.lh), wroteLay = layout(ctx, MARTA.wrote, font, maxW, F.lh);
-  const c = composer(ctx, s, th, boardTop, t > voice && t < send ? saidLay.lines.length : 1, { ready: t > voice + .2 && t < send, press: t > send ? 1 - seg(t, send, send + .2) : 0 });
-  ctx.save(); ctx.globalAlpha = 1 - seg(t, send, send + .15);
-  if (t < voice + .1) text(ctx, "Message", c.x, c.line(0), font, th.sub);
-  else if (t < 5.6) {
-    // Said. The instruction on the end is underlined as it is heard: an
-    // instruction, not a word to be written. Then all of it goes.
-    const leave = E.in(seg(t, 4.95, 5.5));
-    ctx.save(); ctx.globalAlpha *= 1 - leave; ctx.filter = leave > 0 ? `blur(${leave * 8}px)` : "none"; ctx.translate(0, leave * F.fs * .6);
-    handwrite(ctx, saidLay, c.x, c.line(0), th.sub, voice + .15, t, .036);
-    const at = MARTA.said.indexOf(MARTA.cmd);
-    underline(ctx, saidLay, at, at + MARTA.cmd.length, c.x, c.line(0), F.fs * .3, E.io(seg(t, heard - .1, heard + .4)), th.outBub, F.fs * .08);
-    ctx.restore();
-  }
-  if (t > 5.3) {
-    // Written, in Spanish. The last mark is born amber and settles.
-    wroteLay.lines.forEach((ln, li) => {
-      const last = li === wroteLay.lines.length - 1, body = last ? ln.slice(0, -1) : ln;
-      arrive(ctx, body, c.x, c.line(li), font, th.text, 5.35 + li * .1, t, { stagger: .07, dur: .5 });
-      if (last) { ctx.font = font; const k = E.out(seg(t, 5.9, 6.2)); text(ctx, ln.slice(-1), c.x + ctx.measureText(body).width, c.line(li), font, mix(P.amber, th.text, seg(t, 6.4, 7)), k); }
-    });
-  }
-  ctx.restore();
-  thread(ctx, s, th, [
-    { from: "in", text: "¿Dónde estás?", at: .5 },
-    { from: "out", text: MARTA.wrote, at: send + .05 },
-    { from: "in", typing: true, at: 7.35, until: 7.95 },
-    { from: "in", text: "¡Perfecto! Te espero.", at: 7.95 },
-  ], t, top + 4, c.top - s.w * .025);
-  island(ctx, s);
-  ctx.restore(); ctx.restore();
-  if (t > 9.4) endCard2(ctx, w, h, t - 9.4, { ox: micAt[0], oy: micAt[1], sub: "22 Indian languages and 23 more." });
-  grain(ctx, w, h, .04, t);
-} };
+// FILMS.spanish is X0 Bot's now: the same moment on the real keyboard, further down (PHONE_MARTA).
 
 // ---- V2 POSTERS: a feed that reads as a set, one colour each ------------------------
 /** The foot of every v2 poster: the mark and the name at the left, the
@@ -1805,7 +1930,73 @@ function kbGlyph(ctx, id, k, color) {
   else if (id === "globe") { ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(cx, cy, 8.5, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(cx, cy, 3.6, 8.5, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx - 8.5, cy); ctx.lineTo(cx + 8.5, cy); ctx.moveTo(cx - 7.6, cy - 3.8); ctx.lineTo(cx + 7.6, cy - 3.8); ctx.moveTo(cx - 7.6, cy + 3.8); ctx.lineTo(cx + 7.6, cy + 3.8); ctx.stroke(); }
   ctx.restore();
 }
-/** Tailzu's keyboard at (x0, top), W wide, 272 tall. `o.sim` is the mic's program. */
+/**
+ * THE X0 KEY, AS THE KEYBOARD SHIPS IT (the served config's kb.mic.bot =
+ * "peek"): a dark round window, and the bot in it. He peeks in from below
+ * with his paws on the rim, pops up to listen when the key is tapped, ears
+ * and antenna moving with the voice, shows thinking dots on his visor while
+ * the words are cleaned, smiles with a sparkle when they land, and ducks
+ * back down. A canvas port of app/targets/keyboard/PeekBotView.swift, same
+ * units (the key's radius is 1, its centre 0,0, y down) and the same colours
+ * (kb.mic.bot.*); the springs there are eased curves here, on the film's
+ * clock, so a frame is a function of its time. `b`: { peekFrom, tap, stop,
+ * land, level(t) } in film seconds.
+ */
+const PEEKBOT = { window: "#2E2B28", shell: "#FBF0DE", shellShade: "#E9D0A8", body: "#E2C59A", visor: "#1D1C1B", glow: "#FFF1D6", clay: "#C9683F",
+  hidden: 1.62, peek: .86, up: .1, headW: 1.12, headH: .86, headR: .32, visorW: .84, visorH: .46, visorR: .2, visorY: -.05, eyeX: .19, eyeW: .12, eyeH: .19, stalk: .22, ball: .075, earR: .1, pawR: .1, pawX: .5 };
+function peekBot(ctx, cx, cy, R, t, b) {
+  const K = PEEKBOT, back = (k) => { const c = 1.9; k = clamp(k); return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+  const listening = t >= b.tap && t < b.stop, thinking = t >= b.stop && t < b.land, since = t - b.land, done = since >= 0 && since < 1.6, peeking = t >= b.peekFrom && t < b.tap;
+  // Where his head is: down out of sight, peeking, up; the pop bounces.
+  let y = K.hidden;
+  if (peeking) y = lerp(K.hidden, K.peek, E.out(seg(t, b.peekFrom, b.peekFrom + .4)));
+  else if (t >= b.tap && since < 1.1) y = lerp(b.peekFrom < b.tap ? K.peek : K.hidden, K.up, back(seg(t, b.tap, b.tap + .32))) - (since >= 0 && since < .25 ? .12 * Math.sin(Math.PI * since / .25) : 0);
+  else if (since >= 1.1) y = lerp(K.up, K.hidden, E.io(seg(since, 1.1, 1.55)));
+  const lv = listening ? clamp(b.level ? b.level(t) : 0) : 0, vy = listening && t < b.tap + .32 ? -1 : 0;
+  const tilt = listening ? -.1 * E.out(seg(t, b.tap, b.tap + .3)) + lv * .05 : thinking ? .06 * Math.sin(t * 3) : 0;
+  const lookX = peeking ? Math.sin(t * 1.7) * .07 : listening ? -.05 : thinking ? .05 * Math.cos(t * 5) : 0, lookY = peeking ? -.02 : listening ? -.04 : thinking ? -.05 : 0;
+  const glow = listening ? .35 + lv * .65 : thinking ? .5 + .3 * Math.sin(t * 8) : 0, ant = -tilt * 1.5 + (listening ? Math.sin(t * 9) * .12 * lv : 0) + .25 * Math.sin((t - b.tap) * 13) * Math.exp(-Math.max(0, t - b.tap) * 4) * (t >= b.tap ? 1 : 0);
+  const paws = peeking ? E.out(seg(t, b.peekFrom + .15, b.peekFrom + .45)) : 1 - seg(t, b.tap, b.tap + .12), happy = done && since < 1.3;
+  const blink = ((t * 1000 + 400) % 3100) < 160 ? Math.abs(Math.cos(((t * 1000 + 400) % 3100) / 160 * Math.PI)) : 1, sparkle = since >= 0 ? Math.max(0, 1 - since * 1.1) : 0;
+  const u = (v) => v * R, disc = (x, yy, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(u(x), u(yy), u(r), 0, TAU); ctx.fill(); };
+  const rrect = (x, yy, w, h, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(u(x), u(yy), u(w), u(h), Math.max(0, Math.min(u(r), u(w) / 2, u(h) / 2))); ctx.fill(); };
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
+  ctx.fillStyle = K.window; ctx.fillRect(-R, -R, 2 * R, 2 * R);
+  const st = clamp(-vy * .035 * 3 * (1 - seg(t, b.tap, b.tap + .3)), -.14, .2);
+  ctx.save(); ctx.translate(0, u(y)); ctx.rotate(tilt); ctx.scale(1 - st * .55, 1 + st);
+  rrect(-.34, .3, .68, 1.4, .2, K.body);                                                   // the body, down out of the window
+  const er = K.earR + .05 * lv; disc(-K.headW / 2, -.02, er, K.clay); disc(K.headW / 2, -.02, er, K.clay);   // ears, with the voice
+  const ax = Math.sin(ant) * K.stalk, ay = -K.headH / 2 - Math.cos(ant) * K.stalk;           // the antenna
+  ctx.strokeStyle = K.shellShade; ctx.lineWidth = u(.05); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0, u(-K.headH / 2 + .02)); ctx.quadraticCurveTo(u(ax * .2), u(ay + .1), u(ax), u(ay)); ctx.stroke();
+  if (glow > .02) { ctx.save(); ctx.globalAlpha *= .3 * clamp(glow); disc(ax, ay, K.ball + .15 * glow, K.clay); ctx.restore(); }
+  disc(ax, ay, K.ball, K.clay);
+  const sg = ctx.createLinearGradient(0, u(-K.headH / 2), 0, u(K.headH / 2)); sg.addColorStop(0, K.shell); sg.addColorStop(1, K.shellShade);   // the shell, lighter on top
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.roundRect(u(-K.headW / 2), u(-K.headH / 2), u(K.headW), u(K.headH), u(K.headR)); ctx.fill();
+  rrect(-.4, -.38, .26, .07, .035, "rgba(255,255,255,.55)");
+  rrect(-K.visorW / 2, K.visorY - K.visorH / 2, K.visorW, K.visorH, K.visorR, K.visor);       // the visor, and his face on it
+  const fx = lookX, fy = K.visorY + lookY;
+  if (happy) { ctx.strokeStyle = K.glow; ctx.lineWidth = u(.06); ctx.lineCap = "round"; [-1, 1].forEach((sd) => { ctx.beginPath(); ctx.arc(u(sd * K.eyeX + fx), u(fy + .04), u(.075), Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }); }
+  else if (thinking) { for (let i = 0; i < 3; i++) disc((i - 1) * .15 + fx * .5, fy - Math.max(0, Math.sin(t * 7 - i * .9)) * .06, .045, K.glow); }
+  else {
+    const eh = Math.max(.02, K.eyeH * blink * (1 + .15 * lv));
+    [-1, 1].forEach((sd) => { const x = sd * K.eyeX + fx; ctx.save(); ctx.globalAlpha *= .18; rrect(x - K.eyeW * .85, fy - eh * .85, K.eyeW * 1.7, eh * 1.7, K.eyeW * .85, K.glow); ctx.restore(); rrect(x - K.eyeW / 2, fy - eh / 2, K.eyeW, eh, K.eyeW / 2, K.glow); });
+    if (listening) { const mw = .08 + .06 * lv, mh = .025 + .07 * lv; rrect(fx - mw / 2, fy + .15 - mh / 2, mw, mh, Math.min(mw, mh) / 2, K.glow); }
+  }
+  ctx.restore();
+  if (paws > .02) { const py = .93 - .1 * clamp(paws); disc(-K.pawX, py, K.pawR, K.shell); disc(K.pawX, py, K.pawR, K.shell); }   // paws on the rim while he peeks
+  if (sparkle > 0) {   // a sparkle as the words land
+    ctx.save(); ctx.translate(u(.55), u(-.5)); ctx.rotate((1 - sparkle) * 1.5); ctx.globalAlpha *= Math.min(1, sparkle * 2);
+    const k = u(.14 * (.6 + .4 * Math.sin(sparkle * Math.PI))); ctx.fillStyle = K.glow; ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? k * .32 : k; if (i) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  const rim = ctx.createRadialGradient(0, 0, u(.72), 0, 0, R); rim.addColorStop(0, "rgba(0,0,0,0)"); rim.addColorStop(1, "rgba(0,0,0,.42)"); ctx.fillStyle = rim; ctx.fillRect(-R, -R, 2 * R, 2 * R);   // the rim's shadow
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = u(.05); ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(0, 0, u(.86), Math.PI * 1.08, Math.PI * 1.38); ctx.stroke();   // a glint on the glass
+  ctx.restore();
+}
+/** Tailzu's keyboard at (x0, top), W wide, 272 tall. `o.sim` is the mic's program; `o.bot` (X0 Bot's films) the X0 key's moments, and the key is the bot in his window. */
 function tzKeyboard(ctx, x0, top, W, o) {
   ctx.fillStyle = KB.ground; ctx.fillRect(x0, top, W, KB.height);
   const innerX = x0 + KB.pad.l, innerW = W - KB.pad.l - KB.pad.r, keys = [];
@@ -1847,10 +2038,14 @@ function tzKeyboard(ctx, x0, top, W, o) {
   // The mic key: its circle, and the mark running the server's program.
   const press = o.micPress || 0, mcx = mic.x + mic.w / 2, mcy = mic.y + mic.h / 2;
   ctx.save(); ctx.translate(mcx, mcy); ctx.scale(1 - .08 * press, 1 - .08 * press); ctx.translate(-mcx, -mcy);
-  ctx.fillStyle = KB.mic.bg; ctx.beginPath(); ctx.arc(mcx, mcy, mic.w / 2, 0, TAU); ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.arc(mcx, mcy, mic.w / 2, 0, TAU); ctx.clip();
-  o.sim.draw(ctx, mic.x + KB.mic.inset, mic.y + KB.mic.inset, mic.w - 2 * KB.mic.inset, KB.mic.fg);
-  ctx.restore(); ctx.restore();
+  if (o.bot) peekBot(ctx, mcx, mcy, mic.w / 2, o.t, o.bot);
+  else {
+    ctx.fillStyle = KB.mic.bg; ctx.beginPath(); ctx.arc(mcx, mcy, mic.w / 2, 0, TAU); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(mcx, mcy, mic.w / 2, 0, TAU); ctx.clip();
+    o.sim.draw(ctx, mic.x + KB.mic.inset, mic.y + KB.mic.inset, mic.w - 2 * KB.mic.inset, KB.mic.fg);
+    ctx.restore();
+  }
+  ctx.restore();
   tzKeyboard.lastMic = mic;
   return { mic, tone, keys };
 }
@@ -2148,6 +2343,7 @@ function gptApp(ctx, W, H, t, o) {
  *  of it, the way live captions run. */
 function caption(ctx, s, x, y, maxW, from, to, t, size, after) {
   if (t < from || t > (after ?? to + .6)) return;
+  if (XB.on) { const ws = s.split(" "), n = ws.length; captionHand(ctx, ws, ws.map((_, i) => from + (to - from) * i / n), () => false, x, y + size * .35, maxW - 60, t, size * 1.6, 1 - seg(t, (after ?? to + .6) - .2, after ?? to + .6)); return; }
   const shown = wordsSoFar(s, from, to, t) || s.split(" ")[0], lh = size * 1.3;
   const lay = layout(ctx, shown, sf(size, 500), maxW - size * 1.2, lh), lines = lay.lines.slice(-2);
   ctx.save(); ctx.font = lay.font; const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + size * 1.2, th = lines.length * lh + size * .3;
@@ -2183,7 +2379,7 @@ function phoneScene(ctx, w, h, t, Pn) {
     if (kbUp > 0) {
       ctx.save(); ctx.beginPath(); ctx.rect(0, c.kbTop, W, H - c.kbTop); ctx.clip();
       const toneLabel = Pn.tone ? (t >= Pn.toneTap + .1 ? Pn.tone : (Pn.toneFrom || "ZU")) : "ZU", tonePress = Pn.toneTap != null ? seg(t, Pn.toneTap, Pn.toneTap + .08) * (1 - seg(t, Pn.toneTap + .1, Pn.toneTap + .25)) : 0;
-      const kb = tzKeyboard(ctx, 0, c.kbTop, W, { t, sim: Pn.sim, flashAt: Pn.land, flashText: Pn.wrote, toneLabel, tonePress, micPress: Math.max(seg(t, Pn.tapMic, Pn.tapMic + .08) * (1 - seg(t, Pn.tapMic + .1, Pn.tapMic + .25)), seg(t, Pn.tapStop, Pn.tapStop + .08) * (1 - seg(t, Pn.tapStop + .1, Pn.tapStop + .25))) });
+      const kb = tzKeyboard(ctx, 0, c.kbTop, W, { t, sim: Pn.sim, bot: XB.on ? { peekFrom: Pn.tapField + .25, tap: Pn.tapMic + .06, stop: Pn.tapStop + .06, land: Pn.land, level: (tt) => (tt > Pn.capFrom && tt < Pn.capTo ? Math.max(0, Math.sin(tt * 11.5)) * (.55 + .45 * Math.sin(tt * 2.3 + 1)) : 0) } : null, flashAt: Pn.land, flashText: Pn.wrote, toneLabel, tonePress, micPress: Math.max(seg(t, Pn.tapMic, Pn.tapMic + .08) * (1 - seg(t, Pn.tapMic + .1, Pn.tapMic + .25)), seg(t, Pn.tapStop, Pn.tapStop + .08) * (1 - seg(t, Pn.tapStop + .1, Pn.tapStop + .25))) });
       ctx.fillStyle = KB.ground; ctx.fillRect(0, H - IPHONE.strip, W, IPHONE.strip); homeBar(ctx, W);
       ctx.restore();
       touch(ctx, kb.mic.x + 21, kb.mic.y + 21, Pn.tapMic, t); touch(ctx, kb.mic.x + 21, kb.mic.y + 21, Pn.tapStop, t);
@@ -2222,10 +2418,11 @@ function phoneFrame(ctx, w, h, t, Pn, dev) {
 }
 /** One phone recording as a film's part: the phone on black, the words said under it. */
 function phonePart(ctx, w, h, t, Pn) {
-  ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h);
+  XB.plate = false;
+  if (XB.on) paper(ctx, w, h); else { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h); }
   const cam = phoneFrame(ctx, w, h, t, Pn, Pn.device);
   if (!LESSON_HOLD) {
-    const cy = cam.ry + cam.rh + IPHONE.bezel * cam.z + 110;
+    const cy = cam.ry + cam.rh + IPHONE.bezel * cam.z + (Pn.capGap ?? 110);
     if (Pn.wordAt) captionSpoken(ctx, Pn, w / 2, cy, w - 80, t, 40, Pn.tapStop + .4);
     else caption(ctx, Pn.said, w / 2, cy, w - 80, Pn.capFrom, Pn.capTo, t, 40, Pn.tapStop + .4);
   }
@@ -2594,13 +2791,20 @@ function cursorWin(ctx, t, D, o) {
   done();
 }
 /** A keystroke, shown the way screen recorders show one; `keys` side by side. */
-function keyHud(ctx, keys, cx, y, at, t) {
-  const k = E.out(seg(t, at, at + .14)) * (1 - E.in(seg(t, at + .7, at + 1.0))); if (k <= 0) return;
+function keyHud(ctx, keys, cx, y, at, t, until) {
+  // `until`: a key held down (X0 Bot's one key: hold it, speak, let go) stays up until it is let go.
+  const k = E.out(seg(t, at, at + .14)) * (1 - E.in(until != null ? seg(t, until, until + .25) : seg(t, at + .7, at + 1.0))); if (k <= 0) return;
   ctx.save(); ctx.globalAlpha *= k; ctx.font = sf(30, 500);
   const ws = keys.map((lab) => ctx.measureText(lab).width + 48), total = ws.reduce((a, b) => a + b, 0) + 14 * (keys.length - 1);
   let x = cx - total / 2;
   keys.forEach((lab, i) => {
     const w = ws[i], dy = (1 - k) * 6;
+    if (XB.on) {   // on paper: a white cap, an ink edge and its lip
+      ctx.fillStyle = "#FFFFFF"; rr(ctx, x, y - 30 + dy, w, 60, 12); ctx.fill();
+      ctx.strokeStyle = XB.ink; ctx.lineWidth = 2.5; rr(ctx, x + 1.25, y - 28.75 + dy, w - 2.5, 57.5, 11); ctx.stroke();
+      ctx.fillStyle = XB.ink; rr(ctx, x + 12, y + 22 + dy, w - 24, 3, 1.5); ctx.fill();
+      text(ctx, lab, x + w / 2, y + 9 + dy, gf(30, 600), XB.ink, 1, "center"); x += w + 14; return;
+    }
     ctx.fillStyle = "rgba(20,20,22,.88)"; rr(ctx, x, y - 30 + dy, w, 60, 12); ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 1.5; rr(ctx, x + .75, y - 29.25 + dy, w - 1.5, 58.5, 11.25); ctx.stroke();
     text(ctx, lab, x + w / 2, y + 11 + dy, sf(30, 500), "#FFFFFF", 1, "center"); x += w + 14;
@@ -2648,25 +2852,33 @@ function deskScene(ctx, w, h, t, D) {
     ctx.save(); ctx.filter = "blur(40px)"; ctx.translate(-w * .08, -h * .08); ctx.scale(1.16 * w / W, 1.16 * h / H); macWallpaper(ctx, W, H); ctx.restore();
     ctx.fillStyle = "rgba(4,4,14,.4)"; ctx.fillRect(0, 0, w, h);
     const vg = ctx.createRadialGradient(w / 2, h / 2, h * .22, w / 2, h / 2, h * .78); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.5)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-  } else { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h); }
+  } else if (XB.on) paper(ctx, w, h); else { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h); }
 
   // The camera: the view never leaves the screen; a screen smaller than the frame is centred.
   const [z, cx0, cy0] = camAt(D, t);
   const cx = W * z <= w ? W / 2 : clamp(cx0, w / (2 * z), W - w / (2 * z)), cy = H * z <= h ? H / 2 : clamp(cy0, h / (2 * z), H - h / (2 * z));
   const rx = w / 2 - cx * z, ry = h / 2 - cy * z, rw = W * z, rh = H * z, rr0 = 12;
+  if (XB.on) screenShadow(ctx, rx, ry, rw, rh, rr0);
   if (D.bg === "wallpaper") { ctx.save(); ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 70; ctx.shadowOffsetY = 24; ctx.fillStyle = "#0B0E16"; rr(ctx, rx, ry, rw, rh, rr0); ctx.fill(); ctx.restore(); }
   ctx.save(); ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, rr0); ctx.clip(); ctx.drawImage(deskBuf, rx, ry, rw, rh); ctx.restore();
   ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 1.5; rr(ctx, rx + .75, ry + .75, rw - 1.5, rh - 1.5, rr0 - .75); ctx.stroke();
   // Keystrokes and the caption live outside the recording, in the band below it.
   const bottom = Math.min(ry + rh, h), hudY = Math.min(bottom + 70, h - 250);
+  XB.plate = hudY + 60 < bottom;
   if (LESSON_HOLD) return { rx, ry, rw, rh, z };
-  keyHud(ctx, D.tapKey, w / 2 - 104, hudY, D.tap1, t); keyHud(ctx, D.tapKey, w / 2 + 104, hudY, D.tap2, t);
-  keyHud(ctx, D.tapKey, w / 2 - 104, hudY, D.stop1, t); keyHud(ctx, D.tapKey, w / 2 + 104, hudY, D.stop2, t);
+  if (XB.on) keyHud(ctx, HOLD_KEY, w / 2, hudY, D.tap1, t, D.stop2);   // the Keylessbord key, held while it is said
+  else {
+    keyHud(ctx, D.tapKey, w / 2 - 104, hudY, D.tap1, t); keyHud(ctx, D.tapKey, w / 2 + 104, hudY, D.tap2, t);
+    keyHud(ctx, D.tapKey, w / 2 - 104, hudY, D.stop1, t); keyHud(ctx, D.tapKey, w / 2 + 104, hudY, D.stop2, t);
+  }
   keyHud(ctx, D.sendKey, w / 2, hudY, D.enter, t);
   caption(ctx, D.said, w / 2, hudY + 110, w - 80, D.capFrom, D.capTo, t, 40, D.stop1 + .4);
   return { rx, ry, rw, rh, z };
 }
 
+/** X0 Bot's one key on a Mac: held to speak, let go to write. Fn, as the app's own Today page says it ("Hold Fn to speak in any app");
+ *  a new Mac binds Right ⌘ instead (TAILZU-DESKTOP README, `oneKey`), and the page then says that. */
+const HOLD_KEY = ["hold  fn"];
 /** The Mac's keys, the way its keyboard labels them. */
 const MAC_KEYS = { tapKey: ["⌃ control"], sendKey: ["↩ return"], menus: ["File", "Edit", "View", "Go", "Window", "Help"] };
 const DESK_CHAT = Object.assign({
@@ -2749,7 +2961,7 @@ function titleTokens(s) {
   }
   return toks;
 }
-const titleFont = (size, italic) => italic ? `italic 400 ${size}px ${SERIF}` : `300 ${size}px ${SERIF}`;
+const titleFont = (size, italic) => XB.on ? (italic ? hf(size * 1.18) : gf(size * .9, 800)) : italic ? `italic 400 ${size}px ${SERIF}` : `300 ${size}px ${SERIF}`;
 function tokWidth(ctx, tk, size) {
   if (tk.kind === "key") { ctx.font = sf(size * .5, 500); return ctx.measureText(tk.text).width + size * .52; }
   ctx.font = titleFont(size, tk.italic); return ctx.measureText(tk.text).width;
@@ -2891,13 +3103,48 @@ function presenter(ctx, cx, bottom, H, name, k, t, alpha, who = "suit", mouth = 
   o.putImageData(od, 0, 0);
   ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = false; ctx.drawImage(PRES.out, Math.round(cx - W / 2), Math.round(bottom - H), bw * d, bh * d); ctx.restore();
 }
+/** A screen lying on the paper: the soft shadow under it. */
+function screenShadow(ctx, x, y, w, h, r) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,.22)"; ctx.shadowBlur = 54; ctx.shadowOffsetY = 20; ctx.fillStyle = "#0B0E16"; rr(ctx, x, y, w, h, r); ctx.fill(); ctx.restore(); }
 /** The annotation measured: its headline, its body, its height. */
 const PRESENTER = { H: 430, right: 60 };
 function measureAnnotation(ctx, f, w) {
+  if (XB.on) {
+    // X0: a taped card across the frame, Keylessbord's head on it, Blip standing on its top edge.
+    const x0 = XCARD.x + XCARD.pad, maxW = w - 2 * x0, T = layoutTitle(ctx, f.title, maxW), B = layout(ctx, f.body, gf(34, 400), maxW - 10, 46);
+    const blockH = 64 + 30 + T.size * .82 + (T.lines.length - 1) * T.lineH + 26 + 34 + (B.lines.length - 1) * 46 + 4;
+    return { x0, T, B, blockH };
+  }
   const x0 = 96, maxW = f.pose ? w - x0 - PRESENTER.right - PRESENTER.H * .84 - 36 : w - 2 * x0;
   const T = layoutTitle(ctx, f.title, maxW), B = layout(ctx, f.body, `400 32px ${SANS}`, maxW - 20, 42);
   const blockH = 36 + T.size * .92 + (T.lines.length - 1) * T.lineH + 22 + 30 + (B.lines.length - 1) * 42 + 12;
   return { x0, T, B, blockH };
+}
+/** The lesson's card in X0's hand: where it sits in the frame, its padding, how tall Blip stands on its top edge. */
+const XCARD = { x: 56, pad: 44, hero: 250, heroUp: 250 };
+function annotateX0(ctx, w, h, f, idx, count, A, fr, up, top, held, hold) {
+  const { x0, T, B, blockH } = A, fadeIn = E.out(seg(held, 0, .4)), fadeOut = 1 - E.in(seg(held, hold - .3, hold)), a = fadeIn * fadeOut;
+  const card = { x: XCARD.x, y: top - XCARD.pad, w: w - 2 * XCARD.x, h: blockH + 2 * XCARD.pad };
+  const cx = fr ? clamp(fr.x + fr.w / 2, card.x + 60, card.x + card.w - 60) : w / 2;
+  // The thread: an ink hairline from what is ringed to the card.
+  if (fr) {
+    const sy = up ? fr.y : fr.y + fr.h, ey = up ? card.y + card.h : card.y, k = E.io(seg(held, .05, .5));
+    ctx.save(); ctx.globalAlpha = fadeOut; ctx.strokeStyle = XB.ink; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, sy); ctx.lineTo(cx, lerp(sy, ey, k)); ctx.stroke();
+    ctx.fillStyle = XB.ink; ctx.beginPath(); ctx.arc(cx, sy, 6 * E.out(seg(held, 0, .2)), 0, TAU); ctx.fill(); ctx.restore();
+  }
+  // Blip, standing on the card's top edge, on the side the thread is not.
+  const hx = cx > w / 2 ? card.x + 190 : card.x + card.w - 190;
+  ctx.save(); ctx.globalAlpha = fadeOut;
+  if (!up) blipOn(ctx, BLIP_POSE[f.pose] || "wave-l", held, hx, card.y, XCARD.hero, seg(held, .25, .7));
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = a;
+  tapedCard(ctx, { x: card.x, y: card.y + (1 - fadeIn) * 16, w: card.w, h: card.h, k: seg(held, 0, .35), tag: `${String(idx + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")} · ${f.tag}`, tapeAt: cx > w / 2 ? .72 : .28 });
+  let y = top + 64 + 30 + T.size * .82;
+  T.lines.forEach((ln, i) => { ctx.save(); ctx.globalAlpha *= E.out(seg(held, .12 + i * .08, .5 + i * .08)); drawTitleLine(ctx, ln, x0, y, T.size, XB.ink); ctx.restore(); if (i < T.lines.length - 1) y += T.lineH; });
+  y += 26 + 34;
+  ctx.globalAlpha *= E.out(seg(held, .28, .68));
+  B.lines.forEach((ln, i) => text(ctx, ln, x0, y + i * 46, B.font, XB.ink));
+  ctx.restore();
 }
 /**
  * The annotation: four ticks (which lesson this is), a mono eyebrow, the
@@ -2906,6 +3153,7 @@ function measureAnnotation(ctx, f, w) {
  * the words go above the ring, `top` where the block starts.
  */
 function annotate(ctx, w, h, f, idx, count, A, fr, up, top, held, hold, who) {
+  if (XB.on) return annotateX0(ctx, w, h, f, idx, count, A, fr, up, top, held, hold);
   const { x0, T, B, blockH } = A, pale = P.pale;
   const fadeIn = E.out(seg(held, 0, .4)), fadeOut = 1 - E.in(seg(held, hold - .3, hold)), rise = (1 - fadeIn) * 16;
   // The thread: from the ring's edge, round the corner, to the words.
@@ -2943,39 +3191,45 @@ function lessonDraw(ctx, w, h, T, L, sceneFn) {
   // The frozen frame, pushed in a little over the hold about what matters in it,
   // and moved aside when the words need more room than the band has.
   const px = fr ? fr.x + fr.w / 2 : w / 2, py0 = fr ? fr.y + fr.h / 2 : h / 2, push = 1 + .05 * E.io(k);
-  const up = f.pose ? false : (!fr || py0 > h / 2), A = measureAnnotation(ctx, f, w), need = (f.pose ? Math.max(A.blockH, PRESENTER.H) : A.blockH) + 150;
+  const up = f.pose ? false : (!fr || py0 > h / 2), A = measureAnnotation(ctx, f, w), need = XB.on ? A.blockH + 2 * XCARD.pad + (up ? 0 : XCARD.heroUp) + 130 : (f.pose ? Math.max(A.blockH, PRESENTER.H) : A.blockH) + 150;
   const recTop0 = (cam.ry - py0) * push + py0, recBot0 = (cam.ry + cam.rh - py0) * push + py0;
   const room = up ? recTop0 : h - recBot0, shift = Math.max(0, need - room) * E.out(seg(held, 0, .5)) * (up ? 1 : -1);
   const py = py0 + shift;
-  ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h);
+  if (XB.on) paper(ctx, w, h); else { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h); }
   ctx.save(); ctx.translate(0, shift); ctx.translate(px, py0); ctx.scale(push, push); ctx.translate(-px, -py0); ctx.drawImage(lessonBuf, 0, 0); ctx.restore();
   if (fr) fr = { x: px - fr.w * push / 2, y: py - fr.h * push / 2, w: fr.w * push, h: fr.h * push };
   const pad = 14;
-  ctx.save(); ctx.globalAlpha = .58 * fade; ctx.fillStyle = "#000000"; ctx.beginPath(); ctx.rect(0, 0, w, h);
+  ctx.save(); ctx.globalAlpha = (XB.on ? .66 : .58) * fade; ctx.fillStyle = XB.on ? "#FFFFFF" : "#000000"; ctx.beginPath(); ctx.rect(0, 0, w, h);
   if (fr) ctx.roundRect(fr.x - pad, fr.y - pad, fr.w + pad * 2, fr.h + pad * 2, 14);
   ctx.fill("evenodd"); ctx.restore();
-  if (fr) { ctx.save(); ctx.globalAlpha = fade; ctx.shadowColor = rgba(P.pale, .45); ctx.shadowBlur = 22; ctx.strokeStyle = P.pale; ctx.lineWidth = 2.5; rr(ctx, fr.x - pad, fr.y - pad, fr.w + pad * 2, fr.h + pad * 2, 14); ctx.stroke(); ctx.restore(); }
+  if (fr && XB.on) { ctx.save(); ctx.globalAlpha = fade; ctx.strokeStyle = XB.ink; ctx.lineWidth = 3.5; rr(ctx, fr.x - pad, fr.y - pad, fr.w + pad * 2, fr.h + pad * 2, 14); ctx.stroke(); ctx.restore(); }
+  else if (fr) { ctx.save(); ctx.globalAlpha = fade; ctx.shadowColor = rgba(P.pale, .45); ctx.shadowBlur = 22; ctx.strokeStyle = P.pale; ctx.lineWidth = 2.5; rr(ctx, fr.x - pad, fr.y - pad, fr.w + pad * 2, fr.h + pad * 2, 14); ctx.stroke(); ctx.restore(); }
   // The words, in the band away from what is ringed (or above, when nothing is).
   const recTop = recTop0 + shift, recBot = recBot0 + shift;
   const bandTop = up ? 0 : Math.min(h, recBot), bandBot = up ? Math.max(0, recTop) : h;
-  const top = Math.max(72, Math.min(h - A.blockH - 60, (bandTop + bandBot) / 2 - A.blockH / 2));
+  const top = XB.on ? Math.max(72 + XCARD.pad, Math.min(h - A.blockH - XCARD.pad - 70, (bandTop + bandBot) / 2 - A.blockH / 2 + (up ? 0 : XCARD.heroUp * .5)))
+    : Math.max(72, Math.min(h - A.blockH - 60, (bandTop + bandBot) / 2 - A.blockH / 2));
   const ring = fr ? { x: fr.x - pad, y: fr.y - pad, w: fr.w + pad * 2, h: fr.h + pad * 2 } : null;
   annotate(ctx, w, h, f, L.freezes.indexOf(f), L.freezes.length, A, ring, up, top, held, f.hold, f.who || L.who);
 }
 /** A film of one scene with its lessons; `cuesFn` lists the sounds, in scene time. */
-function lessonFilm(D, L, sceneFn, cuesFn, hasScreen = false) {
-  const duration = D.end + L.freezes.reduce((a, f) => a + f.hold, 0);
+function lessonFilm(D, L, sceneFn, cuesFn, hasScreen = false, x0 = false) {
+  // An X0 lesson is sealed by the campaign's end card, sliding up over its last frame (a film with a card of its own, D.card, brings that itself).
+  const body = D.end + L.freezes.reduce((a, f) => a + f.hold, 0), duration = +(body + (x0 && !D.card ? XB.END_S : 0)).toFixed(2);
   return {
-    w: 1080, h: 1920, duration, v2: true,
+    w: 1080, h: 1920, duration, v2: true, x0,
     draw(ctx, t, w, h) {
       const scene = (c, ww, hh, tt) => sceneFn(c, ww, hh, tt, D);
       // ?screen=1: the scene alone; a freeze card's film time holds the scene at the moment it froze.
-      if (SCREEN && hasScreen) scene(ctx, w, h, lessonClock(L, t).t); else lessonDraw(ctx, w, h, t, L, scene);
+      if (SCREEN && hasScreen) scene(ctx, w, h, lessonClock(L, t).t); else { lessonDraw(ctx, w, h, Math.min(t, body - 1e-3), L, scene); if (x0 && !D.card) x0End(ctx, t - body); }
     },
     cues() {
-      const c = cuesFn(D).map((q) => Object.assign({}, q, { at: filmTime(L, q.at) }));
+      // X0 Bot's key is held, not tapped twice: its second tap on the way in and its first on the way out make no sound.
+      const one = (q) => !(x0 && q.kind === "key" && [D.tap2, D.stop1, D.tap2b, D.stop1b].includes(q.at));
+      const c = cuesFn(D).filter(one).map((q) => Object.assign({}, q, { at: filmTime(L, q.at) }));
       L.freezes.forEach((f) => { const T = filmTime(L, f.at); c.push({ at: T, kind: "freeze" }, { at: T + f.hold - .06, kind: "resume" }); });
       c.push({ at: 0, kind: "bed", dur: duration });
+      if (x0 && !D.card) c.push(...x0EndCues(body));
       return c;
     },
   };
@@ -2991,11 +3245,13 @@ function dictationCues(D) {
 }
 const cursorBox = [MAC.W - 440 + 14, MAC.win.y + MAC.win.h - 22 - 14 - 96, 440 - 28, 96];
 const threadStrip = [0, MAC.dockTop - 58, MAC.W, 56];
+/** Where Blip stands on the Mac, as the desktop app draws him (pill/, captured in the Bots look): the middle of the foot of the screen. */
+const blipSpot = [MAC.W / 2 - 40, MAC.dockTop - 4 - 132 + 50, 80, 76];
 const LESSON_CURSOR = { freezes: [
-  { at: DESK_CURSOR.fieldClick + .35, hold: 2.8, pose: "present", tag: "Any box", title: "Works in *any* text box.", body: "Cursor, Slack, Mail, the browser. If a cursor blinks there, you can talk there.", focus: cursorBox },
-  { at: DESK_CURSOR.rec + .7, hold: 2.8, pose: "tap", tag: "The hotkey", title: "Tap [⌃ control] twice.", body: "The thread across the foot of the screen means Tailzu is listening. Twice again to stop.", focus: threadStrip },
-  { at: DESK_CURSOR.land + .45, hold: 2.8, pose: "tada", tag: "The landing", title: "Pasted. *Not* typed.", body: "Said with the ums and half-thoughts. Landed as one clean sentence, where the cursor was.", focus: cursorBox },
-  { at: DESK_CURSOR.replyTo + .25, hold: 2.8, pose: "thumbs", tag: "The brief", title: "A whole idea, *one breath*.", body: "Say it the way you would to a colleague. Cursor gets a brief it can act on.", focus: [MAC.W - 440 + 14, MAC.win.y + 38 + 44, 440 - 28, 300] },
+  { at: DESK_CURSOR.fieldClick + .35, hold: 2.8, pose: "present", tag: "Any box", title: "Works in *any* text box.", body: "An editor, a chat, mail, the browser. If a cursor blinks there, you can talk there.", focus: cursorBox },
+  { at: DESK_CURSOR.rec + .7, hold: 2.8, pose: "tap", tag: "The key", title: "Hold [fn]. *Talk*.", body: "Blip stretches up at the foot of the screen: Keylessbord is listening. Let go when you are done.", focus: blipSpot },
+  { at: DESK_CURSOR.land + .45, hold: 2.8, pose: "tada", tag: "The landing", title: "Typed *clean*, right there.", body: "Said with the ums and half-thoughts. Typed as one clean sentence, where your cursor is.", focus: cursorBox },
+  { at: DESK_CURSOR.replyTo + .25, hold: 2.8, pose: "thumbs", tag: "The brief", title: "A whole idea, *one breath*.", body: "Say it the way you would to a colleague. Your editor gets a brief it can act on.", focus: [MAC.W - 440 + 14, MAC.win.y + 38 + 44, 440 - 28, 300] },
 ] };
 const slackBox = [72 + 260 + 20, MAC.win.y + MAC.win.h - 28 - 110, MAC.W - 332 - 40, 110];
 const LESSON_SLACK = { freezes: [
@@ -3004,7 +3260,7 @@ const LESSON_SLACK = { freezes: [
   { at: DESK_CHAT.land + .45, hold: 2.8, pose: "tada", tag: "The landing", title: "Clean, and still *yours*.", body: "Filler gone, punctuation in. The meaning untouched, the voice still you.", focus: slackBox },
   { at: DESK_CHAT.sent + .9, hold: 2.8, pose: "thumbs", tag: "The send", title: "Then just hit [↩ return].", body: "No app switch, no copy and paste. Said, landed, sent.", focus: [344, 25 + 44 + 118 + 34 + 120 - 6, 720, 54] },
 ] };
-FILMS.lessonCursor = lessonFilm(DESK_CURSOR, LESSON_CURSOR, deskScene, dictationCues);
+FILMS.lessonCursor = lessonFilm(DESK_CURSOR, LESSON_CURSOR, deskScene, dictationCues, false, true);
 FILMS.lessonSlack = lessonFilm(DESK_CHAT, LESSON_SLACK, deskScene, dictationCues);
 
 // ---- notes: a call, ⌘⌥N, and the note it becomes -------------------------------------
@@ -3165,6 +3421,7 @@ function notesScene(ctx, w, h, t, D) {
   ctx.save(); ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, rr0); ctx.clip(); ctx.drawImage(deskBuf, rx, ry, rw, rh); ctx.restore();
   ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 1.5; rr(ctx, rx + .75, ry + .75, rw - 1.5, rh - 1.5, rr0 - .75); ctx.stroke();
   const bottom = Math.min(ry + rh, h), hudY = Math.min(bottom + 70, h - 250);
+  XB.plate = hudY + 60 < bottom;
   if (LESSON_HOLD) return { rx, ry, rw, rh, z };
   keyHud(ctx, D.chord, w / 2, hudY, D.key1, t); keyHud(ctx, D.chord, w / 2, hudY, D.key2, t);
   return { rx, ry, rw, rh, z };
@@ -3301,12 +3558,12 @@ function phoneCues(Pn) {
 const PHONE_WA_LESSON = Object.assign({}, PHONE_WA, { device: { z: 1.4, top: 70 } });
 const kbRect = [0, IPHONE.H - IPHONE.strip - KB_H, IPHONE.W, KB_H + IPHONE.strip];
 const LESSON_PHONE = { who: "hoodie", freezes: [
-  { at: PHONE_WA.tapField + .55, hold: 2.8, pose: "present", tag: "The keyboard", title: "Your keyboard, in *every* app.", body: "Tailzu is a keyboard. WhatsApp, Mail, Notes, Instagram: wherever you type, you can talk.", focus: kbRect },
-  { at: PHONE_WA.rec + 1.3, hold: 2.8, pose: "tap", tag: "The mic", title: "Tap the mic. *Just talk*.", body: "Hinglish, English, whatever comes out. It listens until you tap again.", focus: () => { const m = tzKeyboard.lastMic; return m ? [m.x - 2, m.y - 2, 46, 46] : kbRect; } },
+  { at: PHONE_WA.tapField + .55, hold: 2.8, pose: "present", tag: "The keyboard", title: "Your keyboard, in *every* app.", body: "Keylessbord is X0 Bot’s keyboard. Chats, mail, notes: wherever you type, you can talk.", focus: kbRect },
+  { at: PHONE_WA.rec + 1.3, hold: 2.8, pose: "tap", tag: "The X0 key", title: "Tap the X0 key. *Just talk*.", body: "Hinglish, English, whatever comes out. Tap it again when you are done.", focus: () => { const m = tzKeyboard.lastMic; return m ? [m.x - 2, m.y - 2, 46, 46] : kbRect; } },
   { at: PHONE_WA.land + .45, hold: 2.8, pose: "tada", tag: "The landing", title: "Clean, and still *yours*.", body: "The ums go, the Hinglish stays. Punctuation in, meaning untouched.", focus: () => { const f = waChat.lastField; return f ? [f.x - 4, f.y - 4, f.w + 8, f.h + 8] : kbRect; } },
   { at: PHONE_WA.sent + .8, hold: 2.8, pose: "thumbs", tag: "The send", title: "Then send, *like always*.", body: "No app switch, no copy and paste. Said, landed, sent.", focus: () => { const b = waChat.lastOut; return b ? [b.x - 4, b.y - 4, b.w + 8, b.h + 8] : kbRect; } },
 ] };
-FILMS.lessonPhone = lessonFilm(PHONE_WA_LESSON, LESSON_PHONE, phonePart, phoneCues);
+FILMS.lessonPhone = lessonFilm(PHONE_WA_LESSON, LESSON_PHONE, phonePart, phoneCues, false, true);
 
 // ---- TO HIM: a message dictated with its instructions, written sweet ----------------
 /**
@@ -3318,6 +3575,7 @@ FILMS.lessonPhone = lessonFilm(PHONE_WA_LESSON, LESSON_PHONE, phonePart, phoneCu
 function captionSpoken(ctx, Pn, x, y, maxW, t, size, after) {
   if (t < Pn.voice || t > after) return;
   const words = Pn.said.split(" "), isInstr = (i) => (Pn.instr || []).some(([a, b]) => i >= a && i < b);
+  if (XB.on) { captionHand(ctx, words, Pn.wordAt.map((a) => Pn.voice + a), isInstr, x, y + size * .35, maxW - 60, t, size * 1.6, 1 - seg(t, after - .2, after)); return; }
   let n = 0; while (n < words.length && Pn.voice + Pn.wordAt[n] <= t) n++; n = Math.max(1, n);
   const font = sf(size, 500), lh = size * 1.3; ctx.save(); ctx.font = font;
   const sp = ctx.measureText(" ").width, wd = words.map((w) => ctx.measureText(w).width), lines = [[]]; let lw = 0;
@@ -3345,7 +3603,7 @@ const PHONE_HIM = (() => {
     contact: { name: "Kabir ❤️", initial: "K", color: "#D96C4F" }, notif: { name: "Kabir ❤️", text: "Pahunch gaya 🙂 nikal gayi?" },
     banner: .4, tap: 1.35, open: 1.5, tapField: 2.45, tapMic: 3.1, rec: 3.2, voice, capFrom: voice, capTo: said,
     tapStop, stop, write: r(stop + .35), land, tapSend, sent, typing: r(sent + .75), reply, end, card: 4.8,
-    said: "hey Tailzu, umm, tell him I'll be like... twenty minutes late, metro is packed, and ask him to order the paneer thing for me, make it sweet, not like I'm annoyed, and add a heart",
+    said: "hey X0, umm, tell him I'll be like... twenty minutes late, metro is packed, and ask him to order the paneer thing for me, make it sweet, not like I'm annoyed, and add a heart",
     instr: [[0, 2], [24, 35]], wordAt: VOICE_HIM.words,
     wrote: "Babe, I'm running 20 min late, metro is packed 😩 Order the paneer thing for me? Can't wait to see you ❤️", lines: 4,
     app: waChat,
@@ -3374,14 +3632,23 @@ function understandsCard(ctx, w, h, t) {
   text(ctx, "X0BOT.COM", x0 + bw / 2 + ls * .11, by + bh * .6 + dy, f(ls, MONO), P.ink, k, "center", ls * .22);
   label(ctx, "Free to start · iPhone · Android", x0, by + bh + 64, 21, P.pale, k * .6);
 }
+/** X0's close of the same film: the headline, and what landed on his phone as Keylessbord's taped card, Blip on its edge. */
+const HIM_CLOSE = { eyebrow: "Keylessbord · the voice keyboard", lines: ["A keyboard that", "understands"], hand: [1, "understands"], sub: "Say it messy. Keylessbord writes it right", y: 560,
+  extra(ctx, t, below) { landedCard(ctx, t, below + 290, "Kabir’s phone", PHONE_HIM.wrote, "thumbs-s"); } };
+/** What landed, taped on: whose phone, the message as written, and Blip stepping up onto the card's top edge. */
+function landedCard(ctx, t, y, whose, wrote, pose, size = 40) {
+  const x = 110, w = 800, k = seg(t, 1.7, 2.05);
+  blipOn(ctx, pose, t, x + w - 170, y + 6, 260, seg(t, 2.05, 2.5));
+  tapedCard(ctx, { x, y, w, k, note: whose, text: wrote, size, rot: -.02, tapeAt: .26 });
+}
 function toHimFilm(spoken) {
-  const Pn = PHONE_HIM, duration = +(Pn.end + Pn.card).toFixed(1);
-  return { w: 1080, h: 1920, duration, v2: true, draw(ctx, t, w, h) {
-    if (t < Pn.end) { phonePart(ctx, w, h, t, Pn); ctx.fillStyle = rgba("#000000", seg(t, Pn.end - .5, Pn.end)); ctx.fillRect(0, 0, w, h); }
-    else understandsCard(ctx, w, h, t - Pn.end);
+  const Pn = PHONE_HIM, duration = +(Pn.end + XB.CLOSE_S).toFixed(1);
+  return { w: 1080, h: 1920, duration, v2: true, x0: true, draw(ctx, t, w, h) {
+    if (t < Pn.end) { phonePart(ctx, w, h, t, Pn); paper(ctx, w, h, seg(t, Pn.end - .4, Pn.end)); }
+    else x0Close(ctx, w, h, t - Pn.end, HIM_CLOSE);
   }, cues() {
     const c = phoneCues(Pn);
-    c.push({ at: Pn.write, kind: "write" }, { at: Pn.end + .1, kind: "open", gain: .8 }, { at: 0, kind: "bed", dur: duration });
+    c.push({ at: Pn.write, kind: "write" }, { at: 0, kind: "bed", dur: duration }, ...x0CloseCues(Pn.end));
     if (spoken) c.push({ at: Pn.voice, kind: "sample", file: "voice/to-him.wav", gain: 1 }, { at: Pn.rec, kind: "metro", dur: Pn.stop - Pn.rec + .5 });
     return c;
   } };
@@ -3528,14 +3795,55 @@ function maaCard(ctx, w, h, t) {
   ctx.restore();
   signOff(ctx, x0, 1530, t, 2.4);
 }
+/** X0's close: the headline, and what reached her, in her script, as Keylessbord's taped card. */
+const MAA_CLOSE = { eyebrow: "Keylessbord · 22 Indian languages", lines: ["Talk in yours", "Send in theirs"], hand: [1, "theirs"], sub: "End with “say it in Hindi”, or Tamil, or Bengali", y: 540,
+  extra(ctx, t, below) { landedCard(ctx, t, below + 290, "Maa’s phone", PHONE_MAA.wrote, "wave-l", 38); } };
 FILMS.toMaa = (() => {
-  const Pn = PHONE_MAA, duration = +(Pn.end + Pn.card).toFixed(1);
-  return { w: 1080, h: 1920, duration, v2: true, draw(ctx, t, w, h) {
-    if (t < Pn.end) { phonePart(ctx, w, h, t, Pn); ctx.fillStyle = rgba("#000000", seg(t, Pn.end - .5, Pn.end)); ctx.fillRect(0, 0, w, h); }
-    else maaCard(ctx, w, h, t - Pn.end);
+  const Pn = PHONE_MAA, duration = +(Pn.end + XB.CLOSE_S).toFixed(1);
+  return { w: 1080, h: 1920, duration, v2: true, x0: true, draw(ctx, t, w, h) {
+    if (t < Pn.end) { phonePart(ctx, w, h, t, Pn); paper(ctx, w, h, seg(t, Pn.end - .4, Pn.end)); }
+    else x0Close(ctx, w, h, t - Pn.end, MAA_CLOSE);
   }, cues() {
     const c = phoneCues(Pn);
-    c.push({ at: Pn.write, kind: "write" }, { at: Pn.end + .1, kind: "open", gain: .8 }, { at: Pn.end + 1.5, kind: "notify", gain: .6 }, { at: 0, kind: "bed", dur: duration }, { at: Pn.end + 2.4, kind: "glitch", hits: GLITCH, settle: GLITCH_SETTLE });
+    c.push({ at: Pn.write, kind: "write" }, { at: Pn.end + 1.7, kind: "notify", gain: .6 }, { at: 0, kind: "bed", dur: duration }, ...x0CloseCues(Pn.end));
+    return c;
+  } };
+})();
+// ---- HINGLISH TO SPANISH: said in one language, sent in hers ------------------------
+/**
+ * Marta only speaks Spanish. The line is said in Hinglish and ends with
+ * "spanish mein likho" (the writer's language command, as in the film to
+ * Maa), and what lands is Spanish. This was the first keyboard's film, one
+ * big key on a teal field; it is X0 Bot's now, on Keylessbord as it ships, the
+ * two hooks as headlines over the phone, the campaign's end card after.
+ */
+const PHONE_MARTA = (() => {
+  const said = MARTA.said, n = said.split(" ").length, capFrom = 3.55, capTo = 6.7;
+  return {
+    time: "7:52", way: "banner", light: true, captionBelow: true, capGap: 84, device: { z: 1.33, top: 548 },
+    contact: { name: "Marta", initial: "M", color: "#D98A1C" }, notif: { name: "Marta", text: "¿Dónde estás?" },
+    banner: .4, tap: 1.35, open: 1.5, tapField: 2.45, tapMic: 3.1, rec: 3.2, voice: capFrom, capFrom, capTo,
+    wordAt: Array.from({ length: n }, (_, k) => k * (capTo - capFrom) / n), instr: [[n - 3, n]],
+    tapStop: 7.2, stop: 7.3, write: 7.65, land: 8.4, tapSend: 9.5, sent: 9.65, typing: 10.2, reply: 11.0, end: 12.8,
+    said, wrote: MARTA.wrote, app: waChat,
+  };
+})();
+PHONE_MARTA.msgs = [
+  { from: "in", text: "¿Dónde estás?", time: "7:51 PM", at: 0 },
+  { from: "out", text: PHONE_MARTA.wrote, time: "7:52 PM", at: PHONE_MARTA.sent },
+  { from: "in", text: "¡Perfecto! Te espero.", time: "7:52 PM", at: PHONE_MARTA.reply },
+];
+FILMS.spanish = (() => {
+  const Pn = PHONE_MARTA, duration = +(Pn.end + XB.END_S).toFixed(1), swap = Pn.stop;
+  const HOOK = { lines: ["Marta speaks", "only Spanish"], hand: [1, "only"], noUl: true, y: 312, size: 116 }, PAY = { lines: ["Talk Hinglish", "Send Spanish"], hand: [1, "Spanish"], y: 312, size: 116 };
+  return { w: 1080, h: 1920, duration, v2: true, x0: true, draw(ctx, t, w, h) {
+    phonePart(ctx, w, h, Math.min(t, Pn.end - 1e-3), Pn);
+    if (t < swap + .3) { ctx.save(); ctx.globalAlpha = 1 - E.in(seg(t, swap - .05, swap + .28)); x0Headline(ctx, w, t + .12, HOOK); ctx.restore(); }
+    if (t >= swap + .3) x0Headline(ctx, w, t - swap - .05, PAY);
+    x0End(ctx, t - Pn.end);
+  }, cues() {
+    const c = phoneCues(Pn);
+    c.push({ at: .18, kind: "land", gain: .6 }, { at: .5, kind: "land", gain: .6 }, { at: Pn.write, kind: "write" }, { at: swap + .35, kind: "land", gain: .6 }, { at: swap + .67, kind: "land", gain: .6 }, { at: 0, kind: "bed", dur: duration }, ...x0EndCues(Pn.end));
     return c;
   } };
 })();
@@ -3664,7 +3972,7 @@ function rmFonts(g) {
   g.save(); g.font = sf(15, 400); const a = g.measureText("Spring training here we come").width, b = g.measureText("Everyone has a unique combination of these intelligences, which can be developed over time.").width; g.restore();
   return (RM_FONT = { msg: 15 * 202 / a, notes: 15 * 650 / b });
 }
-const RM_MENUS = { Tailzu: ["File", "Edit", "View", "Window", "Help"], Notes: ["File", "Edit", "Format", "View", "Window", "Help"], FaceTime: ["File", "Edit", "View", "Video", "Window", "Help"] };
+const RM_MENUS = { Tailzu: ["File", "Edit", "View", "Window", "Help"], "X0 Bot": ["Edit", "Window"], Notes: ["File", "Edit", "Format", "View", "Window", "Help"], FaceTime: ["File", "Edit", "View", "Video", "Window", "Help"] };
 /** The menu bar for another app in front. Tahoe's bar is clear glass, so its
  *  ground, column by column, is the wallpaper just under it. */
 function rmMenuBar(g, img, app) {
@@ -3681,9 +3989,13 @@ function rmTray(g, open, live) {
   const im = live && DESKAPP.trayLive ? DESKAPP.trayLive : DESKAPP.tray; if (im) g.drawImage(im, 1322, 9.5, 18, 18);
 }
 /** The tray's menu, as main.js builds it (the rows that need no account state). */
-const RM_TRAY = ["Dictate", "Take notes  ⌘⌥N", "Open Tailzu", "-", "✓Live captions while dictating", "✓Show the pill", "Start at login", "-", "✓Double-tap Ctrl or Alt to dictate", "-", "Quit Tailzu"];
+const RM_TRAY_TZ = ["Dictate", "Take notes  ⌘⌥N", "Open Tailzu", "-", "✓Live captions while dictating", "✓Show the pill", "Start at login", "-", "✓Double-tap Ctrl or Alt to dictate", "-", "Quit Tailzu"];
+/** X0 Bot's tray, as TAILZU-DESKTOP's main.js builds it for a signed-in Mac with nothing running (its labels: shell.js and the bootstrap's desktop.tray.*). */
+const RM_TRAY_X0 = ["Dictate", "Ask about this screen", "Take notes", "Open X0 Bot", "-", "Hold Fn to talk", "✓Tap Fn to keep listening", "✓Show the pill", "Start at login", "-", "Quit X0 Bot"];
 function rmTrayMenu(g, k, hi) {
   if (k <= 0) return;
+  const RM_TRAY = XB.on ? RM_TRAY_X0 : RM_TRAY_TZ;
+  if (XB.on && hi) hi = hi.replace("Tailzu", "X0 Bot");
   const x = 1316, y = 38, w = 300, rowH = 24, sepH = 11, h = RM_TRAY.reduce((a, it) => a + (it === "-" ? sepH : rowH), 0) + 10;
   g.save(); g.globalAlpha *= k;
   g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 30; g.shadowOffsetY = 12; g.fillStyle = "rgba(30,30,32,.4)"; rr(g, x, y, w, h, 12); g.fill(); g.restore();
@@ -3703,14 +4015,19 @@ function rmTzWindow(g, shot, k) {
   const im = DESKAPP.img[shot]; if (k <= 0 || !im) return;
   const { x, y, w, h, bar } = TZW, H = h + bar, R = 16, cx = x + w / 2, cy = y + H / 2, sc = lerp(.96, 1, k);
   g.save(); g.globalAlpha *= k; g.translate(cx, cy); g.scale(sc, sc); g.translate(-cx, -cy);
-  g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 60; g.shadowOffsetY = 22; g.fillStyle = "#151210"; rr(g, x, y, w, H, R); g.fill(); g.restore();
+  rmWinChrome(g, x, y, w, H, R, bar, () => g.drawImage(im, x, y + bar, w, h));
+  g.restore();
+}
+/** A window of the app on the Mac: its shadow, its title bar and lights, its page (`paint`), its edge. X0 Bot's window is white, as the app is now; Tailzu's was dark. */
+function rmWinChrome(g, x, y, w, H, R, bar, paint) {
+  const x0 = XB.on, cx = x + w / 2;
+  g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 60; g.shadowOffsetY = 22; g.fillStyle = x0 ? "#FFFFFF" : "#151210"; rr(g, x, y, w, H, R); g.fill(); g.restore();
   g.save(); g.beginPath(); g.roundRect(x, y, w, H, R); g.clip();
-  g.fillStyle = "#26231F"; g.fillRect(x, y, w, bar); g.drawImage(im, x, y + bar, w, h); g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(x, y + bar - 1, w, 1);
+  g.fillStyle = x0 ? "#F4F4F4" : "#26231F"; g.fillRect(x, y, w, bar); paint(); g.fillStyle = x0 ? "rgba(0,0,0,.1)" : "rgba(0,0,0,.55)"; g.fillRect(x, y + bar - 1, w, 1);
   g.restore();
   ["#FF5F57", "#FEBC2E", "#28C840"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(x + 18 + i * 20, y + bar / 2, 6.2, 0, TAU); g.fill(); });
-  text(g, "Tailzu", cx, y + bar / 2 + 4.5, sf(13, 600), "rgba(255,255,255,.85)", 1, "center");
-  g.strokeStyle = "rgba(255,255,255,.14)"; g.lineWidth = 1; rr(g, x + .5, y + .5, w - 1, H - 1, R - .5); g.stroke();
-  g.restore();
+  text(g, x0 ? "X0 Bot" : "Tailzu", cx, y + bar / 2 + 4.5, sf(13, 600), x0 ? "rgba(0,0,0,.78)" : "rgba(255,255,255,.85)", 1, "center");
+  g.strokeStyle = x0 ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.14)"; g.lineWidth = 1; rr(g, x + .5, y + .5, w - 1, H - 1, R - .5); g.stroke();
 }
 /** Messages' field: the caret, or the words that landed, the field growing upward a line at a time. */
 const RMSG = { field: [846, 849, 412, 33] };
@@ -3816,6 +4133,7 @@ function ptrAt(P, t) {
 /** A caption with some words in amber: the ones said to the keyboard, not into the message. */
 function captionMark(ctx, s, marks, x, y, maxW, from, to, t, size, after) {
   if (t < from || t > after) return;
+  if (XB.on) { const ws = s.split(" "), n = ws.length; captionHand(ctx, ws, ws.map((_, i) => from + (to - from) * i / n), (i) => marks.includes(i), x, y + size * .35, maxW - 60, t, size * 1.6, 1 - seg(t, after - .2, after)); return; }
   const words = s.split(" "), n = Math.max(1, Math.min(words.length, Math.floor(seg(t, from, to) * words.length + 1e-6)));
   const font = sf(size, 500), lh = size * 1.3; ctx.save(); ctx.font = font;
   const sp = ctx.measureText(" ").width, wd = words.map((w) => ctx.measureText(w).width), lines = [[]]; let lw = 0;
@@ -3842,12 +4160,13 @@ const MACZ = (() => {
     trayClick: 1.15, menuOpen: 1.2, openHover: 1.75, openClick: 2.15, winOpen: 2.25,
     gearClick: 3.4, giveClick: 4.5, inputClick: 5.2, keys: [5.55, 5.73, 5.91, 6.09], saveHover: 6.7, saveClick: 7.05, closeClick: 8.75,
     fieldClick: 10.0, tap1: 10.45, tap2: 10.68, rec: 10.75, capFrom: 11.1, capTo: 15.6, scanFrom: 11.5, scanTo: 13.6, stop1: 16.0, stop2: 16.22, land: 17.2, enter: 18.3, sent: 18.4,
-    cut: 19.8, selDown: 20.9, selUp: 21.9, tap1b: 22.35, tap2b: 22.58, recb: 22.65, capFromb: 22.95, capTob: 24.1, stop1b: 24.6, stop2b: 24.82, landb: 25.7, card: 27.6, cardLen: 4.6,
+    cut: 19.8, selDown: 20.9, selUp: 21.9, tap1b: 22.35, tap2b: 22.58, recb: 22.65, capFromb: 22.95, capTob: 24.1, stop1b: 24.6, stop2b: 24.82, landb: 25.7, card: 27.6, cardLen: XB.CLOSE_S,
     said: "Zara, reply to the group, I'm in for the long weekend ride, and ask Anthony if his fork is fixed",
     wrote: "I'm in for the long weekend ride! 🚴 Anthony, is your fork fixed yet? 😅",
     saidb: "Zara, make this simpler",
     gear: ctr(m.gear), give: ctr(m.give), input: [ox + m.input[0] + 140, oy + m.input[1] + m.input[3] / 2], save: ctr(m.save),
-    nameBox: [ox + m.h1[0] - 10, oy + m.h1[1] - 12, 540, m.save[1] + m.save[3] - m.h1[1] + 58],
+    // The name's page in the app as it is now: the heading, the line under it, the field and Save.
+    nameBox: [ox + m.input[0] - 16, oy + m.h1[1] - 14, m.input[2] + 32, m.save[1] + m.save[3] - m.h1[1] + 40],
   };
   D.end = D.card + D.cardLen;
   D.ptr = [
@@ -3857,15 +4176,17 @@ const MACZ = (() => {
     [D.cut, D.cut, 640, 760, "arrow"], [D.cut + .3, D.selDown - .05, 83, 851, "ibeam"], [D.selUp + .3, D.selUp + .8, 640, 990, "arrow"],
   ];
   D.cam = [
-    [0, .625, 864, 561], [2.3, .9, 864, 545, .8], [4.75, 1.45, D.nameBox[0] + 270, D.nameBox[1] + D.nameBox[3] / 2, .7], [8.1, .9, 864, 545, .5], [9.0, .625, 864, 561, .6],
+    [0, .625, 864, 561], [2.3, .9, 864, 545, .8], [4.75, Math.min(1.45, 1030 / D.nameBox[2]), D.nameBox[0] + D.nameBox[2] / 2, D.nameBox[1] + D.nameBox[3] / 2, .7], [8.1, .9, 864, 545, .5], [9.0, .625, 864, 561, .6],
     [9.5, 1.12, 864, 522, .9], [16.4, 1.75, 1052, 720, .8], [19.0, 1.12, 864, 522, .6],
     [D.cut, 1.25, 427, 540, .001], [D.cut + .5, 1.42, 412, 860, .9],
   ];
   return D;
 })();
+/** X0 Bot's close of the Zara film: the headline over the paper, then the end card. */
+const ZARA_CLOSE = { eyebrow: "Keylessbord · on your Mac", lines: ["Name it", "Talk to it"], hand: [1, "Talk"], sub: "It reads your screen, and rewrites what you select", y: 760 };
 let rmBuf = null;
 function macZScene(ctx, w, h, t, D) {
-  if (!SCREEN && t >= D.card) { macZCard(ctx, w, h, t - D.card); return { rx: 0, ry: 0, rw: w, rh: h, z: 1 }; }
+  if (!SCREEN && t >= D.card) { if (XB.on) x0Close(ctx, w, h, t - D.card, ZARA_CLOSE); else macZCard(ctx, w, h, t - D.card); return { rx: 0, ry: 0, rw: w, rh: h, z: 1 }; }
   const SS = 2, { W, H } = RM, notes = t >= D.cut, img = notes ? WALL.macNotes : WALL.macMsg;
   if (!rmBuf) { rmBuf = document.createElement("canvas"); rmBuf.width = W * SS; rmBuf.height = H * SS; }
   const g = rmBuf.getContext("2d"); g.setTransform(SS, 0, 0, SS, 0, 0); g.clearRect(0, 0, W, H);
@@ -3880,7 +4201,7 @@ function macZScene(ctx, w, h, t, D) {
     const focused = t >= D.fieldClick + .05, blink = Math.floor((t - D.fieldClick) * 1.9) % 2 === 0;
     rmComposer(g, { text: t >= D.land && t < D.sent ? D.wrote : "", k: E.out(seg(t, D.land, D.land + .2)), caret: focused && blink && !(t >= D.land && t < D.sent) });
     rmScan(g, t, D.scanFrom, D.scanTo, 1 - seg(t, D.stop2 + .2, D.stop2 + .7));
-    if (winK > 0) rmMenuBar(g, img, "Tailzu");
+    if (winK > 0) rmMenuBar(g, img, XB.on ? "X0 Bot" : "Tailzu");
     rmTray(g, menuK, t >= D.rec && t < D.stop2 + .1);
     if (winK > 0) {
       const at = (x) => t >= x;
@@ -3907,19 +4228,22 @@ function macZScene(ctx, w, h, t, D) {
   (kind === "ibeam" ? macIbeam : macArrow)(g, px, py);
   if (SCREEN) { rmFit(ctx, w, h, rmBuf); return; }
 
-  ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h);
+  if (XB.on) paper(ctx, w, h); else { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h); }
   const [z, cx0, cy0] = camAt(D, t);
   const cx = W * z <= w ? W / 2 : clamp(cx0, w / (2 * z), W - w / (2 * z)), cy = H * z <= h ? H / 2 : clamp(cy0, h / (2 * z), H - h / (2 * z));
   // In Notes the screen sits a little higher, so the keys and the words have a band of their own under it.
   const lift = notes ? 150 * E.io(seg(t, D.cut + .4, D.cut + 1.3)) : 0;
   const rx = w / 2 - cx * z, ry = h / 2 - cy * z - lift, rw = W * z, rh = H * z, rr0 = 14;
+  if (XB.on) screenShadow(ctx, rx, ry, rw, rh, rr0);
   ctx.save(); ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, rr0); ctx.clip(); ctx.drawImage(rmBuf, rx, ry, rw, rh); ctx.restore();
   ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 1.5; rr(ctx, rx + .75, ry + .75, rw - 1.5, rh - 1.5, rr0 - .75); ctx.stroke();
-  // A dip to black between the two Macs' pictures.
-  const dip = 1 - clamp(Math.abs(t - D.cut) / .28); if (dip > 0) { ctx.fillStyle = `rgba(0,0,0,${dip})`; ctx.fillRect(0, 0, w, h); }
+  // A dip to black (to the paper, in X0 Bot's films) between the two Macs' pictures.
+  const dip = 1 - clamp(Math.abs(t - D.cut) / .28); if (dip > 0) { if (XB.on) paper(ctx, w, h, dip); else { ctx.fillStyle = `rgba(0,0,0,${dip})`; ctx.fillRect(0, 0, w, h); } }
   if (LESSON_HOLD) return { rx, ry, rw, rh, z };
   const bottom = Math.min(ry + rh, h), hudY = Math.min(bottom + 70, h - 250), key = ["⌃ control"];
-  [[D.tap1, -1], [D.tap2, 1], [D.stop1, -1], [D.stop2, 1], [D.tap1b, -1], [D.tap2b, 1], [D.stop1b, -1], [D.stop2b, 1]].forEach(([at, s]) => keyHud(ctx, key, w / 2 + s * 104, hudY, at, t));
+  XB.plate = hudY + 60 < bottom;
+  if (XB.on) { keyHud(ctx, HOLD_KEY, w / 2, hudY, D.tap1, t, D.stop2); keyHud(ctx, HOLD_KEY, w / 2, hudY, D.tap1b, t, D.stop2b); }
+  else [[D.tap1, -1], [D.tap2, 1], [D.stop1, -1], [D.stop2, 1], [D.tap1b, -1], [D.tap2b, 1], [D.stop1b, -1], [D.stop2b, 1]].forEach(([at, s]) => keyHud(ctx, key, w / 2 + s * 104, hudY, at, t));
   keyHud(ctx, ["↩ return"], w / 2, hudY, D.enter, t);
   captionMark(ctx, D.said, [0], w / 2, hudY + 110, w - 80, D.capFrom, D.capTo, t, 40, D.stop2 + .4);
   captionMark(ctx, D.saidb, [0], w / 2, hudY + 110, w - 80, D.capFromb, D.capTob, t, 40, D.stop2b + .4);
@@ -4000,17 +4324,17 @@ function macZCues(D) {
     { at: D.enter, kind: "key" }, { at: D.sent, kind: "send" },
     { at: D.selDown, kind: "click" }, { at: D.tap1b, kind: "key" }, { at: D.tap2b, kind: "key" }, { at: D.recb, kind: "listen" },
     { at: D.stop1b, kind: "key" }, { at: D.stop2b, kind: "key" }, { at: D.stop2b + .12, kind: "stop" }, { at: D.stop2b + .45, kind: "write" }, { at: D.landb, kind: "land" },
-    { at: D.card, kind: "open", gain: .8 },
+    ...x0CloseCues(D.card, false),
   ];
   return c;
 }
 const LESSON_MACZ = { who: "blip", freezes: [
-  { at: MACZ.saveClick + .6, hold: 2.7, pose: "present", tag: "Its name", title: "Call it *anything*.", body: "Settings, then Its name. Tailzu always answers to Tailzu. Now it answers to Zara too.", focus: MACZ.nameBox },
+  { at: MACZ.saveClick + .6, hold: 2.7, pose: "present", tag: "Its name", title: "Call it *anything*.", body: "Settings, then What you call it. X0 always works. Now it answers to Zara too.", focus: MACZ.nameBox },
   { at: MACZ.scanTo + .1, hold: 2.7, pose: "tap", tag: "Screen aware", title: "It *reads* the room.", body: "The chat on screen tells it who the group is and whose fork. Read to understand you, never pasted back.", focus: [790, 198, 524, 650] },
   { at: MACZ.land + .5, hold: 2.7, pose: "tada", tag: "The reply", title: "Names right. *Context* right.", body: "Anthony, spelled the way the chat spells him. The ride you meant, not just the words you said.", focus: () => { const b = RMSG.box || RMSG.field; return [b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8]; } },
-  { at: MACZ.landb + .55, hold: 2.7, pose: "thumbs", tag: "Select and say", title: "Select. *Say* the change.", body: "Highlight any text, tap control twice, say simpler, shorter or more formal. It is rewritten in place.", focus: () => { const b = rnRewrite.box || [58, 840, 740, 110]; return [b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8]; } },
+  { at: MACZ.landb + .55, hold: 2.7, pose: "thumbs", tag: "Select and say", title: "Select. *Say* the change.", body: "Highlight any text, hold the key, say simpler, shorter or more formal. It is rewritten in place.", focus: () => { const b = rnRewrite.box || [58, 840, 740, 110]; return [b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8]; } },
 ] };
-FILMS.lessonMacZara = lessonFilm(MACZ, LESSON_MACZ, macZScene, macZCues, true);
+FILMS.lessonMacZara = lessonFilm(MACZ, LESSON_MACZ, macZScene, macZCues, true, true);
 
 // ---- TIME BACK: one Sunday, said; then the app's own count of it ------------------------
 /**
@@ -4024,7 +4348,8 @@ FILMS.lessonMacZara = lessonFilm(MACZ, LESSON_MACZ, macZScene, macZCues, true);
  * the same day's running total.
  */
 const TB = (() => {
-  const T = DESKAPP.today || { w: 1120, h: 1664, at: { mast: [0, 0, 1120, 60], back: [367, 227, 175, 92], race: [592, 406, 372, 25], backLine: [592, 555, 372, 28] } };
+  // The app's Today page as it is now (capture-desk.mjs MODE=today): Keylessbord's card, its count of the day's words, its "About … saved" line.
+  const T = DESKAPP.today && DESKAPP.today.at.card ? DESKAPP.today : { w: 1120, h: 780, at: { card: [810, 112, 262, 416], words: [827, 173, 228, 40], label: [827, 215, 228, 18], saved: [827, 235, 228, 16], count: "2,485", savedText: "About 1 h saved" } };
   const D = {
     // A: Messages, morning.
     a: { tap1: 1.45, tap2: 1.65, rec: 1.7, capFrom: 1.95, capTo: 2.75, stop1: 3.0, stop2: 3.2, land: 3.75, enter: 4.2, sent: 4.3,
@@ -4040,15 +4365,16 @@ const TB = (() => {
     t3: [17.2, 18.4, 21 * 60 + 3, 23 * 60 + 48, 2100, 2485],
     // D: the Today page.
     trayClick: 19.2, menuOpen: 19.25, openHover: 19.75, openClick: 20.05, winOpen: 20.15, scrollFrom: 22.7, scrollTo: 23.6,
-    ringBack: [21.5, 22.5], ringLine: [24.1, 25.6], card: 25.9, cardLen: 5.6,
+    ringBack: [21.5, 22.9], ringLine: [23.5, 25.6], card: 25.9, cardLen: XB.CLOSE_S,
     page: T,
   };
   D.end = D.card + D.cardLen;
-  D.scroll = Math.max(0, Math.min(T.h - 780, T.at.race[1] - 130));
-  const ox = TZW.x, oy = TZW.y + TZW.bar, mh = T.at.mast[3];
-  D.backBox = [ox + T.at.back[0] - 12, oy + T.at.back[1] - 10, T.at.back[2] + 24, T.at.back[3] + 20];
-  D.lineBox = [ox + T.at.backLine[0] - 12, oy + T.at.backLine[1] - D.scroll - 8, T.at.backLine[2] + 24, T.at.backLine[3] + 16];
-  D.raceC = [ox + T.at.race[0] + T.at.race[2] / 2, oy + T.at.race[1] - D.scroll + 110];
+  // Nothing scrolls now: the card is on the page as it opens. The first ring is the day's words, the second the time they saved.
+  D.scroll = 0;
+  const ox = TZW.x, oy = TZW.y + TZW.bar, A = T.at;
+  D.backBox = [ox + A.words[0] - 10, oy + A.words[1] - 8, A.words[2] + 20, A.label[1] + A.label[3] - A.words[1] + 14];
+  D.lineBox = [ox + A.saved[0] - 10, oy + A.saved[1] - 5, A.saved[2] + 20, A.saved[3] + 10];
+  D.raceC = [ox + A.card[0] + A.card[2] / 2, oy + A.words[1] + 70];
   D.ptr = [
     [0, 0, 1150, 980], [D.t1[0] + .9, D.t1[0] + .9, 700, 760], [6.6, 7.2, 560, 948, "ibeam"], [7.4, 7.9, 640, 1000, "arrow"],
     [D.t2[0] + .9, D.t2[0] + .9, 1150, 980], [D.t3[0] + .2, 19.1, 1331, 19], [19.3, 19.7, 1400, 105], [20.3, 21.0, 1200, 860],
@@ -4056,7 +4382,7 @@ const TB = (() => {
   D.cam = [
     [0, .625, 864, 561], [.6, 1.75, 1052, 760, .8], [D.t1[0], .625, 864, 561, .6], [6.4, 1.46, 416, 880, .8],
     [D.t2[0], .625, 864, 561, .6], [12.4, 1.75, 1052, 760, .8], [D.t3[0], .625, 864, 561, .6],
-    [20.2, .9, 864, 545, .7], [20.9, 1.27, 864, D.backBox[1] + D.backBox[3] / 2 - 30, .8], [22.7, 1.5, D.raceC[0], D.raceC[1], .9],
+    [20.2, .9, 864, 545, .7], [20.9, 1.9, D.raceC[0], oy + A.card[1] + A.card[3] / 2, .8], [22.9, 2.7, D.raceC[0], D.raceC[1], .9],
   ];
   return D;
 })();
@@ -4096,6 +4422,11 @@ function rmSentList(g, img, list, extra = 0) {
 /** The Tailzu window on its Today page, scrolled `sc` points: the masthead stays, the page moves under it. */
 function rmTzToday(g, k, sc) {
   const im = DESKAPP.todayImg, T = TB.page; if (k <= 0 || !im) return;
+  if (XB.on) {   // X0 Bot's window, its Today page as captured: one screen, nothing held, nothing scrolled
+    const { x, y, w, h, bar } = TZW, H = h + bar, cx = x + w / 2, cy = y + H / 2, sc0 = lerp(.96, 1, k);
+    g.save(); g.globalAlpha *= k; g.translate(cx, cy); g.scale(sc0, sc0); g.translate(-cx, -cy);
+    rmWinChrome(g, x, y, w, H, 16, bar, () => g.drawImage(im, x, y + bar, w, h)); g.restore(); return;
+  }
   const { x, y, w, h, bar } = TZW, H = h + bar, R = 16, cx = x + w / 2, cy = y + H / 2, sc0 = lerp(.96, 1, k), S = im.width / T.w, mh = T.at.mast[3];
   g.save(); g.globalAlpha *= k; g.translate(cx, cy); g.scale(sc0, sc0); g.translate(-cx, -cy);
   g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 60; g.shadowOffsetY = 22; g.fillStyle = "#151210"; rr(g, x, y, w, H, R); g.fill(); g.restore();
@@ -4114,11 +4445,16 @@ function rmTzToday(g, k, sc) {
 function rmRing(g, box, t, [t0, t1]) {
   const k = E.out(seg(t, t0, t0 + .35)) * (1 - E.in(seg(t, t1 - .3, t1))); if (k <= 0) return;
   const [x, y, w, h] = box, p = 4 * (1 - k);
-  g.save(); g.globalAlpha *= k; g.shadowColor = "rgba(243,226,198,.6)"; g.shadowBlur = 14; g.strokeStyle = P.pale; g.lineWidth = 2.2; rr(g, x - p, y - p, w + 2 * p, h + 2 * p, 12); g.stroke(); g.restore();
+  g.save(); g.globalAlpha *= k;
+  if (XB.on) { g.strokeStyle = XB.clay; g.lineWidth = 2.4; rr(g, x - p, y - p, w + 2 * p, h + 2 * p, 10); g.stroke(); }   // on the app's white page: Keylessbord's clay
+  else { g.shadowColor = "rgba(243,226,198,.6)"; g.shadowBlur = 14; g.strokeStyle = P.pale; g.lineWidth = 2.2; rr(g, x - p, y - p, w + 2 * p, h + 2 * p, 12); g.stroke(); }
+  g.restore();
 }
+/** X0 Bot's close of the day: what the app's own page said, as the headline. */
+const TB_CLOSE = { eyebrow: "Keylessbord · Sunday, 18 October", lines: ["About an hour", "back today"], hand: [1, "back"], sub: "2,485 words said, not typed. One Sunday", y: 760 };
 let tbBuf = null;
 function timeBackScene(ctx, w, h, t, D) {
-  if (!SCREEN && t >= D.card) { timeBackCard(ctx, w, h, t - D.card); return; }
+  if (!SCREEN && t >= D.card) { if (XB.on) x0Close(ctx, w, h, t - D.card, TB_CLOSE); else timeBackCard(ctx, w, h, t - D.card); return; }
   const SS = 2, { W, H } = RM;
   const notes = t >= D.cut1 && t < D.cut2, img = notes ? WALL.macNotes : WALL.macMsg, part = t < D.cut1 ? D.a : notes ? D.b : t < D.t3[0] ? D.c : null;
   if (!tbBuf) { tbBuf = document.createElement("canvas"); tbBuf.width = W * SS; tbBuf.height = H * SS; }
@@ -4136,7 +4472,7 @@ function timeBackScene(ctx, w, h, t, D) {
     if (landed) { g.save(); grow = (layout(g, P0.wrote, sf(rmFonts(g).msg, 400), RMSG.field[2] - 30, 19).lines.length - 1) * 19 * E.out(seg(t, P0.land, P0.land + .2)); g.restore(); }
     rmSentList(g, img, sent, grow);
     rmComposer(g, { text: landed ? P0.wrote : "", k: E.out(seg(t, P0.land, P0.land + .2)), caret: !landed && Math.floor(t * 1.9) % 2 === 0 && t > .3 && t < D.t3[0] });
-    if (winK > 0) rmMenuBar(g, img, "Tailzu");
+    if (winK > 0) rmMenuBar(g, img, XB.on ? "X0 Bot" : "Tailzu");
   } else {
     if (t >= D.b.click) { rmMenuBar(g, img, "Notes"); ["#FF5F57", "#FEBC2E", "#28C840"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(60 + i * 26, 93, 7, 0, TAU); g.fill(); }); }
     const F = rmFonts(g).notes, font = sf(F, 400);
@@ -4152,17 +4488,25 @@ function timeBackScene(ctx, w, h, t, D) {
   const [px, py, kind] = ptrAt(D.ptr, t); (kind === "ibeam" ? macIbeam : macArrow)(g, px, py);
   if (SCREEN) { rmFit(ctx, w, h, tbBuf); return; }
 
-  ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h);
+  if (XB.on) paper(ctx, w, h); else { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h); }
   const [z, cx0, cy0] = camAt(D, t);
   const cx = W * z <= w ? W / 2 : clamp(cx0, w / (2 * z), W - w / (2 * z)), cy = H * z <= h ? H / 2 : clamp(cy0, h / (2 * z), H - h / (2 * z));
   const lift = notes ? 150 * E.io(seg(t, 6.4, 7.2)) * (1 - E.io(seg(t, D.t2[0], D.t2[0] + .6))) : 0;
   const rx = w / 2 - cx * z, ry = h / 2 - cy * z - lift, rw = W * z, rh = H * z;
+  if (XB.on) screenShadow(ctx, rx, ry, rw, rh, 14);
   ctx.save(); ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 14); ctx.clip(); ctx.drawImage(tbBuf, rx, ry, rw, rh); ctx.restore();
   ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 1.5; rr(ctx, rx + .75, ry + .75, rw - 1.5, rh - 1.5, 13.25); ctx.stroke();
-  for (const c of [D.cut1, D.cut2]) { const dip = 1 - clamp(Math.abs(t - c) / .28); if (dip > 0) { ctx.fillStyle = `rgba(0,0,0,${dip})`; ctx.fillRect(0, 0, w, h); } }
+  for (const c of [D.cut1, D.cut2]) { const dip = 1 - clamp(Math.abs(t - c) / .28); if (dip > 0) { if (XB.on) paper(ctx, w, h, dip); else { ctx.fillStyle = `rgba(0,0,0,${dip})`; ctx.fillRect(0, 0, w, h); } } }
   // The day, over the Mac whenever it is seen whole: the hour, and the words so far.
   const show = clamp((.95 - z) / .25);
-  if (show > 0) {
+  if (show > 0 && XB.on) {   // on paper, in ink: the hour heavy, the count under the Mac
+    ctx.save(); ctx.globalAlpha *= show;
+    text(ctx, "Sunday", w / 2, 300, gf(34, 500), XB.grey, 1, "center");
+    text(ctx, tbTime(day.m), w / 2, 440, gf(136, 900), XB.ink, 1, "center");
+    text(ctx, day.w.toLocaleString("en-US"), w / 2, 1440, gf(92, 900), XB.ink, 1, "center");
+    text(ctx, "words said today", w / 2, 1496, gf(34, 500), XB.grey, 1, "center");
+    ctx.restore();
+  } else if (show > 0) {
     ctx.save(); ctx.globalAlpha *= show;
     label(ctx, "Sunday", w / 2, 300, 22, P.pale, .55, "center");
     text(ctx, tbTime(day.m), w / 2, 432, f(132, SERIF, 300), P.pale, 1, "center");
@@ -4171,8 +4515,10 @@ function timeBackScene(ctx, w, h, t, D) {
     ctx.restore();
   }
   const bottom = Math.min(ry + rh, h), hudY = Math.min(bottom + 70, h - 250), key = ["⌃ control"];
+  XB.plate = hudY + 60 < bottom;
   for (const P0 of [D.a, D.b, D.c]) {
-    [[P0.tap1, -1], [P0.tap2, 1], [P0.stop1, -1], [P0.stop2, 1]].forEach(([at, s0]) => keyHud(ctx, key, w / 2 + s0 * 104, hudY, at, t));
+    if (XB.on) keyHud(ctx, HOLD_KEY, w / 2, hudY, P0.tap1, t, P0.stop2);
+    else [[P0.tap1, -1], [P0.tap2, 1], [P0.stop1, -1], [P0.stop2, 1]].forEach(([at, s0]) => keyHud(ctx, key, w / 2 + s0 * 104, hudY, at, t));
     if (P0.enter) keyHud(ctx, ["↩ return"], w / 2, hudY, P0.enter, t);
     captionMark(ctx, P0.said, [], w / 2, hudY + 110, w - 80, P0.capFrom, P0.capTo, t, 40, P0.stop2 + .4);
   }
@@ -4197,7 +4543,8 @@ function timeBackCues(D) {
   const c = [];
   for (const P0 of [D.a, D.b, D.c]) {
     if (P0.click) c.push({ at: P0.click, kind: "click" });
-    c.push({ at: P0.tap1, kind: "key" }, { at: P0.tap2, kind: "key" }, { at: P0.rec, kind: "listen" }, { at: P0.stop1, kind: "key" }, { at: P0.stop2, kind: "key" },
+    // The key is held (X0 Bot's one key): down once, up once.
+    c.push({ at: P0.tap1, kind: "key" }, { at: P0.rec, kind: "listen" }, { at: P0.stop2, kind: "key" },
       { at: P0.stop2 + .12, kind: "stop" }, { at: P0.stop2 + .4, kind: "write", gain: .8 }, { at: P0.land, kind: "land" });
     if (P0.enter) c.push({ at: P0.enter, kind: "key" }, { at: P0.sent, kind: "send" });
   }
@@ -4207,10 +4554,10 @@ function timeBackCues(D) {
     c.push({ at: t1 - .2, kind: "land", gain: .6 });
   }
   c.push({ at: D.trayClick, kind: "click" }, { at: D.openClick, kind: "click" }, { at: D.winOpen, kind: "open" }, { at: D.ringBack[0], kind: "land", gain: .5 },
-    { at: D.scrollFrom, kind: "open", gain: .4 }, { at: D.ringLine[0], kind: "land", gain: .5 }, { at: D.card, kind: "open", gain: .8 }, { at: 0, kind: "bed", dur: D.end });
+    { at: D.ringLine[0], kind: "land", gain: .5 }, ...x0CloseCues(D.card, false), { at: 0, kind: "bed", dur: D.end });
   return c;
 }
-FILMS.timeBack = { w: 1080, h: 1920, duration: TB.end, v2: true, draw(ctx, t, w, h) { timeBackScene(ctx, w, h, t, TB); }, cues() { return timeBackCues(TB); } };
+FILMS.timeBack = { w: 1080, h: 1920, duration: TB.end, v2: true, x0: true, draw(ctx, t, w, h) { timeBackScene(ctx, w, h, t, TB); }, cues() { return timeBackCues(TB); } };
 
 // ---- VOICES: the app's own gallery of sixteen ways to say one thing --------------------
 /**
@@ -4266,7 +4613,7 @@ function voicesScene(ctx, w, h, t, D) {
   const g = vxBuf.getContext("2d"); g.setTransform(SS, 0, 0, SS, 0, 0); g.clearRect(0, 0, W, H);
   if (img) g.drawImage(img, 0, 0, W, H); else { g.fillStyle = "#16233F"; g.fillRect(0, 0, W, H); }
   const winK = E.out(seg(t, D.winOpen, D.winOpen + .35));
-  if (winK > 0) rmMenuBar(g, img, "Tailzu");
+  if (winK > 0) rmMenuBar(g, img, XB.on ? "X0 Bot" : "Tailzu");
   rmClock(g, img, "Sun 18 Oct  8:14 PM");
   rmTray(g, 0, false);
   // Which tab is up, crossfading to the next for a fifth of a second.
@@ -4796,7 +5143,7 @@ function blMac(ctx, w, h, t, D) {
   const g = blMacBuf.getContext("2d"); g.setTransform(SS, 0, 0, SS, 0, 0); g.clearRect(0, 0, W, H);
   if (img) g.drawImage(img, 0, 0, W, H); else { g.fillStyle = "#16233F"; g.fillRect(0, 0, W, H); }
   const winK = E.out(seg(t, D.winOpen, D.winOpen + .35));
-  if (winK > 0) rmMenuBar(g, img, "Tailzu");
+  if (winK > 0) rmMenuBar(g, img, XB.on ? "X0 Bot" : "Tailzu");
   rmClock(g, img, "Mon 19 Oct  12:02 PM");
   rmTray(g, 0, false);
   if (im && N) {
@@ -6038,6 +6385,7 @@ function dlScene(ctx, w, h, t) {
   ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 1.5; rr(ctx, rx + .75, ry + .75, rw - 1.5, rh - 1.5, 13.25); ctx.stroke();
   // Under the screen: the two taps of Control, the words as they are said, and the raccoon, peeking over the screen's foot.
   const bottom = Math.min(ry + rh, h), hudY = Math.min(bottom + 70, h - 250), kx = 385, key = ["⌃ control"];
+  XB.plate = hudY + 60 < bottom;
   [[DL.tap1, -1], [DL.tap2, 1], [DL.stop1, -1], [DL.stop2, 1]].forEach(([at, s0]) => keyHud(ctx, key, kx + s0 * 104, hudY, at, t));
   captionSpoken(ctx, DL, kx, hudY + 110, 720, t, 40, DL.stop2 + .4);
   const rise = 1 - E.out(seg(t, .3, .95)), rTop = Math.min(bottom - 46, h - 250) + rise * 300;
@@ -6784,7 +7132,7 @@ async function fontsReady() {
     ...INDIA.map(([n]) => [f(40, SERIF), n]), ...RIVER.map(s => [f(40, HAND, 600), s])];
   await Promise.race([Promise.all(probes.map(([ft, s]) => document.fonts.load(ft, s))), new Promise(r => setTimeout(r, RENDER ? 25000 : 8000))]);
   await document.fonts.ready;
-  await loadPill(); await loadWallpapers(); await loadDeskApp(); await loadApp();
+  await loadPill(); await loadWallpapers(); await loadDeskApp(); await loadApp(); await loadBrand();
 }
 window.TZ = { FILMS, POSTERS };
 window.__cues = (id) => (FILMS[id] && FILMS[id].cues) ? FILMS[id].cues() : [];
@@ -6796,7 +7144,7 @@ if (RENDER) {
   const canvas = canvasOf(W, H); document.body.appendChild(canvas); const ctx = canvas.getContext("2d");
   fontsReady().then(() => {
     if (kind === "poster") { spec.draw(ctx, W, H); window.__frame = () => {}; }
-    else window.__frame = t => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); spec.draw(ctx, t, W, H); };
+    else window.__frame = t => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); XB.on = !!spec.x0; spec.draw(ctx, t, W, H); };
     window.__frame(0); window.__ready = true;
   });
   return;
@@ -6816,7 +7164,7 @@ fontsReady().then(() => {
     Pp.draw(c.getContext("2d"), Pp.w, Pp.h);
   }
   const t0 = performance.now();
-  (function loop() { const s = (performance.now() - t0) / 1000; for (const [F, g] of live) { g.setTransform(1, 0, 0, 1, 0, 0); F.draw(g, s % F.duration, F.w, F.h); } requestAnimationFrame(loop); })();
+  (function loop() { const s = (performance.now() - t0) / 1000; for (const [F, g] of live) { g.setTransform(1, 0, 0, 1, 0, 0); XB.on = !!F.x0; F.draw(g, s % F.duration, F.w, F.h); } requestAnimationFrame(loop); })();
 });
 })();
 </script>

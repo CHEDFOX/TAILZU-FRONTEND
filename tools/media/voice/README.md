@@ -12,6 +12,10 @@ loads so the caption and the cuts after the read sit on the voice's clock.
   to the voice so it says tel-zu; the caption spells it Tailzu. Replace it
   with a real recording of the same line and re-run say.py, or write the
   word times by hand into to-him.js.
+  The film is X0 Bot's now and its caption says "hey X0": the recording
+  still says the old name (which the app still answers to), so the spoken
+  variant (`x0-to-him-voice`) needs this line read again as "hey X0, …"
+  before it is posted. The silent variant plays no voice.
 
 ## The reads in the connected-app films
 

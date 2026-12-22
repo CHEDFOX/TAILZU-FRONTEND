@@ -26,6 +26,11 @@ Nothing here touches the real backend or any database.
        cd /tmp/be/tulmi && DEV_SKIP_AUTH=true OPENROUTER_API_KEY=film OPENAI_API_KEY=film \
          STT_PROVIDER=openai PORT=8788 HOST=127.0.0.1 npx tsx src/film-day.ts
 
+   The desktop app is X0 Bot now, and its Today page is the one the "Time back" film (`x0-mac-time-back`) ends on:
+   Keylessbord's card, "2,485 words spoken today instead of typed", "About 1 h saved". `MODE=today` captures that
+   page at the window's own size. Start the copy with `NODE_ENV=development` as well, or it refuses `DEV_SKIP_AUTH`.
+   `MODE=voices` and `MODE=note` still drive the pages of the app as it was.
+
 4. Capture the pages (the browser in India's time zone, its clock at the backend's):
 
        MODE=today  BASE=http://127.0.0.1:8788 CLOCK=2026-10-18T18:18:30Z node tools/media/capture-desk.mjs

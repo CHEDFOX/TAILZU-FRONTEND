@@ -1,8 +1,8 @@
 /**
  * The desktop app's own pages, captured for the films: TAILZU-DESKTOP's
  * src/app/app.html and its renderer (src/app/sdui/), drawn by Chromium against a real backend, and
- * driven the way a person would. Today, the gear, Settings, "Give it a
- * name", the name typed a letter at a time, Save, the toast. Each step is a
+ * driven the way a person would. Today, Settings, "What you call it",
+ * the name typed a letter at a time, Save, the toast. Each step is a
  * PNG of the window's content at 2×, and deskapp/meta.js says where the
  * things that get clicked are, in the window's points.
  *
@@ -15,8 +15,8 @@
  * window taking notes, with where its title, its paragraph and each line of
  * "What mattered" are, for a backend holding a note (desk-seed/README.md).
  *
- * MODE=today captures the Today page instead, whole (deskapp/today-full.png)
- * with where its figures and sections are, for a backend whose in-memory
+ * MODE=today captures the Today page instead (deskapp/today-full.png)
+ * with where Keylessbord's card and its figures are, for a backend whose in-memory
  * stores hold a day of dictations (desk-seed/README.md), the browser in
  * India's time zone and its clock at that backend's.
  *
@@ -115,18 +115,22 @@ if (MODE === "note") {
   await browser.close(); process.exit(0);
 }
 if (MODE === "today") {
-  // The page whole: the window grown to its height, the masthead at its top.
-  const H = await page.evaluate(() => document.getElementById("mast").getBoundingClientRect().height + document.getElementById("view").scrollHeight);
-  await page.setViewportSize({ width: 1120, height: Math.ceil(H) }); await page.waitForTimeout(900);
+  // The Today page of the app as it is now: the window at its own size, and where Keylessbord's card, its count of the
+  // day's words and its "About … saved" line are, for a backend holding a day of dictations (desk-seed/README.md).
+  const seen = (t) => page.locator(`text="${t}"`).locator("visible=true");
+  if (await seen("Agree").count()) { await seen("Agree").first().click(); await page.waitForTimeout(1500); }
+  await seen("Today").first().click(); await page.waitForTimeout(2500);
   await page.screenshot({ path: path.join(out, "today-full.png") });
   const at = await page.evaluate(() => {
     const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
-    const byText = (s) => [...document.querySelectorAll("#view *")].find((e) => e.children.length === 0 && e.textContent.trim() === s);
-    const tile = (lab) => { const l = byText(lab); let e = l; e = e && e.parentElement; return r(e); };
-    return { mast: r(document.getElementById("mast")), words: tile("Words today"), back: tile("Time back"), streak: tile("Day streak"),
-      hours: r(byText("Today, hour by hour")), race: r(byText("Said against typed")), backLine: r([...document.querySelectorAll("#view *")].find((e) => /back today\.$/.test(e.textContent.trim()) && e.children.length <= 3)) };
+    const leaves = [...document.querySelectorAll("#main *")].filter((e) => e.children.length === 0 && e.textContent.trim());
+    const label = leaves.find((e) => /^words? spoken today instead of typed$/.test(e.textContent.trim()));
+    const saved = leaves.find((e) => /saved$/.test(e.textContent.trim()));
+    const words = leaves.filter((e) => /^[\d,]+$/.test(e.textContent.trim())).sort((p, q) => parseFloat(getComputedStyle(q).fontSize) - parseFloat(getComputedStyle(p).fontSize))[0];
+    let card = label; for (let i = 0; i < 8 && card; i++) { card = card.parentElement; const b = card && card.getBoundingClientRect(); if (b && b.height > 300 && b.width > 200) break; }
+    return { card: r(card), words: r(words), label: r(label), saved: r(saved), count: words ? words.textContent.trim() : "", savedText: saved ? saved.textContent.trim() : "" };
   });
-  fs.writeFileSync(path.join(out, "today-meta.js"), "window.TZ_DESK_TODAY = " + JSON.stringify({ w: 1120, h: Math.ceil(H), at }) + ";\n");
+  fs.writeFileSync(path.join(out, "today-meta.js"), "window.TZ_DESK_TODAY = " + JSON.stringify({ w: 1120, h: 780, at }) + ";\n");
   console.log("today-full.png", JSON.stringify(at));
   await browser.close(); process.exit(0);
 }
@@ -135,25 +139,31 @@ const meta = { w: 1120, h: 780, name: NAME, shots: [], at: {} };
 const box = async (loc) => { const b = await loc.boundingBox(); return b && [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
 const shot = async (id) => { await page.screenshot({ path: path.join(out, id + ".png"), caret: "initial" }); meta.shots.push(id); console.log(id); };
 
+// The app as it is now (X0 Bot): a first run agrees to the terms, the rail holds Today and Settings, and the name is
+// Settings › Talking and writing › What you call it. The film's steps keep their names (gear: the way into Settings;
+// give: the row that opens the name's page).
+const seen = (t) => page.locator(`text="${t}"`).locator("visible=true");
+if (await seen("Agree").count()) { await seen("Agree").first().click(); await page.waitForTimeout(1500); }
+await seen("Today").first().click(); await page.waitForTimeout(1800);
 await shot("today");
-meta.at.gear = await box(page.locator("#gear"));
-await page.click("#gear"); await page.waitForTimeout(1200);
-const give = page.getByText("Give it a name", { exact: true });
+meta.at.gear = await box(seen("Settings").first());
+await seen("Settings").first().click(); await page.waitForTimeout(1800);
+const give = seen("What you call it").first();
 await give.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
 await shot("settings");
 meta.at.give = await box(give);
-await give.click(); await page.waitForTimeout(1200);
+await give.click(); await page.waitForTimeout(1500);
 await shot("name");
 const input = page.locator("input[placeholder='A name of your own']");
 meta.at.input = await box(input);
-const save = page.getByText("Save", { exact: true });
+const save = seen("Save").first();
 meta.at.save = await box(save);
 await input.click(); await page.waitForTimeout(200); await shot("name-focus");
 for (let i = 1; i <= NAME.length; i++) { await input.type(NAME[i - 1]); await page.waitForTimeout(120); await shot("name-" + i); }
 await save.hover(); await page.waitForTimeout(250); await shot("save-hover");
 await save.click();
 for (let i = 0; i < 8; i++) { await page.waitForTimeout(250); await shot("saved-" + i); }
-meta.at.h1 = await box(page.locator(".d-h1").first());
+meta.at.h1 = await box(seen("What you call it").first());
 // The tray's two dots, as the app ships them: grey at rest (a template), amber while it listens.
 for (const f of ["tray.png", "tray-live.png"]) fs.copyFileSync(path.join(desk, "assets", f), path.join(out, f));
 fs.writeFileSync(path.join(out, "meta.js"), "window.TZ_DESK_META = " + JSON.stringify(meta) + ";\n");

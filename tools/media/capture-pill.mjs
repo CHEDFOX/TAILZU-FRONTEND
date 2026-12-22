@@ -36,7 +36,8 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: DPR });
 page.on("pageerror", (e) => { console.error("pill page error:", e.message); process.exitCode = 1; });
-await page.goto("file://" + path.resolve(pillHtml) + "?demo&capture&bare");
+// --bots: the Bots look, the one the app ships (bots.app): the white pill with Blip standing in it.
+await page.goto("file://" + path.resolve(pillHtml) + "?demo&capture&bare" + (process.argv.includes("--bots") ? "&bots" : ""));
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 30000 });
 // The pill's face is the OS's; on this machine the closest to SF/Segoe is Inter.
 await page.evaluate(() => { window.TailzuKnobs.setKnobs({ labels: {}, flags: { "desktop.pill.font": 'Inter, "Segoe UI", system-ui, sans-serif' } }); });
