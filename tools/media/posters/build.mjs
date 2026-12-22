@@ -125,6 +125,7 @@ function html(P) {
   if (P.hand) { const H = P.hand;
     for (const l of H.lines) { o.push(`<text x="${l.x}" y="${l.y}" transform="rotate(${H.rot} ${l.x} ${l.y})" font-family="Hand" font-weight="${l.gold ? 600 : 400}" font-size="${H.size}" letter-spacing="${H.size * .035}" fill="${l.gold ? IVORY : white}">${esc(l.t)}</text>`);
       // (the stressed line is told by its weight and its ivory: a pen line under it ran into the line below)
+    }
     if (H.stroke) { const [x0, y0, x1, y1] = H.stroke; o.push(`<path d="M${x0} ${y0} Q ${(x0 + x1) / 2} ${(y0 + y1) / 2 - 12} ${x1} ${y1}" fill="none" stroke="${white}" stroke-width="3" stroke-linecap="round"/>`); }
     if (H.sub) for (const l of H.sub.lines) o.push(`<text x="${l.x}" y="${l.y}" transform="rotate(${H.sub.rot} ${l.x} ${l.y})" font-family="Hand" font-weight="400" font-size="${H.sub.size}" fill="${white}">${esc(l.t)}</text>`); }
   if (P.squiggle) { const q = P.squiggle; o.push(`<path d="M${q.x} ${q.y + 8} C ${q.x + q.w * .3} ${q.y - 6}, ${q.x + q.w * .45} ${q.y - 2}, ${q.x + q.w * .5} ${q.y + 4} S ${q.x + q.w * .62} ${q.y + 10}, ${q.x + q.w * .7} ${q.y + 2} S ${q.x + q.w * .9} ${q.y - 4}, ${q.x + q.w} ${q.y - 2}" fill="none" stroke="${IVORY}" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>`); }
