@@ -10,8 +10,9 @@
  * in the same place and shape). The type and the layout are the earlier posters'
  * own, measured from them: Newsreader for the headline, light, with its stressed
  * lines in italic (gold, or cream where they were cream); Caveat where the headline
- * was written by hand; Instrument Sans for the small lines, the labels and the
- * button; Poppins for the name. Every line sits on the baseline its line sat on.
+ * was written by hand; Instrument Sans for the labels and the button; Poppins for
+ * the name. No gold: the stressed lines are the same italic in a warm ivory. The
+ * button is its words and an arrow; the mark is small, with the name beside it. Every line sits on the baseline its line sat on.
  * The headline says it all: there is no small line under it.
  * Only the words and the brand are X0 Bot's (the app's icon, Keylessbord's face).
  *
@@ -30,8 +31,8 @@ const media = path.resolve(here, ".."), url = (p) => "file://" + path.resolve(me
 const only = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const CAL = process.argv.includes("--cal");   // the earlier posters' own words, to check a layout against its original
 
-const GOLD = "#EBB650", CREAM = "#F6E9D4", PAPER = "#F6EEE1", INK = "#16130F";
-const TAG = ["Your team", "of bots."];
+const IVORY = "#F1DFC6", PAPER = "#F7F0E4", INK = "#16130F";
+const TAG = ["Your team", "of bots"];
 
 /**
  * A poster. Text is placed by baseline (x, y), in the plate's own pixels.
@@ -45,47 +46,47 @@ const TAG = ["Your team", "of bots."];
 const POSTERS = [
   { name: "say-it-square", plate: "square-talk", w: 1254, h: 1254, k: 2,
     hand: { size: 80, rot: -9, lines: [{ x: 102, y: 332, t: "Say it" }, { x: 104, y: 400, t: "out loud," }, { x: 108, y: 470, t: "your bots", gold: true }, { x: 120, y: 540, t: "handle it." }], stroke: [148, 578, 230, 552] },
-    mark: { x: 508, y: 1078, s: 68 }, word: { x: 600, y: 1134, size: 54 }, line: { cx: 630, y: 1186, size: 15.5, t: "Your team of bots." } },
+    shade: [250, 420, 330, 300, .5], mark: { x: 548, y: 1090, s: 38 }, word: { x: 598, y: 1122, size: 36 }, line: { cx: 630, y: 1170, size: 12.5, t: "Your team of bots" } },
   { name: "say-it-desk", plate: "square-desk", w: 1254, h: 1254, k: 2,
     serif: { x: 100, y: [291, 374, 457, 540], size: 86, lines: [["Say it", ""], ["out loud,", ""], ["your bots", "g"], ["handle it.", "g"]] },
-    rule: { x: 102, y: 612, w: 58 }, line: { x: 102, y: 654, size: 15, t: "Your team of bots." },
-    mark: { x: 98, y: 64, s: 72 }, word: { x: 206, y: 121, size: 48 }, sticker: { x: 1166, y: 934, w: 64 } },
+    rule: { x: 102, y: 612, w: 58 }, line: { x: 102, y: 652, size: 13, t: "Your team of bots" },
+    mark: { x: 100, y: 78, s: 38 }, word: { x: 150, y: 110, size: 34 }, sticker: { x: 1166, y: 934, w: 64 } },
   { name: "say-it-wide", plate: "wide-talk", w: 1728, h: 910, k: 2,
     hand: { size: 78, rot: -10, lines: [{ x: 200, y: 214, t: "Say it" }, { x: 202, y: 280, t: "out loud," }, { x: 216, y: 346, t: "your bots", gold: true }, { x: 220, y: 404, t: "handle it." }], stroke: [230, 452, 332, 424] },
-    mark: { x: 756, y: 762, s: 62 }, word: { x: 838, y: 814, size: 48 }, line: { cx: 866, y: 862, size: 15, t: "Your team of bots." } },
+    shade: [340, 300, 330, 280, .45], mark: { x: 784, y: 774, s: 36 }, word: { x: 832, y: 804, size: 34 }, line: { cx: 866, y: 850, size: 12.5, t: "Your team of bots" } },
   { name: "say-it-tall", plate: "tall-talk", w: 941, h: 1672, k: 2,
     serif: { x: 72, y: [573, 634.5, 696, 757.5], size: 65, lines: [["Say it", ""], ["out loud,", ""], ["your bots", "g"], ["handle it.", "g"]] }, squiggle: { x: 76, y: 800, w: 150 },
-    mark: { x: 438, y: 1470, s: 64 }, word: { cx: 470, y: 1582, size: 46 }, line: { cx: 470, y: 1613, size: 12.5, t: "Your team of bots." } },
+    mark: { x: 393, y: 1526, s: 34 }, word: { x: 438, y: 1554, size: 32 }, line: { cx: 470, y: 1600, size: 11.5, t: "Your team of bots" } },
 
   { name: "lean-back", plate: "moon-chair", w: 509, h: 1024, k: 3,
     serif: { x: 40, y: [167, 211.5, 256, 300.5], size: 49, lines: [["Lean back", ""], ["and ramble.", "g"], ["Your bots", ""], ["handle it.", "g"]] },
-    mark: { x: 36, y: 29, s: 44 }, tag: { right: 474, y: [44, 59.5], size: 9.2 },
-    cta: { x: 38, y: 932, w: 184, h: 49, t: "Try X0 Bot free" }, word: { right: 472, y: 977, size: 21 } },
+    mark: { x: 40, y: 36, s: 20 }, word: { x: 67, y: 52.5, size: 17 }, tag: { right: 474, y: [44, 59.5], size: 9.2 },
+    cta: { x: 38, y: 932, w: 184, h: 49 }, url: { right: 472, y: 962, size: 8.6 } },
   { name: "whole-list", plate: "window-cat", w: 384, h: 510, k: 3,
     serif: { x: 39, y: [341.5, 372.3, 403, 433.8], size: 34.5, lines: [["Dump the", ""], ["whole list.", "g"], ["Each bot", ""], ["takes its own.", "g"]] },
-    mark: { x: 27, y: 18, s: 34 }, cta: { x: 211, y: 454, w: 138, h: 36, t: "Try X0 Bot free" } },
+    mark: { x: 28, y: 24, s: 17 }, word: { x: 51, y: 38, size: 14.5 }, cta: { x: 211, y: 454, w: 138, h: 36 } },
   { name: "talk-messy", plate: "lamp-desk", w: 386, h: 575, k: 3,
     serif: { x: 39, y: [131, 167, 203.5, 239.5], size: 40, lines: [["Talk it", ""], ["messy.", "g"], ["Keylessbord", ""], ["sends it clean.", "g"]] },
-    mark: { x: 38, y: 26, s: 42 }, tag: { right: 364, y: [38.5, 52], size: 7.5 },
+    mark: { x: 39, y: 34, s: 18 }, word: { x: 63, y: 49, size: 15.5 }, tag: { right: 364, y: [38.5, 52], size: 7.5 },
     said: { x: 39, y: 309, w: 184, h: 89, bg: "#2E2D29", r: 9, label: "You speak", lab: { x: 70, y: 329, size: 7.2 }, body: { x: 52, y: 347, size: 8.7, pitch: 12.6, w: 164 }, t: "hey so um can you send me that file whenever you get a chance also can you check the other one and let me know if it looks fine thanks" },
     wrote: { x: 39, y: 408, w: 184, h: 90, bg: "#F4ECDF", r: 9, label: "Keylessbord writes", lab: { x: 70, y: 427, size: 7.2 }, body: { x: 52, y: 445, size: 9.3, pitch: 13.4, w: 164 }, t: "Hey, could you send me that file when you get a chance? Also, could you check the other one and let me know if it looks fine? Thanks!" },
-    cta: { x: 38, y: 513, w: 152, h: 41, t: "Try X0 Bot free" } },
+    cta: { x: 38, y: 513, w: 152, h: 41 } },
   { name: "say-it-once", plate: "sunset-mug", w: 386, h: 445, k: 3,
     serif: { x: 39, y: [110, 146, 181], size: 42, lines: [["Say it", ""], [["once, ", ""], ["a bot", "c"]], ["handles it.", ""]] },
-    mark: { x: 38, y: 17, s: 42 }, tag: { right: 356, y: [37.5, 51], size: 7.5 },
-    cta: { x: 38, y: 378, w: 155, h: 40, t: "Try X0 Bot free" } },
+    mark: { x: 39, y: 30, s: 18 }, word: { x: 63, y: 45, size: 15.5 }, tag: { right: 356, y: [37.5, 51], size: 7.5 },
+    cta: { x: 38, y: 378, w: 155, h: 40 } },
   { name: "faster-than-fingers", plate: "night-typing", w: 1024, h: 1536, k: 2,
-    serif: { x: 108, y: [295, 375, 456, 535, 613], size: 90, lines: [["Say it", ""], ["and it’s", ""], ["typed faster", "g"], ["than your", ""], ["fingers.", ""]] },
-    mark: { x: 92, y: 60, s: 74 }, tag: { right: 951, y: [80, 100], size: 13, dim: true },
+    serif: { x: 108, y: [292, 376, 460, 544, 628], size: 90, lines: [["Say it", ""], ["and it’s", ""], ["typed faster", "g"], ["than your", ""], ["fingers.", ""]] },
+    mark: { x: 108, y: 70, s: 38 }, word: { x: 158, y: 102, size: 33 }, tag: { right: 951, y: [80, 100], size: 13, dim: true },
     said: { x: 258, y: 767, w: 276, h: 166, bg: "#252223", r: 17, wave: true, body: { x: 281, y: 841, size: 14.6, pitch: 21.6, w: 236 }, t: "ok so the deck is almost done um can we push the review to thursday and tell priya i’ll send it tonight" },
-    wrote: { x: 289, y: 961, w: 274, h: 174, bg: "#F3EBE0", r: 19, face: { x: 310, y: 980, s: 24 }, body: { x: 311, y: 1029, size: 14.6, pitch: 20.6, w: 232 }, t: "The deck is almost done. Can we push the review to Thursday? Priya, I’ll send it tonight." },
-    cta: { x: 96, y: 1410, w: 202, h: 62, t: "Try free" }, url: { right: 951, y: 1446, size: 12.5, rule: true } },
+    wrote: { x: 289, y: 961, w: 274, h: 174, bg: "#F3EBE0", r: 19, label: "Keylessbord writes", lab: { x: 311, y: 1000, size: 9.6 }, body: { x: 311, y: 1040, size: 16.4, pitch: 23.4, w: 232 }, t: "The deck is almost done. Can we push the review to Thursday? Priya, I’ll send it tonight." },
+    cta: { x: 96, y: 1410, w: 202, h: 62 }, url: { right: 951, y: 1446, size: 12.5, rule: true } },
   { name: "half-asleep", plate: "window-shadow", w: 941, h: 1672, k: 2,
-    serif: { x: 86, y: [360, 442.5, 525, 607.5], size: 96, lines: [["Say it", ""], ["half-asleep.", "c"], ["It lands", ""], ["wide awake.", "c"]] },
-    word: { x: 86, y: 96, size: 41 }, tag: { right: 868, y: [71, 91], size: 13 },
+    serif: { x: 86, y: [356, 444, 532, 620], size: 96, lines: [["Say it", ""], ["half-asleep.", "c"], ["It lands", ""], ["wide awake.", "c"]] },
+    mark: { x: 86, y: 62, s: 38 }, word: { x: 136, y: 94, size: 33 }, tag: { right: 868, y: [71, 91], size: 13 },
     said: { x: 90, y: 788, w: 376, h: 166, bg: "#262320", r: 18, label: "You speak", lab: { x: 149, y: 818, size: 11.5 }, body: { x: 110, y: 853, size: 18.2, pitch: 26.3, w: 338 }, t: "um uh wait no actually tell them friday works not thursday and say sorry for the back and forth and i’ll bring the samples" },
-    wrote: { x: 93, y: 990, w: 373, h: 158, bg: "#F3EADD", r: 16, label: "Keylessbord writes", lab: { x: 150, y: 1018, size: 11.5 }, body: { x: 114, y: 1050, size: 18.2, pitch: 26, w: 334 }, t: "Friday works for me, not Thursday. Sorry for the back and forth! I’ll bring the samples. See you then." },
-    cta: { x: 80, y: 1462, w: 330, h: 71, hand: true }, url: { x: 90, y: 1612, size: 12.5 } },
+    wrote: { x: 93, y: 990, w: 373, h: 158, bg: "#F3EADD", r: 16, label: "Keylessbord writes", lab: { x: 150, y: 1018, size: 11.5 }, body: { x: 114, y: 1052, size: 19.4, pitch: 27.5, w: 334 }, t: "Friday works for me, not Thursday. Sorry for the back and forth! I’ll bring the samples. See you then." },
+    cta: { x: 80, y: 1462, w: 330, h: 71 }, url: { x: 90, y: 1612, size: 12.5 } },
 ];
 // The earlier posters' own words, for --cal.
 const ORIG = { serif4: [["Ramble like", ""], ["a maniac.", "g"], ["Send like", ""], ["a genius.", "g"]], your: [["Your", ""], ["thoughts,", ""], ["beautifully", "g"], ["written.", "g"]] };
@@ -110,29 +111,29 @@ svg.type text{white-space:pre}
 `;
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const ICON = url("../../app/assets/icon.png"), FACE = url("app/faces/face-clay.png");
-/** The microphone of the earlier buttons and cards, drawn `s` tall with its top left at (x, y). */
-const mic = (x, y, s, color) => `<g transform="translate(${x} ${y}) scale(${s / 24})" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="12.5" rx="3.5" fill="${color}" stroke="none"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></g>`;
 const arrow = (x, y, s, color, w = 1.6) => `<g transform="translate(${x} ${y}) scale(${s / 24})" fill="none" stroke="${color}" stroke-width="${w * 24 / s}" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M15 5l7 7-7 7"/></g>`;
 
 function html(P) {
   const o = [], t = (s, x, y, a) => `<text x="${x}" y="${y}" ${a}>${esc(s)}</text>`;
   const white = "#FFFFFF";
+  if (P.shade) { const [cx, cy, rx, ry, a] = P.shade; o.push(`<defs><radialGradient id="sh"><stop offset="0" stop-color="#07060A" stop-opacity="${a}"/><stop offset=".55" stop-color="#07060A" stop-opacity="${a * .6}"/><stop offset="1" stop-color="#07060A" stop-opacity="0"/></radialGradient></defs><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#sh)"/>`); }
   if (P.serif) { const S = P.serif, lines = CAL ? (S.y.length === 4 ? (P.plate.endsWith("desk") || P.plate.startsWith("tall") ? ORIG.your : ORIG.serif4) : S.lines) : S.lines;
     lines.forEach((ln, i) => {
       const parts = Array.isArray(ln[0]) ? ln : [ln];
-      o.push(`<text x="${S.x}" y="${S.y[i]}" font-size="${S.size}">${parts.map(([s, k]) => `<tspan font-family="News" ${k ? `font-style="italic" font-weight="400" fill="${k === "g" ? GOLD : k === "c" ? CREAM : white}"` : `font-weight="400" fill="${white}"`}>${esc(s)}</tspan>`).join("")}</text>`);
+      o.push(`<text x="${S.x}" y="${S.y[i]}" font-size="${S.size}">${parts.map(([s, k]) => `<tspan font-family="News" ${k ? `font-style="italic" font-weight="400" fill="${IVORY}"` : `font-weight="400" fill="${white}"`}>${esc(s)}</tspan>`).join("")}</text>`);
     }); }
   if (P.hand) { const H = P.hand;
-    for (const l of H.lines) o.push(`<text x="${l.x}" y="${l.y}" transform="rotate(${H.rot} ${l.x} ${l.y})" font-family="Hand" font-weight="400" font-size="${H.size}" letter-spacing="${H.size * .035}" fill="${l.gold ? GOLD : white}">${esc(l.t)}</text>`);
+    for (const l of H.lines) { o.push(`<text x="${l.x}" y="${l.y}" transform="rotate(${H.rot} ${l.x} ${l.y})" font-family="Hand" font-weight="${l.gold ? 600 : 400}" font-size="${H.size}" letter-spacing="${H.size * .035}" fill="${l.gold ? IVORY : white}">${esc(l.t)}</text>`);
+      // (the stressed line is told by its weight and its ivory: a pen line under it ran into the line below)
     if (H.stroke) { const [x0, y0, x1, y1] = H.stroke; o.push(`<path d="M${x0} ${y0} Q ${(x0 + x1) / 2} ${(y0 + y1) / 2 - 12} ${x1} ${y1}" fill="none" stroke="${white}" stroke-width="3" stroke-linecap="round"/>`); }
     if (H.sub) for (const l of H.sub.lines) o.push(`<text x="${l.x}" y="${l.y}" transform="rotate(${H.sub.rot} ${l.x} ${l.y})" font-family="Hand" font-weight="400" font-size="${H.sub.size}" fill="${white}">${esc(l.t)}</text>`); }
-  if (P.squiggle) { const q = P.squiggle; o.push(`<path d="M${q.x} ${q.y + 8} C ${q.x + q.w * .3} ${q.y - 6}, ${q.x + q.w * .45} ${q.y - 2}, ${q.x + q.w * .5} ${q.y + 4} S ${q.x + q.w * .62} ${q.y + 10}, ${q.x + q.w * .7} ${q.y + 2} S ${q.x + q.w * .9} ${q.y - 4}, ${q.x + q.w} ${q.y - 2}" fill="none" stroke="${GOLD}" stroke-width="2.6" stroke-linecap="round"/>`); }
+  if (P.squiggle) { const q = P.squiggle; o.push(`<path d="M${q.x} ${q.y + 8} C ${q.x + q.w * .3} ${q.y - 6}, ${q.x + q.w * .45} ${q.y - 2}, ${q.x + q.w * .5} ${q.y + 4} S ${q.x + q.w * .62} ${q.y + 10}, ${q.x + q.w * .7} ${q.y + 2} S ${q.x + q.w * .9} ${q.y - 4}, ${q.x + q.w} ${q.y - 2}" fill="none" stroke="${IVORY}" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>`); }
   if (P.sub) { const S = P.sub; S.lines.forEach((s, i) => o.push(t(S.caps ? s.toUpperCase() : s, S.x, S.y[i], `font-family="Sans" font-weight="400" font-size="${S.size}" letter-spacing="${(S.track || .01) * S.size}" fill="${S.color || "#F2EEE8"}"`))); }
   if (P.rule) o.push(`<rect x="${P.rule.x}" y="${P.rule.y}" width="${P.rule.w}" height="1.6" fill="rgba(255,255,255,.75)"/>`);
   if (P.line) { const L = P.line; o.push(t(L.t.toUpperCase(), L.cx ?? L.x, L.y, `font-family="Sans" font-weight="500" font-size="${L.size}" letter-spacing="${L.size * .3}" ${L.cx != null ? `text-anchor="middle" dx="${L.size * .15}"` : ""} fill="rgba(255,255,255,.86)"`)); }
   if (P.tag) { const T = P.tag; TAG.forEach((s, i) => o.push(t(s.toUpperCase(), T.right + T.size * .3, T.y[i], `font-family="Sans" font-weight="500" font-size="${T.size}" letter-spacing="${T.size * .3}" text-anchor="end" fill="rgba(255,255,255,${T.dim ? .5 : .84})"`))); }
-  if (P.mark) { const M = P.mark, r = M.s * .225; o.push(`<clipPath id="mk"><rect x="${M.x}" y="${M.y}" width="${M.s}" height="${M.s}" rx="${r}"/></clipPath><image href="${ICON}" x="${M.x}" y="${M.y}" width="${M.s}" height="${M.s}" clip-path="url(#mk)"/><rect x="${M.x + .5}" y="${M.y + .5}" width="${M.s - 1}" height="${M.s - 1}" rx="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1"/>`); }
-  if (P.word) { const N = P.word; o.push(t("X0 Bot", N.cx ?? N.right ?? N.x, N.y, `font-family="Name" font-weight="600" font-size="${N.size}" letter-spacing="${-N.size * .01}" ${N.cx != null ? `text-anchor="middle"` : N.right != null ? `text-anchor="end"` : ""} fill="${white}"`)); }
+  if (P.mark) { const M = P.mark, r = M.s * .235; o.push(`<clipPath id="mk"><rect x="${M.x}" y="${M.y}" width="${M.s}" height="${M.s}" rx="${r}"/></clipPath><image href="${ICON}" x="${M.x}" y="${M.y}" width="${M.s}" height="${M.s}" clip-path="url(#mk)"/><rect x="${M.x + .5}" y="${M.y + .5}" width="${M.s - 1}" height="${M.s - 1}" rx="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1"/>`); }
+  if (P.word) { const N = P.word; o.push(t("X0 Bot", N.cx ?? N.right ?? N.x, N.y, `font-family="Name" font-weight="600" font-size="${N.size}" letter-spacing="${N.size * .005}" ${N.cx != null ? `text-anchor="middle"` : N.right != null ? `text-anchor="end"` : ""} fill="${white}"`)); }
   if (P.url) { const U = P.url, a = U.right != null; o.push(t("X0BOT.COM", a ? U.right + U.size * .3 : U.x, U.y, `font-family="Sans" font-weight="500" font-size="${U.size}" letter-spacing="${U.size * .3}" ${a ? `text-anchor="end"` : ""} fill="rgba(255,255,255,.8)"`));
     if (U.rule) o.push(`<rect x="${U.right - U.size * 10.4}" y="${U.y + 17}" width="${U.size * 10.4}" height="1" fill="rgba(255,255,255,.45)"/>`); }
   // The cards: what was said, and what Keylessbord wrote; drawn over the earlier ones, in their own place and shape.
@@ -141,23 +142,16 @@ function html(P) {
     if (!C) continue; const dark = kind === "said", fg = dark ? "#EFE9DF" : INK;
     o.push(`<rect x="${C.x}" y="${C.y}" width="${C.w}" height="${C.h}" rx="${C.r}" fill="${C.bg}"/>${dark ? `<rect x="${C.x + .5}" y="${C.y + .5}" width="${C.w - 1}" height="${C.h - 1}" rx="${C.r}" fill="none" stroke="rgba(255,255,255,.14)"/>` : ""}`);
     if (C.label) { const L = C.lab, s = L.size * 2.3;
-      o.push(dark ? mic(L.x - s * 1.25, L.y - s * .78, s, fg) : `<image href="${FACE}" x="${L.x - s * 1.4}" y="${L.y - s * .82}" width="${s * 1.2}" height="${s * 1.2}"/>`);
-      o.push(t(C.label.toUpperCase(), L.x, L.y, `font-family="Sans" font-weight="600" font-size="${L.size}" letter-spacing="${L.size * .16}" fill="${dark ? fg : INK}"`)); }
-    if (C.wave) { const bx = C.x + 22, by = C.y + 32; o.push(mic(bx, by - 13, 24, fg)); for (let i = 0; i < 16; i++) { const hgt = 3 + 11 * Math.abs(Math.sin(i * 1.7 + .6)) * (i > 12 ? .4 : 1); o.push(`<rect x="${bx + 34 + i * 3.6}" y="${by - hgt / 2}" width="1.2" height="${hgt}" rx=".6" fill="rgba(255,255,255,.4)"/>`); } o.push(`<image href="${FACE}" x="${C.x + C.w - 50}" y="${C.y + 18}" width="28" height="28"/>`); }
+      if (!dark) o.push(`<image href="${FACE}" x="${C.body.x - 1}" y="${L.y - s * .82}" width="${s * 1.2}" height="${s * 1.2}"/>`);
+      o.push(t(C.label.toUpperCase(), dark ? C.body.x : C.body.x + s * 1.5, L.y, `font-family="Sans" font-weight="600" font-size="${L.size}" letter-spacing="${L.size * .2}" fill="${dark ? "rgba(255,255,255,.55)" : "#8A5A45"}"`)); }
+    if (C.wave) { const bx = C.body.x, by = C.y + 33; for (let i = 0; i < 22; i++) { const hgt = 3 + 13 * Math.abs(Math.sin(i * 1.7 + .6)) * (i > 17 ? .4 : 1); o.push(`<rect x="${bx + i * 4}" y="${by - hgt / 2}" width="1.4" height="${hgt}" rx=".7" fill="rgba(255,255,255,.45)"/>`); } }
     if (C.face) o.push(`<image href="${FACE}" x="${C.face.x}" y="${C.face.y}" width="${C.face.s}" height="${C.face.s}"/>`);
-    const B = C.body; cards.push(`<div class="card" style="left:${B.x}px;top:${B.y - B.pitch * .74}px;width:${B.w}px"><p style="font-size:${B.size}px;line-height:${B.pitch}px;color:${dark ? "rgba(240,234,224,.9)" : INK}">${esc(C.t)}</p></div>`);
+    const B = C.body; cards.push(`<div class="card" style="left:${B.x}px;top:${B.y - B.pitch * .74}px;width:${B.w}px"><p style="font-size:${dark ? B.size * 1.1 : B.size}px;line-height:${B.pitch}px;color:${dark ? "rgba(244,236,224,.92)" : INK};${dark ? "font-family:News;font-style:italic;font-weight:400" : ""}">${esc(C.t)}</p></div>`);
   }
-  if (P.cta) { const C = P.cta, cy = C.y + C.h / 2;
+  if (P.cta) { const C = P.cta, cy = C.y + C.h / 2, fs0 = C.h * .34, as = C.h * .3, gap = C.h * .2, tw = fs0 * 5.35, x0 = C.x + (C.w - tw - gap - as) / 2;
     o.push(`<rect x="${C.x}" y="${C.y}" width="${C.w}" height="${C.h}" rx="${C.h / 2}" fill="${PAPER}"/>`);
-    if (C.hand) { const s = C.h * .44;
-      o.push(mic(C.x + C.h * .38, cy - s / 2, s, INK));
-      o.push(`<text x="${C.x + C.h * .98}" y="${cy + C.h * .13}" font-family="Hand" font-weight="600" font-size="${C.h * .44}"><tspan fill="${INK}">Try X0 Bot </tspan><tspan fill="${GOLD}">free</tspan></text>`);
-      o.push(`<path d="M${C.x + C.w * .64} ${cy + C.h * .2} q ${C.w * .03} ${C.h * .08} ${C.w * .06} 0 t ${C.w * .09} ${C.h * .02}" fill="none" stroke="${GOLD}" stroke-width="2" stroke-linecap="round"/>`);
-      o.push(arrow(C.x + C.w - C.h * .62, cy - C.h * .17, C.h * .34, INK));
-    } else { const long = C.t.length > 9, fs0 = Math.min(C.h * .31, (C.w - C.h * 1.78) / (C.t.length * .49)), s = C.h * .5;   // the words fitted between the microphone and the arrow
-      o.push(mic(C.x + C.h * (long ? .38 : .44), cy - s / 2, s, INK));
-      o.push(t(C.t, C.x + C.h * (long ? 1.02 : 1.08), cy + fs0 * .35, `font-family="Sans" font-weight="500" font-size="${fs0}" fill="${INK}"`));
-      o.push(arrow(C.x + C.w - C.h * (long ? .62 : .7), cy - C.h * .17, C.h * .34, INK)); } }
+    o.push(`<text id="ctat" x="${x0}" y="${cy + fs0 * .35}" font-family="Sans" font-weight="600" font-size="${fs0}" letter-spacing="${fs0 * .005}" fill="${INK}">Try X0 Bot</text>`);
+    o.push(`<g id="ctaa">${arrow(x0 + tw + gap, cy - as / 2, as, INK, 1.7)}</g>`); }
   return `<!doctype html><meta charset="utf-8"><style>${css}</style><div id="p" style="width:${P.w}px;height:${P.h}px">
 <img class="plate" src="${url(`posters/plate/${P.plate}.jpg`)}">
 <svg class="type" viewBox="0 0 ${P.w} ${P.h}" xmlns="http://www.w3.org/2000/svg">${o.join("\n")}</svg>
@@ -175,6 +169,12 @@ for (const P of POSTERS) {
   await page.goto("file://" + file);
   await page.evaluate(async () => { await Promise.all(["400 20px News", "italic 400 20px News", "600 20px Hand", "400 20px Hand", "400 20px Sans", "500 20px Sans", "600 20px Sans", "600 20px Name"].map((f) => document.fonts.load(f, "X0 Bot beautifully"))); await document.fonts.ready; });
   await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
+  // The button's words and arrow, centred in it by their own widths.
+  await page.evaluate(() => {
+    const t = document.getElementById("ctat"), g = document.getElementById("ctaa"); if (!t) return;
+    const pill = t.previousElementSibling.getBBox(), r = t.getBBox(), a = g.getBBox(), gap = pill.height * .2, x0 = pill.x + (pill.width - (r.width + gap + a.width)) / 2;
+    t.setAttribute("x", +t.getAttribute("x") + x0 - r.x); g.setAttribute("transform", `translate(${x0 + r.width + gap - a.x} 0)`);
+  });
   await page.waitForTimeout(150);
   await page.screenshot({ path: path.join(out, `x0-${P.name}.jpg`), type: "jpeg", quality: 93, clip: { x: 0, y: 0, width: P.w, height: P.h } });
   fs.unlinkSync(file); await page.close();
