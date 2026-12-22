@@ -3,15 +3,9 @@
   "private": true,
   "description": "Fonts for rendering the app's media offline. The page links Google Fonts when viewed; the renderer reads these.",
   "dependencies": {
-    "@fontsource/bricolage-grotesque": "^5.3.2",
     "@fontsource/caveat": "^5.2.5",
-    "@fontsource/caveat-brush": "^5.3.1",
-    "@fontsource/gloock": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/instrument-sans": "^5.2.5",
-    "@fontsource/instrument-serif": "^5.3.1",
-    "@fontsource/knewave": "^5.3.1",
-    "@fontsource/nanum-pen-script": "^5.3.1",
     "@fontsource/newsreader": "^5.3.0",
     "@fontsource/noto-naskh-arabic": "^5.2.5",
     "@fontsource/noto-sans-bengali": "^5.2.5",
@@ -28,7 +22,6 @@
     "@fontsource/noto-sans-sc": "^5.2.5",
     "@fontsource/noto-sans-tamil": "^5.2.5",
     "@fontsource/noto-sans-telugu": "^5.3.0",
-    "@fontsource/permanent-marker": "^5.3.1",
-    "@fontsource/reenie-beanie": "^5.3.1"
+    "@fontsource/poppins": "^5.3.1"
   }
 }
