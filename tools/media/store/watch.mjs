@@ -147,20 +147,22 @@ function faceHtml(w, h, time) {
  * Blip's are a moment of a move: the move, seconds into it, the voice (0..1).
  */
 const SHOTS = [
-  // The hero's watch shows the app: Talk's screen, set into the photograph's display (its corners in the photograph's pixels).
+  // Each is a photograph of a watch on a wrist with the app set onto its display. display: where that display is in the
+  // photograph, measured from the screen the photograph shows (c: its centre; ax, ay: the angles of its x and y axes, in
+  // degrees, y down; a, b: its half width and half height along them; all in the photograph's pixels) and the tone of its
+  // glass. view: how the shot looks at it (w: the display's width as a share of the shot's; y: its centre down the shot); the
+  // photograph is turned so that the display is level.
   { key: "wrist", photo: "wrist.jpg", hero: true, title: "X0, on\nyour *wrist*", screenOf: "hero",
-    display: { size: [1600, 2400], quad: [[752, 1268], [974, 1237], [1001, 1494], [776, 1509]] } },
-  // Worn: each a photograph of an Apple Watch on a wrist, cropped close (view: the photograph's point at the watch, and how many
-  // of its pixels span the shot), the app's screen set onto its display.
+    display: { size: [1600, 2400], c: [872.5, 1373.5], ax: -10.6, ay: 77.75, a: 105.5, b: 121, glass: "#17100e" }, view: { w: 0.25, y: 0.64 } },
   { key: "talk", photo: "wear-talk.jpg", title: "Just *talk*", sub: "It works it out, and answers out loud", time: "8:42", screenOf: "talkBig",
-    display: { size: [1600, 2399], quad: [[702, 900], [942, 900], [941, 1174], [716, 1174]] }, view: { cx: 822, cy: 1037, w: 760, y: 0.63 },
+    display: { size: [3200, 4798], c: [1648, 2076], ax: 0.65, ay: 89.76, a: 199.6, b: 243, glass: "#000000" }, view: { w: 0.44, y: 0.685 },
     blip: { move: "listen", t: 0.62, v: 0.85 } },
   { key: "now", photo: "wear-tap.jpg", title: "Answer in *one tap*", time: "11:26", now: "question",
-    display: { size: [1600, 2400], quad: [[627, 960], [907, 934], [922, 1292], [632, 1272]] }, view: { cx: 775, cy: 1110, w: 820, y: 0.62 } },
-  { key: "bots", photo: "wear-run.jpg", title: "Your bots at a *glance*", time: "5:48", now: "bots",
-    display: { size: [1600, 2400], quad: [[502, 775], [832, 837], [780, 1235], [417, 1155]] }, view: { cx: 625, cy: 1000, w: 900, y: 0.62 } },
+    display: { size: [2400, 3600], c: [1151.7, 1664.7], ax: -5.9, ay: 87.03, a: 194.3, b: 238.5, glass: "#09090d" }, view: { w: 0.44, y: 0.685 } },
+  { key: "bots", photo: "wear-glance.jpg", title: "Your bots at a *glance*", time: "5:48", now: "bots",
+    display: { size: [2400, 1600], c: [816, 483], ax: 1.1, ay: 92, a: 118.2, b: 144, glass: "#050509" }, view: { w: 0.44, y: 0.685 } },
   { key: "face", photo: "wear-palm.jpg", title: "On your watch *face*", time: "7:15", face: true,
-    display: { size: [1600, 2844], quad: [[560, 1187], [910, 1360], [780, 1732], [415, 1565]] }, view: { cx: 660, cy: 1460, w: 1000, y: 0.62 } },
+    display: { size: [2400, 4265], c: [960, 2201.25], ax: 30.6, ay: 120.6, a: 234, b: 285, glass: "#010409" }, view: { w: 0.44, y: 0.685 } },
 ];
 
 const PHOTOS = path.join(HERE, "photos/watch");
@@ -178,7 +180,7 @@ function appPage(shot, w, h) {
   let body = "";
   if (shot.blip) body = `<canvas id="c" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px"></canvas>`;
   else if (shot.now === "question") body = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.15}px;display:flex;flex-direction:column;gap:10px">${nowHtml(false, false, true)}</div>`;
-  else if (shot.now === "bots") body = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.34}px;display:flex;flex-direction:column;gap:22px">${nowHtml(true, true, true)}</div>`;
+  else if (shot.now === "bots") body = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.38}px;display:flex;flex-direction:column;gap:22px">${nowHtml(true, true, true)}</div>`;
   else if (shot.face) body = faceHtml(w, h, shot.time);
   const clock = shot.face ? "" : `<div style="position:absolute;right:${w * 0.08}px;top:${h * 0.035}px;font-size:16px;font-weight:600">${shot.time}</div>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>${watchCss(w, h)}</style></head><body>
@@ -221,45 +223,45 @@ const LOOK = process.env.LOOK || "frame";
 const WATCH_H = { arch: 0.5, card: 0.5, bleed: 0.6, frame: 0.55 }[LOOK] ?? 0.56;
 const LEFT = ["card", "bleed", "frame"].includes(LOOK);
 const GRAIN = (o) => `<svg style="position:absolute;inset:0;width:100%;height:100%;opacity:${o};mix-blend-mode:overlay" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .7 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
+/**
+ * A photograph of a watch on a wrist, the app on its display. The photograph is turned, scaled and placed so that the display
+ * is level, at view.w of the shot's width, its centre at view.y. Over the display goes a patch of the glass's own tone, a
+ * little larger and soft at its edge, to take the photograph's screen away; the app's screen is screened over that, so its
+ * black is the glass and nothing of it has an edge to line up.
+ */
+function worn(shot, w, h, screen) {
+  const D = shot.display, V = shot.view, pad = shot.hero ? 12 : 0 /* room for the hero's blur to fade into */, W = w + 2 * pad, H = h + 2 * pad, r = (d) => d * Math.PI / 180;
+  const ex = [Math.cos(r(D.ax)), Math.sin(r(D.ax))], ey = [Math.cos(r(D.ay)), Math.sin(r(D.ay))];
+  // The 422 x 514 screen onto the display, in the photograph's pixels.
+  const box = [2 * D.a / 422 * ex[0], 2 * D.a / 422 * ex[1], 2 * D.b / 514 * ey[0], 2 * D.b / 514 * ey[1],
+    D.c[0] - D.a * ex[0] - D.b * ey[0], D.c[1] - D.a * ex[1] - D.b * ey[1]];
+  // The photograph onto the shot.
+  const turn = r(-(D.ax + D.ay - 90) / 2), k = w * V.w / (2 * D.a), co = Math.cos(turn), si = Math.sin(turn);
+  const tx = pad + w * (V.x ?? 0.5) - k * (co * D.c[0] - si * D.c[1]), ty = pad + h * V.y - k * (si * D.c[0] + co * D.c[1]);
+  for (const [X, Y] of [[0, 0], [W, 0], [W, H], [0, H]]) {
+    const dx = (X - tx) / k, dy = (Y - ty) / k, px = co * dx + si * dy, py = -si * dx + co * dy;
+    if (px < 0 || py < 0 || px > D.size[0] || py > D.size[1]) throw new Error(`${shot.key}: the photograph does not cover the shot (${Math.round(px)}, ${Math.round(py)})`);
+  }
+  return `
+    <div style="position:absolute;inset:${-pad}px;overflow:hidden;filter:brightness(.86) contrast(1.08) saturate(.92) sepia(.08)${shot.hero ? " blur(.7px)" : ""}">
+      <div style="position:absolute;left:0;top:0;width:${D.size[0]}px;height:${D.size[1]}px;transform-origin:0 0;transform:matrix(${[k * co, k * si, -k * si, k * co, tx, ty].join(",")})">
+        <img src="${url(path.join(PHOTOS, shot.photo))}" style="position:absolute;left:0;top:0;width:${D.size[0]}px;height:${D.size[1]}px">
+        <div style="position:absolute;left:0;top:0;width:422px;height:514px;transform-origin:0 0;transform:matrix(${box.join(",")})">
+          <div style="position:absolute;inset:-12px;border-radius:86px;background:${D.glass};filter:blur(5px)"></div>
+          <img src="${screen}" style="position:absolute;left:0;top:0;width:422px;height:514px;border-radius:74px;mix-blend-mode:screen;filter:brightness(1.12)">
+        </div>
+      </div>
+    </div>
+    <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:${shot.hero ? 0.45 : 0.24}"></div>
+    <div style="position:absolute;inset:0;background:${shot.hero
+      ? "linear-gradient(180deg,rgba(14,9,6,.8) 0%,rgba(14,9,6,.3) 45%,rgba(14,9,6,.1) 62%,rgba(14,9,6,.55) 100%)"
+      : "linear-gradient(180deg,rgba(14,9,6,.9) 0%,rgba(14,9,6,.72) 20%,rgba(14,9,6,.25) 34%,rgba(14,9,6,0) 44%),radial-gradient(120% 80% at 50% 68%,transparent 52%,rgba(10,6,3,.5) 100%)"}"></div>${GRAIN(0.1)}`;
+}
+
 function backdrop(shot, w, h, screen) {
   const photo = (sharp) => `<div style="position:absolute;inset:${sharp ? 0 : -12}px;background:url(${url(path.join(PHOTOS, shot.photo))}) center/cover;filter:brightness(.82) contrast(1.08) saturate(.92) sepia(.1)${sharp ? "" : " blur(.7px)"}"></div>
     <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:.45"></div>`;
-  if (shot.display && screen) return `
-    <div id="ph" style="position:absolute;inset:-12px;overflow:hidden;filter:brightness(.84) contrast(1.08) saturate(.92) sepia(.1)${shot.hero ? " blur(.7px)" : ""}">
-      <img id="phimg" src="${url(path.join(PHOTOS, shot.photo))}" style="position:absolute;left:0;top:0;transform-origin:0 0">
-      <div id="scr" style="position:absolute;left:0;top:0;width:422px;height:514px;transform-origin:0 0;border-radius:70px;overflow:hidden;background:#000;filter:brightness(1.35)">
-        <img src="${screen}" style="width:100%;height:100%;display:block">
-        <div style="position:absolute;inset:0;background:linear-gradient(155deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 38%,transparent 60%)"></div>
-      </div>
-    </div>
-    <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:.45"></div>
-    <div style="position:absolute;inset:0;background:${shot.hero
-      ? "linear-gradient(180deg,rgba(14,9,6,.8) 0%,rgba(14,9,6,.3) 45%,rgba(14,9,6,.1) 62%,rgba(14,9,6,.55) 100%)"
-      : "linear-gradient(180deg,rgba(14,9,6,.82) 0%,rgba(14,9,6,.45) 24%,rgba(14,9,6,0) 42%),radial-gradient(120% 80% at 50% 62%,transparent 50%,rgba(10,6,3,.5) 100%)"}"></div>${GRAIN(0.1)}
-    <script>
-      // Cover the frame with the photograph, then warp the screen (422 x 514) onto the display's four corners.
-      (function () {
-        var D = ${JSON.stringify(shot.display)}, ph = document.getElementById("ph"), W = ph.clientWidth, H = ph.clientHeight;
-        var V = ${JSON.stringify(shot.view ?? null)}, k, ox, oy;
-        if (V) {
-          // The watch where the shot wants it, the photograph never short of an edge.
-          k = Math.max(W / V.w, W / D.size[0], H / D.size[1]);
-          ox = Math.min(0, Math.max(W - D.size[0] * k, W / 2 - V.cx * k));
-          oy = Math.min(0, Math.max(H - D.size[1] * k, H * V.y - V.cy * k));
-        } else { k = Math.max(W / D.size[0], H / D.size[1]); ox = (W - D.size[0] * k) / 2; oy = (H - D.size[1] * k) / 2; }
-        var im = document.getElementById("phimg"); im.style.width = D.size[0] * k + "px"; im.style.height = D.size[1] * k + "px";
-        im.style.left = ox + "px"; im.style.top = oy + "px";
-        var q = D.quad.map(function (p) { return [ox + p[0] * k, oy + p[1] * k]; });
-        // The homography from the unit square to q, then scaled from 422 x 514.
-        var x0 = q[0][0], y0 = q[0][1], x1 = q[1][0], y1 = q[1][1], x2 = q[2][0], y2 = q[2][1], x3 = q[3][0], y3 = q[3][1];
-        var dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
-        var den = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / den, hh = (dx1 * sy - sx * dy1) / den;
-        var a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3;
-        var sw = 1 / 422, sh = 1 / 514;
-        var m = [a * sw, d * sw, 0, g * sw, b * sh, e * sh, 0, hh * sh, 0, 0, 1, 0, x0, y0, 0, 1];
-        document.getElementById("scr").style.transform = "matrix3d(" + m.join(",") + ")";
-      })();
-    </script>`;
+  if (shot.display && screen) return worn(shot, w, h, screen);
   if (shot.hero) return `${photo(false)}
     <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,9,6,.8) 0%,rgba(14,9,6,.3) 45%,rgba(14,9,6,.1) 62%,rgba(14,9,6,.55) 100%)"></div>${GRAIN(0.1)}`;
   if (LOOK === "paper") return `<div style="position:absolute;inset:0;background:#fff"></div>`;
@@ -301,7 +303,7 @@ function shotPage(shot, w, h, screen) {
   const pad = w * 0.075, ink = (LOOK === "paper" || LOOK === "card") && !shot.hero ? "#0A0A0A" : "#fff";
   const bg = backdrop(shot, w, h, screen);
   const worn = !!shot.display && !shot.hero;
-  const size = shot.hero ? w * 0.15 : worn ? w * 0.1 : w * (shot.size ?? 0.088);
+  const size = shot.hero ? w * 0.15 : worn ? w * 0.09 : w * (shot.size ?? 0.088);
   const head = `<div id="head" style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero || worn || LEFT ? "" : "text-align:center"}">
     <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:${shot.line ?? 1.04};letter-spacing:-.04em;color:${ink};${ink === "#fff" ? "text-shadow:0 1px 8px rgba(0,0,0,.3)" : ""}">${hand(shot.title, CLAY_UL)}</h1>${
     shot.sub ? `<div style="margin-top:${h * 0.018}px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.054}px;line-height:1.3;letter-spacing:-.01em;text-wrap:balance;color:${ink === "#fff" ? "rgba(255,255,255,.72)" : "rgba(10,10,10,.65)"}">${shot.sub}</div>` : ""}</div>`;
@@ -409,7 +411,7 @@ for (const [name, W, H] of [["ios-6.9", 1320, 2868], ["ios-6.5", 1284, 2778]]) {
   // The panel: the Talk shot, its title left out, drawn at the panel's size.
   const P = framePanel(W, H), talk = SHOTS.find((s) => s.key === "talk");
   const pp = await browser.newPage({ viewport: { width: Math.round(P.w / 2), height: Math.round(P.h / 2) }, deviceScaleFactor: 2 });
-  await open(pp, shotPage({ ...talk, title: "", sub: "", view: { ...talk.view, w: 520, y: 0.52 } }, Math.round(P.w / 2), Math.round(P.h / 2), url(screens[talk.screenOf])));
+  await open(pp, shotPage({ ...talk, title: "", sub: "", view: { w: 0.5, y: 0.5 } }, Math.round(P.w / 2), Math.round(P.h / 2), url(screens[talk.screenOf])));
   const panel = path.join(tmp, `panel-${name}.png`);
   fs.writeFileSync(panel, await pp.screenshot({ type: "png" }));
   await pp.close();

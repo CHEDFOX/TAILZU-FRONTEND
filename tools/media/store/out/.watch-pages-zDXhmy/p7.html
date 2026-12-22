@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box;margin:0;padding:0} html,body{width:211px;height:257px;overflow:hidden;background:#000}
+    body{position:relative;-webkit-font-smoothing:antialiased}
+  @font-face{font-family:"Geist";font-weight:100 900;src:url(file:///home/user/TAILZU-FRONTEND/tools/media/store/fonts/Geist%5Bwght%5D.ttf) format("truetype")}
+  @font-face{font-family:"Caveat";font-weight:700;src:url(file:///home/user/TAILZU-FRONTEND/tools/media/store/fonts/Caveat-Bold.woff2) format("woff2")}
+  h1 .hand{position:relative;display:inline-block;font-family:Caveat,cursive;font-weight:700;font-size:1.32em;line-height:.7;letter-spacing:-.005em;transform:rotate(-2.5deg) translateY(.02em);margin:0 .02em}
+  h1 .ul{position:absolute;left:-6%;width:112%;bottom:-.2em;height:.28em;object-fit:fill}</style></head><body>
+    <div style="position:absolute;inset:-12px;overflow:hidden;filter:brightness(.86) contrast(1.08) saturate(.92) sepia(.08)">
+      <div style="position:absolute;left:0;top:0;width:3200px;height:4798px;transform-origin:0 0;transform:matrix(0.23256364166537855,-0.0008320988105556853,0.0008320988105556853,0.23256364166537855,-267.4923185952574,-293.38582125753004)">
+        <img src="file:///home/user/TAILZU-FRONTEND/tools/media/store/photos/watch/wear-talk.jpg" style="position:absolute;left:0;top:0;width:3200px;height:4798px">
+        <div style="position:absolute;left:0;top:0;width:422px;height:514px;transform-origin:0 0;transform:matrix(0.9459106909570708,0.01073147677893987,0.003960595498689294,0.9455169967648499,1447.394971164895,1830.7377902310775)">
+          <div style="position:absolute;inset:-12px;border-radius:86px;background:#000000;filter:blur(5px)"></div>
+          <img src="file:///home/user/TAILZU-FRONTEND/tools/media/store/out/.watch-2aJx16/talkBig.png" style="position:absolute;left:0;top:0;width:422px;height:514px;border-radius:74px;mix-blend-mode:screen;filter:brightness(1.12)">
+        </div>
+      </div>
+    </div>
+    <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:0.24"></div>
+    <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,9,6,.9) 0%,rgba(14,9,6,.72) 20%,rgba(14,9,6,.25) 34%,rgba(14,9,6,0) 44%),radial-gradient(120% 80% at 50% 68%,transparent 52%,rgba(10,6,3,.5) 100%)"></div><svg style="position:absolute;inset:0;width:100%;height:100%;opacity:0.1;mix-blend-mode:overlay" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .7 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg><div id="head" style="position:absolute;left:15.825px;right:15.825px;top:14.135px;">
+    <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:18.99px;line-height:1.04;letter-spacing:-.04em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.3)">Just <span class="hand">talk<img class="ul" src="file:///home/user/TAILZU-FRONTEND/tools/media/store/out/art/underline-c9683f.png"></span></h1><div style="margin-top:4.6259999999999994px;font-family:Geist,sans-serif;font-weight:500;font-size:11.394px;line-height:1.3;letter-spacing:-.01em;text-wrap:balance;color:rgba(255,255,255,.72)">It works it out, and answers out loud</div></div>
+    <script>window.place = function () {
+      var d = document.getElementById("dev"); if (!d) return;
+      var b = document.getElementById("head").getBoundingClientRect().bottom, ch = 141.35000000000002;
+      var win = document.getElementById("win");
+      if (win && "frame" === "bleed") {
+        // The photograph from the top down to the watch's middle, fading into the ground; the watch straddles it, lit from below.
+        var top = 245.435 - ch;
+        d.style.top = top + "px"; win.style.height = (top + ch * 0.62) + "px";
+        var g = document.getElementById("glow"); g.style.top = (top + ch * 0.55) + "px";
+      } else if (win && "frame" === "frame") {
+        // A wide arch under the title; the watch smaller, low and to the right, over the arch's corner.
+        var top = b + 10.28, ww = 181.46, cw = ch * 1.14 / (514 / 422 + 0.14);
+        Object.assign(win.style, { left: 14.770000000000001 + "px", width: ww + "px", top: top + "px", height: (231.3 - top) + "px" });
+        d.style.top = (250.575 - ch) + "px";
+        d.style.left = (211 - cw * 1.05 - 7.385000000000001 - (211 - cw) / 2) + "px";
+      } else if (win && "frame" === "arch") {
+        // The arch: from under the title to near the foot; the watch stands in front of its lower half.
+        var top = b + 10.28, ww = 156.14;
+        Object.assign(win.style, { left: (211 - ww) / 2 + "px", width: ww + "px", top: top + "px", height: (231.3 - top) + "px" });
+        d.style.top = (248.005 - ch) + "px";
+      } else if (win) {
+        // The card: a print, tilted, up and to the right; the watch over its lower left.
+        var top = b + 12.850000000000001, ww = 139.26000000000002;
+        Object.assign(win.style, { left: 56.970000000000006 + "px", width: ww + "px", top: top + "px", height: (190.18 - top) + "px" });
+        d.style.top = (248.005 - ch) + "px"; d.style.left = -27.43 + "px";
+      } else d.style.top = (b + (257 - b - ch) / 2 + 2.57) + "px";
+    };</script></body></html>
