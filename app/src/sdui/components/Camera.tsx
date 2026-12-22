@@ -15,13 +15,17 @@
  *
  * It never hands the same code to the screen twice in a row (mediaCore.ScanGate). A camera pointed at a QR code
  * reads it thirty times a second, and an action fired thirty times is a navigation loop, or thirty payments.
+ *
+ * AND A THIRD, WHICH A CRASH TAUGHT: it never asks for a picture while the camera is starting or changing lens
+ * (mediaCore.ShotGate). On the iPhone that raises an exception nothing can catch and the app is gone; the video call,
+ * which takes a picture every few seconds by itself, met it when the camera was flipped (TestFlight 8.9.3 (91)).
  */
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import type { CompProps } from "./props";
 import { useV3Host } from "./v3Host";
-import { ScanGate, barcodeTypes, cameraFacing, cameraMode, capturedUrl } from "./mediaCore";
+import { SHOT_LIMITS, ScanGate, ShotGate, barcodeTypes, cameraFacing, cameraMode, capturedUrl } from "./mediaCore";
 
 export const Camera = ({ node, props, style, children, fire }: CompProps) => {
   const host = useV3Host();
@@ -31,6 +35,21 @@ export const Camera = ({ node, props, style, children, fire }: CompProps) => {
   const gate = useRef(new ScanGate());
   const shooting = useRef(false);
   const told = useRef<string | null>(null);
+  // When a picture may be asked for: the camera running, and not in the middle of a change (mediaCore.ShotGate).
+  const shots = useRef(new ShotGate());
+  const facing = cameraFacing(props.facing);
+  const on = props.active !== false;
+  const granted = !!permission?.granted;
+  // A flip, or the camera turned on again: no picture until it says the change is done. In the layout phase, which is before
+  // any timer of ours can run again, so the picture due this very moment is the one that waits.
+  const was = useRef({ facing, on });
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = { facing, on };
+    if (before.facing !== facing || (on && !before.on)) shots.current.change(Date.now());
+  }, [facing, on]);
+  // No preview at all (the permission is not there): the camera must say it is running before the next picture.
+  useEffect(() => { if (!granted) shots.current.stopped(); }, [granted]);
 
   // What the permission is, once, and again whenever it changes: the screen decides what to draw about it.
   const status = permission === null ? "unknown" : permission.granted ? "granted" : permission.canAskAgain ? "unasked" : "blocked";
@@ -57,6 +76,7 @@ export const Camera = ({ node, props, style, children, fire }: CompProps) => {
    * state only (`readyInto`), and `onResult` means one thing: a code was read.
    */
   const onReady = useCallback(() => {
+    shots.current.ready(Date.now());
     const into = typeof props.readyInto === "string" ? props.readyInto : "";
     if (host && into) host.setState(into, true);
   }, [host, props.readyInto]);
@@ -82,22 +102,33 @@ export const Camera = ({ node, props, style, children, fire }: CompProps) => {
     if (!capture || mode !== "photo" || shooting.current || !view.current) return;
     shooting.current = true;
     let gone = false;
+    let waiting: ReturnType<typeof setTimeout> | null = null;
     const reset = () => {
       const path = node.bind?.capture;
       if (host && typeof path === "string" && path) host.setState(path, false);
       shooting.current = false;
     };
-    view.current
-      .takePictureAsync({ quality: Number(props.quality) > 0 ? Math.min(1, Number(props.quality)) : 0.7, skipProcessing: true })
-      .then((pic) => {
-        if (gone) return;
-        const uri = capturedUrl(pic?.uri);
-        if (uri) fire("onComplete", { uri, width: pic?.width ?? 0, height: pic?.height ?? 0 });
-        else fire("onError");
-      })
-      .catch(() => { if (!gone) fire("onError"); })
-      .finally(() => { if (!gone) reset(); });
-    return () => { gone = true; shooting.current = false; };
+    const asked = Date.now();
+    // The camera may be starting or changing lens: the picture waits for it (ShotGate), and gives up as an error if it never comes.
+    const shoot = () => {
+      waiting = null;
+      if (gone) return;
+      const cam = view.current;
+      if (!cam || Date.now() - asked > SHOT_LIMITS.waitMs) { fire("onError"); reset(); return; }
+      if (!shots.current.may(Date.now())) { waiting = setTimeout(shoot, 100); return; }
+      cam
+        .takePictureAsync({ quality: Number(props.quality) > 0 ? Math.min(1, Number(props.quality)) : 0.7, skipProcessing: true })
+        .then((pic) => {
+          if (gone) return;
+          const uri = capturedUrl(pic?.uri);
+          if (uri) fire("onComplete", { uri, width: pic?.width ?? 0, height: pic?.height ?? 0 });
+          else fire("onError");
+        })
+        .catch(() => { if (!gone) fire("onError"); })
+        .finally(() => { if (!gone) reset(); });
+    };
+    shoot();
+    return () => { gone = true; if (waiting) clearTimeout(waiting); shooting.current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capture, mode]);
 
@@ -107,12 +138,12 @@ export const Camera = ({ node, props, style, children, fire }: CompProps) => {
    * The video call uses it: the server keeps the latest and gives it to the model only when it decides to look.
    */
   const everyMs = Number(props.everyMs) >= 3000 ? Math.min(60_000, Number(props.everyMs)) : 0;
-  const active = props.active !== false;
   useEffect(() => {
-    if (!everyMs || mode !== "photo" || !active || !permission?.granted) return undefined;
+    if (!everyMs || mode !== "photo" || !on || !granted) return undefined;
     let gone = false;
     const take = () => {
-      if (gone || shooting.current || !view.current) return;
+      // Not while the camera is starting or changing lens: this tick is let go, and the next one takes the picture.
+      if (gone || shooting.current || !view.current || !shots.current.may(Date.now())) return;
       shooting.current = true;
       view.current
         .takePictureAsync({ quality: Number(props.quality) > 0 ? Math.min(1, Number(props.quality)) : 0.5, skipProcessing: true, shutterSound: false })
@@ -127,18 +158,18 @@ export const Camera = ({ node, props, style, children, fire }: CompProps) => {
     const iv = setInterval(take, everyMs);
     return () => { gone = true; clearInterval(iv); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [everyMs, mode, active, permission?.granted]);
+  }, [everyMs, mode, on, granted]);
 
   // Not granted (or not answered yet): the node's own children, which is where the server's card goes.
-  if (!permission?.granted) return <View style={style}>{children}</View>;
+  if (!granted) return <View style={style}>{children}</View>;
 
   return (
     <CameraView
       ref={view}
       style={style}
-      facing={cameraFacing(props.facing)}
+      facing={facing}
       mode="picture"
-      active={props.active !== false}
+      active={on}
       zoom={Number(props.zoom) > 0 ? Math.min(1, Number(props.zoom)) : 0}
       enableTorch={props.torch === true}
       mute
@@ -146,6 +177,8 @@ export const Camera = ({ node, props, style, children, fire }: CompProps) => {
       barcodeScannerSettings={mode === "scan" ? { barcodeTypes: barcodeTypes(props.barcodeTypes) } : undefined}
       onBarcodeScanned={mode === "scan" ? onScan : undefined}
       onCameraReady={onReady}
+      // The iPhone reports its lenses once a new input is in place: that is the end of a flip (ShotGate.changed).
+      onAvailableLensesChanged={() => shots.current.changed(Date.now())}
       onMountError={() => fire("onError")}
     >
       {children}

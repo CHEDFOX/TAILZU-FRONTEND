@@ -19,9 +19,10 @@
  *
  * A WAY OUT (`on.onDismiss`, overlay only). An overlay card is a real modal: it covers the page's own back, and a modal sits over
  * the navigator, so the screen's edge swipe never reaches it — on either phone. A card that a person may leave says so by carrying
- * onDismiss, and then it answers the two ways a person asks to go back that MARKUP CANNOT DRAW: a swipe to the right anywhere over
- * the card or the blur behind it (where the hand starts on an iPhone), and Android's own back button. The swipe is claimed only by a
- * right-going drag that is not a scroll, and a child that wants the gesture still wins it.
+ * onDismiss, and then it answers the three ways a person asks to go back that MARKUP CANNOT DRAW: a swipe to the right anywhere over
+ * the card or the blur behind it (where the hand starts on an iPhone), Android's own back button, and a tap on the blur outside the
+ * card (with the keyboard up, the first tap only puts the keyboard away). The swipe is claimed only by a right-going drag that is
+ * not a scroll, and a child that wants the gesture still wins it.
  *
  * The visible Back is the server's, drawn as a step of the card like everything else in it, so a card gets one the day the server
  * sends it rather than the day a build ships. Nothing is drawn here. Without onDismiss the card behaves as it always did.
@@ -30,7 +31,7 @@
  *     momentMode? }, on: { onComplete, onDismiss? }, children: [step, step, step] }
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Dimensions, KeyboardAvoidingView, Modal, PanResponder, Platform, View } from "react-native";
+import { Animated, Dimensions, Keyboard, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { CompProps } from "../components/props";
 import { evalCondition } from "../actions";
@@ -238,8 +239,16 @@ function Card({ node, props, ctx, store, children, fire, bots }: CompProps & { b
         <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, opacity: veil }}>
           <Blur />
         </Animated.View>
-        {/* A card with a field (About you) rises above the keyboard while it is typed in; the blur stays put behind it. */}
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20 }}>
+        {/* A TAP OUTSIDE THE CARD IS A WAY OUT TOO, for a card that has one (canLeave): the blur around it takes the tap. With the
+            keyboard up the first tap only puts the keyboard away, so words being typed are not lost to a stray finger. A card that
+            must be answered (no onDismiss) has nothing here, and a tap beside it does nothing, as before. */}
+        {canLeave && (
+          <Pressable accessible={false} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+            onPress={() => { if (Keyboard.isVisible()) Keyboard.dismiss(); else leave(); }} />
+        )}
+        {/* A card with a field (About you) rises above the keyboard while it is typed in; the blur stays put behind it. `box-none`:
+            this view covers the screen, and a tap that misses the card must reach the blur under it. */}
+        <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20 }}>
           {card}
         </KeyboardAvoidingView>
       </View>

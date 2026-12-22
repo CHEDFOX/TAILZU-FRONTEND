@@ -158,6 +158,73 @@ export class ScanGate {
   }
 }
 
+/**
+ * WHEN A PICTURE MAY BE TAKEN, AND WHEN IT WOULD TAKE THE APP DOWN.
+ *
+ * On the iPhone the camera throws when it is asked for a picture while it is being set up: as the preview starts, and while it
+ * is changing from one lens to the other (a flip: the session drops one input and takes the next, and for that moment its
+ * photo output has no live connection). The system raises an Objective-C exception that neither Swift nor JavaScript can catch,
+ * and the app is gone (TestFlight 8.9.3 (91): AVCapturePhotoOutput capturePhotoWithSettings, under expo-camera's takePicture,
+ * with the session's commitConfiguration running on another thread). The video call takes a picture every few seconds by
+ * itself, so a flip had only to land on one.
+ *
+ * So a picture waits for the camera to say it is running, and after a flip or a restart it waits for the camera to say the
+ * change is done (the iPhone reports its lenses once the new input is in), then a moment more. A phone that never says so
+ * (Android has no such event) is taken to have finished after `switchMaxMs`. Times are the caller's clock, in ms.
+ */
+export const SHOT_LIMITS = Object.freeze({
+  /** After the camera says it is running, or that a change is done, before a picture. */
+  settleMs: 400,
+  /** The longest a change of lens or a restart is waited for when the camera never says it is done. */
+  switchMaxMs: 2500,
+  /** How long a picture asked for by the screen (a shutter) waits for the camera before it gives up. */
+  waitMs: 4000,
+});
+
+export class ShotGate {
+  private running = false;
+  private changing = false;
+  private changedBy = 0;
+  private quietUntil = 0;
+
+  /** The preview is running (the camera's own "ready"). A change of lens asked for meanwhile is still waited for. */
+  ready(now: number): void {
+    this.running = true;
+    this.quietUntil = Math.max(this.quietUntil, now + SHOT_LIMITS.settleMs);
+  }
+
+  /** The lens is being changed, or the camera is being started again: no picture until `changed`, or `switchMaxMs`. */
+  change(now: number): void {
+    this.changing = true;
+    this.changedBy = now + SHOT_LIMITS.switchMaxMs;
+  }
+
+  /** The camera says the change is done. Ignored when no change was on, so a report at the start does not open the gate. */
+  changed(now: number): void {
+    if (!this.changing) return;
+    this.changing = false;
+    this.quietUntil = Math.max(this.quietUntil, now + SHOT_LIMITS.settleMs);
+  }
+
+  /** The camera stopped (turned off, or gone): it must say it is running before the next picture. */
+  stopped(): void {
+    this.running = false;
+    this.changing = false;
+  }
+
+  /** Whether a picture may be asked for now. */
+  may(now: number): boolean {
+    if (!this.running) return false;
+    if (this.changing) {
+      if (now < this.changedBy) return false;
+      // It never said so: taken as done at the limit, and then the same moment's quiet.
+      this.changing = false;
+      this.quietUntil = Math.max(this.quietUntil, this.changedBy + SHOT_LIMITS.settleMs);
+    }
+    return now >= this.quietUntil;
+  }
+}
+
 /** Where a player writes what it is doing. Each is a state path, and a path left out is simply not written. */
 export interface MediaInto {
   playing?: string;
