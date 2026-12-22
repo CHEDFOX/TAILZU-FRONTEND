@@ -81,11 +81,11 @@ const POSTERS = [
     said: { x: 258, y: 767, w: 276, h: 166, bg: "#252223", r: 17, wave: true, body: { x: 281, y: 841, size: 14.6, pitch: 21.6, w: 236 }, t: "ok so the deck is almost done um can we push the review to thursday and tell priya i’ll send it tonight" },
     wrote: { x: 289, y: 961, w: 274, h: 174, bg: "#F3EBE0", r: 19, label: "X0 Bot writes", lab: { x: 311, y: 1000, size: 9.6 }, body: { x: 311, y: 1040, size: 16.4, pitch: 23.4, w: 232 }, t: "The deck is almost done. Can we push the review to Thursday? Priya, I’ll send it tonight." },
     cta: { x: 96, y: 1410, w: 202, h: 62 }, url: { right: 951, y: 1446, size: 12.5, rule: true } },
-  { name: "too-tired", plate: "window-shadow", w: 941, h: 1672, k: 2,
-    serif: { x: 86, y: [352, 446, 540, 634], size: 96, lines: [["Too tired", ""], ["to type?", "c"], ["Say it,", ""], ["we’ll write it.", "c"]] },
+  { name: "brain-off-bots-on", plate: "window-shadow", w: 941, h: 1672, k: 2,
+    serif: { x: 86, y: [372, 482, 592, 702], size: 122, lines: [["Brain", ""], ["off.", "c"], ["Bots", ""], ["on.", "c"]] },
     mark: { x: 86, y: 62, s: 38 }, word: { x: 136, y: 94, size: 33 }, tag: { right: 868, y: [71, 91], size: 13 },
-    said: { x: 90, y: 788, w: 376, h: 166, bg: "#262320", r: 18, label: "You speak", lab: { x: 149, y: 818, size: 11.5 }, body: { x: 110, y: 853, size: 18.2, pitch: 26.3, w: 338 }, t: "um uh wait no actually tell them friday works not thursday and say sorry for the back and forth and i’ll bring the samples" },
-    wrote: { x: 93, y: 990, w: 373, h: 158, bg: "#F3EADD", r: 16, label: "X0 Bot writes", lab: { x: 150, y: 1018, size: 11.5 }, body: { x: 114, y: 1052, size: 19.4, pitch: 27.5, w: 334 }, t: "Friday works for me, not Thursday. Sorry for the back and forth! I’ll bring the samples. See you then." },
+    said: { x: 90, y: 788, w: 376, h: 166, bg: "#262320", r: 18, label: "You speak", lab: { x: 149, y: 818, size: 11.5 }, body: { x: 110, y: 858, size: 20.5, pitch: 30, w: 338 }, t: "ugh remind me to call mom at six and put the dentist on friday at five, i can’t think" },
+    wrote: { x: 93, y: 990, w: 373, h: 158, bg: "#F3EADD", r: 16, label: "X0 Bot · done", lab: { x: 150, y: 1018, size: 11.5 }, body: { x: 114, y: 1052, size: 19.4, pitch: 27.5, w: 334 }, t: "Call Mom, today at 6 pm. Dentist, Friday at 5 pm. Both are on your day. Go rest." },
     cta: { x: 88, y: 1468, w: 190, h: 58 }, url: { x: 90, y: 1612, size: 12.5 } },
 ];
 // The earlier posters' own words, for --cal.
