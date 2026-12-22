@@ -41,7 +41,7 @@ const TAG = ["Your team", "of bots"];
  *   tag    { right, y: [b1, b2], size, dim }        mark { x, y, s }   the app's icon where the old mark was
  *   word   { x | right | cx, y, size }  the name       line { cx | x, y, size, t }   a tracked line of capitals
  *   cta    { x, y, w, h }  a fifth of the poster wide      url  { x | right, y, size, rule }
- *   said / wrote  { x, y, w, h, bg, r, label, lab: { x, y, size }, body: { x, y, size, pitch, w }, t }
+ *   said / wrote  { x, y, w, h, bg, r, label, lab: { x, y, size }, body: { x, y, size, pitch, w }, t }   a thought, and X0 Bot's answer to it
  */
 const POSTERS = [
   { name: "go-on-ramble-square", plate: "square-talk", w: 1254, h: 1254, k: 2,
@@ -65,11 +65,11 @@ const POSTERS = [
   { name: "whole-list", plate: "window-cat", w: 384, h: 510, k: 3,
     serif: { x: 39, y: [341.5, 372.3, 403, 433.8], size: 34.5, lines: [["Dump the", ""], ["whole list.", "g"], ["Each bot", ""], ["takes its own.", "g"]] },
     mark: { x: 28, y: 24, s: 17 }, word: { x: 51, y: 38, size: 14.5 }, cta: { x: 269, y: 460, w: 80, h: 24 } },
-  { name: "talk-messy", plate: "lamp-desk", w: 386, h: 575, k: 3,
-    serif: { x: 39, y: [131, 167, 203.5, 239.5], size: 40, lines: [["Talk it", ""], ["messy.", "g"], ["X0 Bot", ""], ["sends it clean.", "g"]] },
+  { name: "stay-up", plate: "lamp-desk", w: 386, h: 575, k: 3,
+    serif: { x: 39, y: [131, 169, 207, 245], size: 40, lines: [["Stay up", ""], ["for the idea.", "g"], ["Not for", ""], ["the admin.", "g"]] },
     mark: { x: 39, y: 34, s: 18 }, word: { x: 63, y: 49, size: 15.5 }, tag: { right: 364, y: [38.5, 52], size: 7.5 },
-    said: { x: 39, y: 309, w: 184, h: 89, bg: "#2E2D29", r: 9, label: "You speak", lab: { x: 70, y: 329, size: 7.2 }, body: { x: 52, y: 347, size: 8.7, pitch: 12.6, w: 164 }, t: "hey so um can you send me that file whenever you get a chance also can you check the other one and let me know if it looks fine thanks" },
-    wrote: { x: 39, y: 408, w: 184, h: 90, bg: "#F4ECDF", r: 9, label: "X0 Bot writes", lab: { x: 70, y: 427, size: 7.2 }, body: { x: 52, y: 445, size: 9.3, pitch: 13.4, w: 164 }, t: "Hey, could you send me that file when you get a chance? Also, could you check the other one and let me know if it looks fine? Thanks!" },
+    said: { x: 39, y: 309, w: 184, h: 89, bg: "#2E2D29", r: 9, label: "2:07 am", lab: { x: 70, y: 329, size: 7.2 }, body: { x: 52, y: 351, size: 11.2, pitch: 16, w: 164 }, t: "what if I had a bot that just… tracks every book I want to read?" },
+    wrote: { x: 39, y: 408, w: 184, h: 90, bg: "#F4ECDF", r: 9, label: "X0 Bot", lab: { x: 70, y: 427, size: 7.2 }, body: { x: 52, y: 451, size: 12.6, pitch: 17.4, w: 164 }, t: "Made. Meet your Reading bot. It starts tonight." },
     cta: { x: 39, y: 522, w: 80, h: 24 } },
   { name: "say-it-once", plate: "sunset-mug", w: 386, h: 445, k: 3,
     serif: { x: 39, y: [110, 146, 181], size: 42, lines: [["Say it", ""], [["once, ", ""], ["a bot", "c"]], ["handles it.", ""]] },
@@ -78,14 +78,14 @@ const POSTERS = [
   { name: "curious-minds", plate: "night-typing", w: 1024, h: 1536, k: 2,
     serif: { x: 108, y: [304, 404, 504], size: 106, lines: [["A tool for", ""], ["curious", "g"], ["minds.", ""]] },
     mark: { x: 108, y: 70, s: 38 }, word: { x: 158, y: 102, size: 33 }, tag: { right: 951, y: [80, 100], size: 13, dim: true },
-    said: { x: 258, y: 767, w: 276, h: 166, bg: "#252223", r: 17, wave: true, body: { x: 281, y: 841, size: 14.6, pitch: 21.6, w: 236 }, t: "ok so the deck is almost done um can we push the review to thursday and tell priya i’ll send it tonight" },
-    wrote: { x: 289, y: 961, w: 274, h: 174, bg: "#F3EBE0", r: 19, label: "X0 Bot writes", lab: { x: 311, y: 1000, size: 9.6 }, body: { x: 311, y: 1040, size: 16.4, pitch: 23.4, w: 232 }, t: "The deck is almost done. Can we push the review to Thursday? Priya, I’ll send it tonight." },
+    said: { x: 258, y: 767, w: 276, h: 166, bg: "#252223", r: 17, wave: true, body: { x: 281, y: 852, size: 18.5, pitch: 28, w: 236 }, t: "why is the night sky dark if there are endless stars?" },
+    wrote: { x: 289, y: 961, w: 274, h: 174, bg: "#F3EBE0", r: 19, label: "X0 Bot", lab: { x: 311, y: 1000, size: 9.6 }, body: { x: 311, y: 1044, size: 17.6, pitch: 25.5, w: 232 }, t: "Olbers’ paradox. The short answer first, then the rabbit hole. Want both?" },
     cta: { x: 96, y: 1410, w: 202, h: 62 }, url: { right: 951, y: 1446, size: 12.5, rule: true } },
-  { name: "brain-off-bots-on", plate: "window-shadow", w: 941, h: 1672, k: 2,
-    serif: { x: 86, y: [372, 482, 592, 702], size: 122, lines: [["Brain", ""], ["off.", "c"], ["Bots", ""], ["on.", "c"]] },
+  { name: "burn-bright", plate: "window-shadow", w: 941, h: 1672, k: 2,
+    serif: { x: 86, y: [372, 482, 592, 702], size: 122, lines: [["Burn", ""], ["bright,", "c"], ["not", ""], ["out.", "c"]] },
     mark: { x: 86, y: 62, s: 38 }, word: { x: 136, y: 94, size: 33 }, tag: { right: 868, y: [71, 91], size: 13 },
-    said: { x: 90, y: 788, w: 376, h: 166, bg: "#262320", r: 18, label: "You speak", lab: { x: 149, y: 818, size: 11.5 }, body: { x: 110, y: 858, size: 20.5, pitch: 30, w: 338 }, t: "ugh remind me to call mom at six and put the dentist on friday at five, i can’t think" },
-    wrote: { x: 93, y: 990, w: 373, h: 158, bg: "#F3EADD", r: 16, label: "X0 Bot · done", lab: { x: 150, y: 1018, size: 11.5 }, body: { x: 114, y: 1052, size: 19.4, pitch: 27.5, w: 334 }, t: "Call Mom, today at 6 pm. Dentist, Friday at 5 pm. Both are on your day. Go rest." },
+    said: { x: 90, y: 788, w: 376, h: 166, bg: "#262320", r: 18, label: "On your mind", lab: { x: 149, y: 818, size: 11.5 }, body: { x: 110, y: 866, size: 23, pitch: 34, w: 338 }, t: "The deck. The dentist. Mom’s call. That idea from the shower." },
+    wrote: { x: 93, y: 990, w: 373, h: 158, bg: "#F3EADD", r: 16, label: "X0 Bot", lab: { x: 150, y: 1018, size: 11.5 }, body: { x: 114, y: 1066, size: 25, pitch: 35, w: 334 }, t: "All four are with your bots now. Go be a person." },
     cta: { x: 88, y: 1468, w: 190, h: 58 }, url: { x: 90, y: 1612, size: 12.5 } },
 ];
 // The earlier posters' own words, for --cal.
@@ -137,7 +137,7 @@ function html(P) {
   if (P.word) { const N = P.word; o.push(t("X0 Bot", N.cx ?? N.right ?? N.x, N.y, `font-family="Name" font-weight="600" font-size="${N.size}" letter-spacing="${N.size * .005}" ${N.cx != null ? `text-anchor="middle"` : N.right != null ? `text-anchor="end"` : ""} fill="${white}"`)); }
   if (P.url) { const U = P.url, a = U.right != null; o.push(t("X0BOT.COM", a ? U.right + U.size * .3 : U.x, U.y, `font-family="Sans" font-weight="500" font-size="${U.size}" letter-spacing="${U.size * .3}" ${a ? `text-anchor="end"` : ""} fill="rgba(255,255,255,.8)"`));
     if (U.rule) o.push(`<rect x="${U.right - U.size * 10.4}" y="${U.y + 17}" width="${U.size * 10.4}" height="1" fill="rgba(255,255,255,.45)"/>`); }
-  // The cards: what was said, and what X0 Bot wrote; drawn over the earlier ones, in their own place and shape.
+  // The cards: a thought, and X0 Bot's answer to it (not a sentence and its tidied copy); drawn over the earlier ones, in their own place and shape.
   const cards = [];
   for (const [kind, C] of [["said", P.said], ["wrote", P.wrote]]) {
     if (!C) continue; const dark = kind === "said", fg = dark ? "#EFE9DF" : INK;
