@@ -150,8 +150,8 @@ const SHOTS = [
   // The hero's watch shows the app: Talk's screen, set into the photograph's display (its corners in the photograph's pixels).
   { key: "wrist", photo: "wrist.jpg", hero: true, title: "X0, on\nyour *wrist*", screenOf: "hero",
     display: { size: [1600, 2400], quad: [[752, 1268], [974, 1237], [1001, 1494], [776, 1509]] } },
-  // Talk, in one: the three steps, one a line, and Blip listening.
-  { key: "talk", photo: "walk.jpg", title: "You talk\nIt works it out\nIt answers, *out loud*", size: 0.083, line: 1.12, time: "8:42",
+  // Talk, in one: the headline, the rest of the loop under it, and Blip listening.
+  { key: "talk", photo: "walk.jpg", title: "Just *talk*", sub: "It works it out, and answers out loud", time: "8:42",
     blip: { move: "listen", t: 0.62, v: 0.85 } },
   { key: "now", photo: "desk.jpg", time: "11:26", title: "Answer in *one tap*", now: "question" },
   { key: "bots", photo: "ride.jpg", time: "5:48", title: "Your bots at a *glance*", now: "bots" },
@@ -276,7 +276,7 @@ function shotPage(shot, w, h, screen) {
   const size = shot.hero ? w * 0.15 : w * (shot.size ?? 0.088);
   const head = `<div id="head" style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero || LOOK === "card" ? "" : "text-align:center"}">
     <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:${shot.line ?? 1.04};letter-spacing:-.04em;color:${ink};${ink === "#fff" ? "text-shadow:0 1px 8px rgba(0,0,0,.3)" : ""}">${hand(shot.title, CLAY_UL)}</h1>${
-    shot.sub ? `<div style="margin-top:8px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.062}px;color:rgba(255,255,255,.82)">${shot.sub}</div>` : ""}</div>`;
+    shot.sub ? `<div style="margin-top:${h * 0.018}px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.054}px;line-height:1.3;letter-spacing:-.01em;text-wrap:balance;color:${ink === "#fff" ? "rgba(255,255,255,.72)" : "rgba(10,10,10,.65)"}">${shot.sub}</div>` : ""}</div>`;
   let dev = "";
   if (!shot.hero) {
     // Small, for room round it: the case a little over half the height, in the middle of what the title leaves (place()).
