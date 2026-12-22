@@ -17,7 +17,7 @@
 // point sizes at the watch's 2x; Blip by the desktop's own figure and dither and the app's moves (watch-blip.js). The watch
 // app's text is the system font; Inter stands in for it.
 // The iPhone frame is build.mjs's look: white paper, the heavy Geist headline with one word by hand over the brush in ink
-// (it is no one bot's), and the watch shots' arch and watch on white.
+// (it is no one bot's), and the Talk photograph, Blip on its watch, as a tall panel.
 //
 // Needs Playwright's Chromium (as build.mjs).
 import fs from "node:fs";
@@ -150,12 +150,17 @@ const SHOTS = [
   // The hero's watch shows the app: Talk's screen, set into the photograph's display (its corners in the photograph's pixels).
   { key: "wrist", photo: "wrist.jpg", hero: true, title: "X0, on\nyour *wrist*", screenOf: "hero",
     display: { size: [1600, 2400], quad: [[752, 1268], [974, 1237], [1001, 1494], [776, 1509]] } },
-  // Talk, in one: the headline, the rest of the loop under it, and Blip listening.
-  { key: "talk", photo: "walk.jpg", title: "Just *talk*", sub: "It works it out, and answers out loud", time: "8:42",
+  // Worn: each a photograph of an Apple Watch on a wrist, cropped close (view: the photograph's point at the watch, and how many
+  // of its pixels span the shot), the app's screen set onto its display.
+  { key: "talk", photo: "wear-talk.jpg", title: "Just *talk*", sub: "It works it out, and answers out loud", time: "8:42", screenOf: "talkBig",
+    display: { size: [1600, 2399], quad: [[702, 900], [942, 900], [941, 1174], [716, 1174]] }, view: { cx: 822, cy: 1037, w: 760, y: 0.63 },
     blip: { move: "listen", t: 0.62, v: 0.85 } },
-  { key: "now", photo: "desk.jpg", time: "11:26", title: "Answer in *one tap*", now: "question" },
-  { key: "bots", photo: "ride.jpg", time: "5:48", title: "Your bots at a *glance*", now: "bots" },
-  { key: "face", photo: "street.jpg", time: "7:15", focus: "62% 70%", zoom: "auto 150%", title: "On your watch *face*", face: true },
+  { key: "now", photo: "wear-tap.jpg", title: "Answer in *one tap*", time: "11:26", now: "question",
+    display: { size: [1600, 2400], quad: [[627, 960], [907, 934], [922, 1292], [632, 1272]] }, view: { cx: 775, cy: 1110, w: 820, y: 0.62 } },
+  { key: "bots", photo: "wear-run.jpg", title: "Your bots at a *glance*", time: "5:48", now: "bots",
+    display: { size: [1600, 2400], quad: [[502, 775], [832, 837], [780, 1235], [417, 1155]] }, view: { cx: 625, cy: 1000, w: 900, y: 0.62 } },
+  { key: "face", photo: "wear-palm.jpg", title: "On your watch *face*", time: "7:15", face: true,
+    display: { size: [1600, 2844], quad: [[560, 1187], [910, 1360], [780, 1732], [415, 1565]] }, view: { cx: 660, cy: 1460, w: 1000, y: 0.62 } },
 ];
 
 const PHOTOS = path.join(HERE, "photos/watch");
@@ -219,8 +224,8 @@ const GRAIN = (o) => `<svg style="position:absolute;inset:0;width:100%;height:10
 function backdrop(shot, w, h, screen) {
   const photo = (sharp) => `<div style="position:absolute;inset:${sharp ? 0 : -12}px;background:url(${url(path.join(PHOTOS, shot.photo))}) center/cover;filter:brightness(.82) contrast(1.08) saturate(.92) sepia(.1)${sharp ? "" : " blur(.7px)"}"></div>
     <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:.45"></div>`;
-  if (shot.hero && shot.display && screen) return `
-    <div id="ph" style="position:absolute;inset:-12px;overflow:hidden;filter:brightness(.82) contrast(1.08) saturate(.92) sepia(.1) blur(.7px)">
+  if (shot.display && screen) return `
+    <div id="ph" style="position:absolute;inset:-12px;overflow:hidden;filter:brightness(.84) contrast(1.08) saturate(.92) sepia(.1)${shot.hero ? " blur(.7px)" : ""}">
       <img id="phimg" src="${url(path.join(PHOTOS, shot.photo))}" style="position:absolute;left:0;top:0;transform-origin:0 0">
       <div id="scr" style="position:absolute;left:0;top:0;width:422px;height:514px;transform-origin:0 0;border-radius:70px;overflow:hidden;background:#000;filter:brightness(1.35)">
         <img src="${screen}" style="width:100%;height:100%;display:block">
@@ -228,12 +233,20 @@ function backdrop(shot, w, h, screen) {
       </div>
     </div>
     <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:.45"></div>
-    <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,9,6,.8) 0%,rgba(14,9,6,.3) 45%,rgba(14,9,6,.1) 62%,rgba(14,9,6,.55) 100%)"></div>${GRAIN(0.1)}
+    <div style="position:absolute;inset:0;background:${shot.hero
+      ? "linear-gradient(180deg,rgba(14,9,6,.8) 0%,rgba(14,9,6,.3) 45%,rgba(14,9,6,.1) 62%,rgba(14,9,6,.55) 100%)"
+      : "linear-gradient(180deg,rgba(14,9,6,.82) 0%,rgba(14,9,6,.45) 24%,rgba(14,9,6,0) 42%),radial-gradient(120% 80% at 50% 62%,transparent 50%,rgba(10,6,3,.5) 100%)"}"></div>${GRAIN(0.1)}
     <script>
       // Cover the frame with the photograph, then warp the screen (422 x 514) onto the display's four corners.
       (function () {
         var D = ${JSON.stringify(shot.display)}, ph = document.getElementById("ph"), W = ph.clientWidth, H = ph.clientHeight;
-        var k = Math.max(W / D.size[0], H / D.size[1]), ox = (W - D.size[0] * k) / 2, oy = (H - D.size[1] * k) / 2;
+        var V = ${JSON.stringify(shot.view ?? null)}, k, ox, oy;
+        if (V) {
+          // The watch where the shot wants it, the photograph never short of an edge.
+          k = Math.max(W / V.w, W / D.size[0], H / D.size[1]);
+          ox = Math.min(0, Math.max(W - D.size[0] * k, W / 2 - V.cx * k));
+          oy = Math.min(0, Math.max(H - D.size[1] * k, H * V.y - V.cy * k));
+        } else { k = Math.max(W / D.size[0], H / D.size[1]); ox = (W - D.size[0] * k) / 2; oy = (H - D.size[1] * k) / 2; }
         var im = document.getElementById("phimg"); im.style.width = D.size[0] * k + "px"; im.style.height = D.size[1] * k + "px";
         im.style.left = ox + "px"; im.style.top = oy + "px";
         var q = D.quad.map(function (p) { return [ox + p[0] * k, oy + p[1] * k]; });
@@ -287,12 +300,13 @@ function backdrop(shot, w, h, screen) {
 function shotPage(shot, w, h, screen) {
   const pad = w * 0.075, ink = (LOOK === "paper" || LOOK === "card") && !shot.hero ? "#0A0A0A" : "#fff";
   const bg = backdrop(shot, w, h, screen);
-  const size = shot.hero ? w * 0.15 : w * (shot.size ?? 0.088);
-  const head = `<div id="head" style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero || LEFT ? "" : "text-align:center"}">
+  const worn = !!shot.display && !shot.hero;
+  const size = shot.hero ? w * 0.15 : worn ? w * 0.1 : w * (shot.size ?? 0.088);
+  const head = `<div id="head" style="position:absolute;left:${pad}px;right:${pad}px;top:${shot.hero ? h * 0.07 : h * 0.055}px;${shot.hero || worn || LEFT ? "" : "text-align:center"}">
     <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${size}px;line-height:${shot.line ?? 1.04};letter-spacing:-.04em;color:${ink};${ink === "#fff" ? "text-shadow:0 1px 8px rgba(0,0,0,.3)" : ""}">${hand(shot.title, CLAY_UL)}</h1>${
     shot.sub ? `<div style="margin-top:${h * 0.018}px;font-family:Geist,sans-serif;font-weight:500;font-size:${w * 0.054}px;line-height:1.3;letter-spacing:-.01em;text-wrap:balance;color:${ink === "#fff" ? "rgba(255,255,255,.72)" : "rgba(10,10,10,.65)"}">${shot.sub}</div>` : ""}</div>`;
   let dev = "";
-  if (!shot.hero) {
+  if (!shot.hero && !shot.display) {
     // Small, for room round it: the case a little over half the height, in the middle of what the title leaves (place()).
     const sw = (h * WATCH_H) / (514 / 422 + 0.14), { cw } = caseSize(sw);
     dev = `<div id="dev" style="position:absolute;left:0;top:0;width:${w}px">${watchCase((w - cw) / 2, 0, sw, screen, LOOK === "paper" || LOOK === "card" ? `0 ${h * 0.025}px ${h * 0.06}px rgba(0,0,0,.22)` : `0 ${h * 0.03}px ${h * 0.08}px rgba(0,0,0,.6)`)}</div>`;
@@ -330,28 +344,23 @@ function shotPage(shot, w, h, screen) {
 }
 
 // ------------------------------------------------------------------ the iPhone frame, in build.mjs's look
-function framePage(W, H, screen) {
+function framePage(W, H, panel) {
   const u = W / 1320, tall = H / W > 2;
   const head = { top: (tall ? 150 : 92) * u, left: (tall ? 84 : 72) * u, size: (tall ? 104 : 96) * u };
   const ul = url(path.join(OUT, "art/underline-0a0a0a.png"));
-  // The watch shots' composition on the iPhone set's white: a wide arch of the walk at sunset under the headline, and the
-  // watch, its case alone, low and to the right over the arch's corner, Blip listening on its display.
-  const archTop = head.top + head.size * 2.6, archBottom = H * (tall ? 0.8 : 0.79), aw = W - head.left * 2;
-  const sw = 620 * u, { cw, ch } = caseSize(sw), wy = H * (tall ? 0.93 : 0.935) - ch, wx = W - cw * 1.05 - 56 * u;
+  // The watch shots' Talk photograph on the iPhone set's white: a tall panel under the headline, Blip on the wrist's watch.
+  const top = head.top + head.size * 2.55, left = head.left, pw = W - left * 2, ph = H - top - (tall ? 150 : 92) * u;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{width:${W}px;height:${H}px;overflow:hidden;background:#FFFFFF}
     body{position:relative;font-family:Geist,sans-serif;color:#0A0A0A;-webkit-font-smoothing:antialiased}${fontsCss}
   </style></head><body>
     <h1 style="position:absolute;left:${head.left}px;right:${120 * u}px;top:${head.top}px;font-weight:800;font-size:${head.size}px;line-height:1.02;letter-spacing:-.045em">${hand("Talk to it on\nyour *wrist*", ul)}</h1>
-    <div style="position:absolute;left:${head.left}px;top:${archTop}px;width:${aw}px;height:${archBottom - archTop}px;overflow:hidden;border-radius:${W}px ${W}px ${36 * u}px ${36 * u}px">
-      <div style="position:absolute;inset:0;background:url(${url(path.join(PHOTOS, "walk.jpg"))}) center/cover;filter:brightness(.88) contrast(1.1) saturate(.92) sepia(.12)"></div>
-      <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:.4"></div>
-      <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(14,9,6,.4))"></div>
-    </div>
-    ${watchCase(wx, wy, sw, screen, `0 ${40 * u}px ${90 * u}px rgba(0,0,0,.32)`)}
+    <img src="${panel}" style="position:absolute;left:${left}px;top:${top}px;width:${pw}px;height:${ph}px;object-fit:cover;border-radius:${44 * u}px;box-shadow:0 ${30 * u}px ${80 * u}px rgba(0,0,0,.18)">
   </body></html>`;
 }
+const framePanel = (W, H) => { const u = W / 1320, tall = H / W > 2, hs = (tall ? 104 : 96) * u, ht = (tall ? 150 : 92) * u, l = (tall ? 84 : 72) * u;
+  return { w: W - l * 2, h: H - (ht + hs * 2.55) - ht }; };
 
 // ------------------------------------------------------------------ run
 const { chromium } = playwright();
@@ -369,7 +378,7 @@ async function open(page, html) {
 // hero's is Blip listening, bigger, as it reads on a watch seen across a photograph.
 const tmp = fs.mkdtempSync(path.join(OUT, ".watch-"));
 const screens = {};
-for (const shot of [...SHOTS.filter((s) => !s.hero), { key: "hero", time: "6:30", blip: { move: "listen", t: 0.62, v: 0.85, size: 0.72, foot: 0.1 } }]) {
+for (const shot of [...SHOTS.filter((s) => !s.hero), { key: "talkBig", time: "8:42", blip: { move: "listen", t: 0.62, v: 0.85, size: 0.62, foot: 0.07 } }, { key: "hero", time: "6:30", blip: { move: "listen", t: 0.62, v: 0.85, size: 0.72, foot: 0.1 } }]) {
   const w = 211, h = 257;
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 4 });
   await open(page, appPage(shot, w, h));
@@ -397,8 +406,15 @@ for (const [pw, ph] of [[422, 514], [416, 496]]) {
 const fdir = path.join(OUT, "watch-frame");
 fs.mkdirSync(fdir, { recursive: true });
 for (const [name, W, H] of [["ios-6.9", 1320, 2868], ["ios-6.5", 1284, 2778]]) {
+  // The panel: the Talk shot, its title left out, drawn at the panel's size.
+  const P = framePanel(W, H), talk = SHOTS.find((s) => s.key === "talk");
+  const pp = await browser.newPage({ viewport: { width: Math.round(P.w / 2), height: Math.round(P.h / 2) }, deviceScaleFactor: 2 });
+  await open(pp, shotPage({ ...talk, title: "", sub: "", view: { ...talk.view, w: 520, y: 0.52 } }, Math.round(P.w / 2), Math.round(P.h / 2), url(screens[talk.screenOf])));
+  const panel = path.join(tmp, `panel-${name}.png`);
+  fs.writeFileSync(panel, await pp.screenshot({ type: "png" }));
+  await pp.close();
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-  await open(page, framePage(W, H, url(screens.talk)));
+  await open(page, framePage(W, H, url(panel)));
   const file = path.join(fdir, `${name}.png`);
   fs.writeFileSync(file, rgbPng(await page.screenshot({ type: "png" })));
   console.log(`ok\t${path.relative(OUT, file)}\t${W}x${H}`);

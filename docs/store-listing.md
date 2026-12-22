@@ -519,27 +519,25 @@ edges on some devices).
 
 Built by `node tools/media/store/watch.mjs` into `tools/media/store/out/`: `watch-422x514/` (Apple Watch Ultra 3 and 4, the size
 App Store Connect lists first) and `watch-416x496/` (Series 10 to 12), RGB PNG without alpha, sRGB. App Store Connect takes
-ONE watch size for every localisation: upload `watch-422x514/`, in this order. Each is a photograph (`tools/media/store/photos/watch/`, Pexels, free to use,
-credited in its `CREDITS.md`; no face to be recognised, as the stock sites give no model releases) graded warm as one shoot
-and set in a wide arch on a warm charcoal with grain, under a title set left, the watch low and to the right over the
-arch's corner (`LOOK=frame`, the default; `arch`, `bleed`, `card`, `studio`, `paper` and `photo` are the other looks tried). The first shot is its photograph alone, tinted and
-softened. On it: a
-title (heavy Geist in white, one word by hand in Caveat over the clay brush) and one watch, small, its case alone (no band), its
-display the app exactly as it is, black, each shot at its own time of day, and nothing laid over it. The first is the photograph and the title
-alone. The app's screens are drawn as the watch app draws them (TAILZU-I-WATCH watch/: its palette and point sizes; Blip by
-the desktop's own figure and dither, in the app's moves, `watch-blip.js`); Inter stands in for the system font.
+ONE watch size for every localisation: upload `watch-422x514/`, in this order. Each is a photograph of an Apple Watch on someone's wrist
+(`tools/media/store/photos/watch/`, Pexels, free to use, credited in its `CREDITS.md`; hands and wrists only, no face to be
+recognised, as the stock sites give no model releases), cropped close and graded warm as one shoot, with X0's own screen set
+onto the watch's display in its perspective, and a title over the shaded top (heavy Geist in white, one word by hand in
+Caveat over the clay brush). The app's screens are drawn as the watch app draws them (TAILZU-I-WATCH watch/: its palette and
+point sizes; Blip by the desktop's own figure and dither, in the app's moves, `watch-blip.js`), each at its own time of day;
+Inter stands in for the system font. A display's corners in its photograph are in `watch.mjs` (`display.quad`); a new
+photograph needs them measured.
 
 | # | Key | Title | Photo | What of the app |
 | --- | --- | --- | --- | --- |
-| 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | the photograph's own watch shows Blip listening, warped onto its display |
-| 2 | talk | Just *talk* / "It works it out, and answers out loud" | someone walking at sunset | Blip listening, a hand at his ear, his antenna lit |
-| 3 | now | Answer in *one tap* | a desk with a lamp and plants | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
-| 4 | bots | Your bots at a *glance* | cyclists at golden hour, from behind | Now, answered: the job's stage bar and every bot as its face |
-| 5 | face | On your watch *face* | a street in early light | the watch face: the time, "Code bot needs you", the complications' counts |
+| 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | Blip listening |
+| 2 | talk | Just *talk* / "It works it out, and answers out loud" | a white-band watch on a wrist in a black sleeve | Blip listening |
+| 3 | now | Answer in *one tap* | a hand reaching to tap a black watch | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
+| 4 | bots | Your bots at a *glance* | a white-band watch outdoors, a hand at its side | Now, answered: the job's stage bar and every bot as its face |
+| 5 | face | On your watch *face* | a watch held in an open palm | the watch face: the time, "Code bot needs you", the complications' counts |
 
 `watch-frame/ios-6.9.png` (1320 x 2868) and `ios-6.5.png` (1284 x 2778) are one iPhone frame in the look above: "Talk to
-it on your *wrist*", the brush in ink (it is no one bot's), and the watch shots' composition on white: a wide arch of the walk
-at sunset, and the watch, its case alone, low and to the right over its corner, Blip listening on its display.
+it on your *wrist*", the brush in ink (it is no one bot's), and the Talk photograph as a tall rounded panel, Blip on the watch.
 The App Store already takes ten iPhone frames (its limit), so it goes in only in place of one of them.
 
 ### App Preview
