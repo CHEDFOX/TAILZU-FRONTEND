@@ -265,6 +265,7 @@
     "desktop.input.removeChip": "Remove {chip}",
     "desktop.input.slide": "Slide to confirm",
     "desktop.input.stars": "{n} of {max}",
+    "desktop.keys.none": "No key",
     "desktop.mast.unlimited": "Unlimited",
     "desktop.mast.words": "{used} / {of} words",
     "desktop.media.shotOff": "Screen Recording is off for X0 Bot, so pick a picture instead.",
@@ -292,6 +293,7 @@
     "desktop.notes.untitled": "Your notes",
     "desktop.notify.accessibilityBody": "Text was copied. To auto-paste, enable X0 Bot under System Settings → Privacy & Security → Accessibility.",
     "desktop.notify.accessibilityTitle": "X0 Bot needs Accessibility",
+    "desktop.notify.autoStartOff": "Your computer has X0 Bot switched off in its startup apps. Switch it on there.",
     "desktop.notify.baseUrlRefused": "baseUrl must be https (or http to localhost): {url} was ignored.",
     "desktop.notify.configInvalid": "config.json is invalid JSON: {error}",
     "desktop.notify.configTitle": "X0 Bot — config problem",
@@ -488,8 +490,8 @@
     "desktop.toast.pasteFailed": "Couldn't paste that",
     "desktop.toast.settingFailed": "Couldn't change that setting",
     "desktop.toast.yourHotkey": "your hotkey",
-    "desktop.tray.ask": "Ask about this screen (tap {key} twice)",
-    "desktop.tray.askNoTap": "Ask about this screen",
+    "desktop.tray.ask": "Ask (tap {key} twice)",
+    "desktop.tray.askNoTap": "Ask",
     "desktop.tray.keyJoiner": " or ",
     "desktop.tray.notesSaving": "Saving notes…",
     "desktop.tray.notesStart": "Take notes",
@@ -1282,7 +1284,7 @@
     "desktop.auth.refreshSkewSec": 60,
     "desktop.auth.resumeWaitMs": 12000,
     "desktop.auth.tokenLifetimeSec": 3600,
-    "desktop.autoStart.default": false,
+    "desktop.autoStart.on": true,
     "desktop.bars.gap": 4,
     "desktop.bars.height": 110,
     "desktop.bars.minPct": 2,
@@ -1371,7 +1373,9 @@
     "desktop.guide.actFirstS": 1.4,
     "desktop.guide.acts": true,
     "desktop.guide.actsTall": "periscope",
+    "desktop.guide.antennaFollow": 11,
     "desktop.guide.antennaLen": 1.35,
+    "desktop.guide.antennaMinPx": 18,
     "desktop.guide.antennaPlugIn": 10,
     "desktop.guide.antennaReach": 46,
     "desktop.guide.blipHeight": 84,
@@ -2742,19 +2746,19 @@
     },
     "desktop.guide.spotKeep": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:243"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:305"
     },
     "desktop.guide.standNeck": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:540"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:553"
     },
     "desktop.hold.ms": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/app/sdui/nodes.js:192"
+      "at": "../TAILZU-DESKTOP/src/app/sdui/nodes.js:199"
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:950"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:958"
     },
     "desktop.pill.askListenGlow": {
       "kind": "num",
@@ -2762,11 +2766,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1788"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1802"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1778"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1792"
     },
     "desktop.router.bots": {
       "kind": "list",
