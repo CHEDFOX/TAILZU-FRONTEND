@@ -193,8 +193,8 @@ const SCENES = path.join(HERE, "photos/free");
  *   warm            how readily its warm light turns the dots amber; tone: its light before it becomes dots
  */
 const SHOTS_SEQ = [
-  { key: "wide", dots: true, scene: "cliff.jpg", at: [0.5, 0.2], warm: 2.6, tone: { lo: 0.1, hi: 0.82, gamma: 1.1 }, title: "Free to do\n*great things.*" },
-  { key: "close", dots: true, scene: "peak.jpg", at: [0.5, 1], warm: 2.6, tone: { lo: 0.04, hi: 0.8, gamma: 0.95 }, title: "Your bots\n*do the work.*" },
+  { key: "wide", dots: true, scene: "cliff.jpg", at: [0.5, 0.2], warm: 2.6, tone: { lo: 0.1, hi: 0.82, gamma: 1.1 }, title: "Free to do\n*great things.*", live: { text: "Fixing the cart", done: 1 } },
+  { key: "close", dots: true, scene: "peak.jpg", at: [0.5, 1], warm: 2.6, tone: { lo: 0.04, hi: 0.8, gamma: 0.95 }, title: "Your bots\n*do the work.*", live: { text: "Shipping", done: 4 } },
   // The watch seen square on (photos/watch/wear-talk.jpg: a silver case and a white band), so its display is an upright
   // rectangle and its case a clean bright ring in the dots. One seen at an angle gave a skewed screen in a dark blob.
   { key: "done", dots: true, photo: "wear-talk.jpg", dir: path.join(HERE, "photos/watch"), title: "And it's\n*done.*", time: "9:41", done: true,
@@ -435,12 +435,21 @@ function dotsPage(shot, w, h, screen) {
       </div></div>`;
   }
   const G = shot.glow, T = shot.tone ?? {};
+  // live: the job as a Live Activity would show it, small and sharp at the foot of the shot: the bot's face with its working
+  // dot, what it is doing, and the job's stage bar (the app's own, NowView's). done: how many of its five stages are behind it.
+  const L = shot.live, k = w / 211 * 0.7;
+  const live = L ? `<div style="position:absolute;left:50%;bottom:${h * 0.05}px;transform:translateX(-50%);display:flex;align-items:center;gap:${7 * k}px;padding:${5 * k}px ${11 * k}px ${5 * k}px ${5 * k}px;border-radius:999px;background:rgba(8,8,8,.94);box-shadow:0 0 0 ${Math.max(0.5, 0.6 * k)}px rgba(255,255,255,.16),0 ${6 * k}px ${18 * k}px rgba(0,0,0,.55);font-family:Inter,sans-serif;color:#fff;white-space:nowrap">
+      <div style="position:relative;flex:none;width:${20 * k}px;height:${20 * k}px"><img src="${FACE("code")}" style="width:100%;height:100%;display:block"><span style="position:absolute;right:${-1 * k}px;top:${-1 * k}px;width:${5 * k}px;height:${5 * k}px;border-radius:50%;background:${X0.code};box-shadow:0 0 0 ${2 * k}px rgba(128,159,113,.25)"></span></div>
+      <div style="font-size:${10.5 * k}px;font-weight:600;letter-spacing:-.1px">${L.text}</div>
+      <div style="display:flex;gap:${2 * k}px;margin-left:${2 * k}px">${[0, 1, 2, 3, 4].map((n) => `<div style="width:${9 * k}px;height:${3.5 * k}px;border-radius:${2 * k}px;background:${n < L.done ? X0.code : n === L.done ? `repeating-linear-gradient(135deg,${X0.code} 0 ${1.5 * k}px,rgba(128,159,113,.5) ${1.5 * k}px ${3 * k}px)` : X0.line}"></div>`).join("")}</div>
+    </div>` : "";
   return `<!doctype html><html><head><meta charset="utf-8"><style>
+    @font-face{font-family:"Inter";font-weight:100 900;src:url(${url(path.join(F, "Inter-latin.woff2"))}) format("woff2")}
     *{box-sizing:border-box;margin:0;padding:0} html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
     body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>
     <canvas id="world" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px"></canvas>
     ${G ? `<div style="position:absolute;left:${w * (G.x - G.r * 1.6)}px;top:${h * G.y - w * G.r * 1.6}px;width:${w * G.r * 3.2}px;height:${w * G.r * 3.2}px;border-radius:50%;background:radial-gradient(closest-side,rgba(232,162,60,${G.haze ?? 0.3}),rgba(232,162,60,.08) 55%,transparent);mix-blend-mode:screen"></div>` : ""}
-    ${overlay}
+    ${overlay}${live}
     <h1 style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.068}px;font-family:Geist,sans-serif;font-weight:600;font-size:${w * 0.108}px;line-height:1.08;letter-spacing:-.035em;color:rgba(255,255,255,.5)">${tone(shot.title)}</h1>
     <script>
     window.place = async function () {
