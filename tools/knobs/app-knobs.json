@@ -1200,6 +1200,7 @@
     "desktop.agent.draw": true,
     "desktop.agent.enabled": true,
     "desktop.agent.finalTextMs": 400,
+    "desktop.agent.flowFirst": false,
     "desktop.agent.frontWaitMs": 4000,
     "desktop.agent.grammar": {},
     "desktop.agent.hands": true,
@@ -1217,6 +1218,7 @@
     "desktop.agent.look": true,
     "desktop.agent.lookBudgetMs": 1500,
     "desktop.agent.lookMaxSide": 4096,
+    "desktop.agent.lookRetry": true,
     "desktop.agent.lookTimeoutMs": 2500,
     "desktop.agent.matchMargin": 0.2,
     "desktop.agent.matchScore": 0.85,
@@ -1268,6 +1270,7 @@
     "desktop.agent.voiceRate": 1.04,
     "desktop.agent.voiceWaitMs": 15000,
     "desktop.agent.webApps": [],
+    "desktop.agent.windowMaxSide": 1600,
     "desktop.apps.browsers": [],
     "desktop.apps.privateTerms": [],
     "desktop.apps.sensitiveTerms": [],
@@ -2722,23 +2725,23 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1306"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1327"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:898"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:901"
     },
     "desktop.agent.handsApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1915"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1942"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:928"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:931"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2029"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2056"
     },
     "desktop.draft.quietMs": {
       "kind": "num",
@@ -2758,7 +2761,7 @@
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:958"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:956"
     },
     "desktop.pill.askListenGlow": {
       "kind": "num",
@@ -2766,11 +2769,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1802"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1807"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1792"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1797"
     },
     "desktop.router.bots": {
       "kind": "list",
