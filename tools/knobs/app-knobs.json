@@ -525,6 +525,12 @@
     "desktop.voice.replyFailed": "Couldn't reach the conversation.",
     "desktop.voice.startFailed": "Couldn't start listening.",
     "desktop.voice.stop": "Stop and transcribe",
+    "desktop.wake.failed": "not working, trying again",
+    "desktop.wake.gettingReady": "getting ready",
+    "desktop.wake.noDevice": "no microphone free",
+    "desktop.wake.noMic": "can't use the microphone",
+    "desktop.wake.noModel": "couldn't download, trying again",
+    "desktop.wake.resting": "resting a minute",
     "desktop.window.title": "X0 Bot",
     "dev.connection.cancel": "Cancel",
     "dev.connection.checking": "Checking…",
@@ -1206,6 +1212,7 @@
     "desktop.agent.hands": true,
     "desktop.agent.handsBelow": 3,
     "desktop.agent.handsEverywhere": true,
+    "desktop.agent.headSpeechMs": 200,
     "desktop.agent.historyMax": 16,
     "desktop.agent.hmm": true,
     "desktop.agent.hmmAfterMs": 3000,
@@ -1244,6 +1251,7 @@
     "desktop.agent.snapshotTimeoutMs": 1500,
     "desktop.agent.speak": true,
     "desktop.agent.speechMaxMs": 180000,
+    "desktop.agent.system": true,
     "desktop.agent.tapKey": "Alt",
     "desktop.agent.thread": true,
     "desktop.agent.threadIdleMaxMs": 600000,
@@ -1296,6 +1304,8 @@
     "desktop.blur.divisor": 3,
     "desktop.blur.intensity": 60,
     "desktop.board.area": 0.68,
+    "desktop.board.glassInk": 1.7,
+    "desktop.board.glassMs": 600000,
     "desktop.board.height": 0.86,
     "desktop.board.inMs": 380,
     "desktop.board.inkMax": 90,
@@ -1359,6 +1369,7 @@
     "desktop.field.read": true,
     "desktop.field.selection": true,
     "desktop.field.timeoutMs": 1200,
+    "desktop.files.askedIsYes": true,
     "desktop.files.everywhere": true,
     "desktop.files.moreFolders": true,
     "desktop.flip.fadeMs": 250,
@@ -1862,6 +1873,7 @@
       "offBackground": "rgba(255,255,255,.16)",
       "knobColor": "#fff"
     },
+    "desktop.system.graceMs": 5000,
     "desktop.talk.bargeLevel": 0.5,
     "desktop.talk.bargeVoice": false,
     "desktop.talk.doubleTapMs": 400,
@@ -1976,6 +1988,9 @@
     "desktop.wake.constraints": {},
     "desktop.wake.cooldownMs": 2500,
     "desktop.wake.does": "ask",
+    "desktop.wake.falseRestMs": 60000,
+    "desktop.wake.falseStarts": 4,
+    "desktop.wake.falseWatchMs": 120000,
     "desktop.wake.greetings": [
       "hey",
       "hi",
@@ -1989,12 +2004,12 @@
       "hey there",
       "hello there"
     ],
+    "desktop.wake.holdMs": 4000,
     "desktop.wake.minHeard": 0.45,
     "desktop.wake.model": "https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz",
+    "desktop.wake.partialLagS": 0.3,
     "desktop.wake.pauseS": 0.35,
-    "desktop.wake.restAfter": 4,
-    "desktop.wake.restMs": 600000,
-    "desktop.wake.retryMs": 60000,
+    "desktop.wake.retryAfterMs": 15000,
     "desktop.wake.scores": {
       "name": 0.95,
       "address": 0.8,
@@ -2008,7 +2023,11 @@
       "x oh",
       "ex oh",
       "x o",
+      "x you",
+      "x bot",
+      "x zero bot",
       "blip",
+      "blip bot",
       "tail zoo"
     ],
     "desktop.wake.summons": [
@@ -2032,7 +2051,6 @@
     ],
     "desktop.wake.sureHeard": 0.85,
     "desktop.wake.tickMs": 700,
-    "desktop.wake.watchMs": 60000,
     "desktop.win.noOcclusion": true,
     "desktop.window.background": "#000000",
     "desktop.window.chatQuietMs": 12000,
@@ -2725,23 +2743,23 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1333"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1342"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:901"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:903"
     },
     "desktop.agent.handsApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1948"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1959"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:931"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:933"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2068"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2079"
     },
     "desktop.draft.quietMs": {
       "kind": "num",
@@ -2761,7 +2779,7 @@
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:956"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:957"
     },
     "desktop.pill.askListenGlow": {
       "kind": "num",
@@ -2769,11 +2787,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1807"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1808"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1797"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1798"
     },
     "desktop.router.bots": {
       "kind": "list",
