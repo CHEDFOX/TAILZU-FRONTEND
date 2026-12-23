@@ -532,25 +532,31 @@ for an Apple Watch (developer.apple.com, "Screenshot specifications"), RGB PNG w
 App Store Connect takes ONE watch size, the same for every localisation, and at least one shot, at most ten: upload
 `watch-422x514/` (the size it lists first) in this order, or the folder of whichever size its page asks for.
 
-**The set is "free to do great things".** What the watch app is for is that the bots do the work and the person gets on with
-living, so each shot is a photograph of someone out doing something (`tools/media/store/photos/free/`, Pexels, free to use,
-credited in its `CREDITS.md`; every figure in silhouette, from behind or small, no face to be recognised), sharp and full
-bleed, a large headline in the listing's look (heavy Geist, the last word by hand in Caveat over the clay brush), and one
-watch, its case alone and tilted a little, with the app on its display exactly as the watch app draws it (TAILZU-I-WATCH
-watch/: its palette and point sizes; Blip by the desktop's own figure and dither, `watch-blip.js`; Inter stands in for the
-system font), each at its own time of day. Where a photograph is looked at, and where the watch sits so the person is
-clear of it, is each shot's `pos`, `zoom` and `watch` in `watch.mjs` (`SHOTS_FREE`).
+**The set is three shots of one morning**, a film's three: the wide shot, the close-up, and the zoom on the wrist, where the
+watch says the work is done and shipped. What the watch app is for is that the bots do the work and the person gets on with
+living, and the headline says so as one sentence across the three. All three are one photographer's frames of one person in
+one place (`tools/media/store/photos/free/seq-*.jpg`, Pexels, free to use, credited in `CREDITS.md`; her face is in none of
+them), so they read as one scene. Headlines are in the listing's look (heavy Geist, the last words by hand in Caveat over the
+clay brush).
 
-| # | Key | Headline | Photo | On the watch |
+| # | Key | Headline | The shot | The app |
 | --- | --- | --- | --- | --- |
-| 1 | free | Free to do *great things* / "Your bots handle the rest." | someone leaping on a beach at sunset | Blip listening |
-| 2 | talk | Say it. It's *done.* | a hiker at a cliff's edge in gold haze | Blip listening |
-| 3 | now | One tap. *Decided.* | a surfer walking out of the sea | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
-| 4 | bots | They work. You *live.* | a runner on a beach into the sunrise (a bright photograph: the words are in ink) | Now, answered: the job's stage bar and every bot as its face |
-| 5 | face | Great things, on your *wrist.* | a figure on a peak before sunrise | the watch face: the time, "Code bot needs you", the complications' counts |
+| 1 | wide | Free to do *great things* | wide: she trains on a mat in the park. The photograph keeps its width, and fades at its top into a soft dark copy of itself for the headline | none (her watch is on her wrist) |
+| 2 | close | Your bots do *the work* | close-up: her hands tie a lace, the watch on her wrist | none |
+| 3 | done | And it's *done.* | zoom: her wrist, the Apple Watch filling the frame | on the watch: Code bot's face with its tick, "Done and shipped", "Code bot · Cart fix is live" |
 
-`SET=worn node tools/media/store/watch.mjs` makes the set before this one instead: the app set onto photographs of Apple
-Watches on wrists (`SHOTS_WORN`, `photos/watch/`), each display measured in its photograph.
+In the third the app's screen is set onto the photograph's watch: the display's four corners are measured in the photograph
+(the watch is seen at an angle, `display.quad` in `watch.mjs`, `SHOTS_SEQ`), the photograph is turned so the watch is level,
+the photograph's own screen is covered with the glass's tone and the app is screened over it, so nothing has an edge. The
+app's screen is drawn as the watch app draws (TAILZU-I-WATCH watch/: its palette and point sizes; Inter stands in for the
+system font).
+
+Only the third shows the app. App Review may ask that screenshots show the app in use (guideline 2.3.3); if it does, the
+sets before this one show it in every shot.
+
+`SET=free node tools/media/store/watch.mjs` makes the set before this one (five photographs of people out doing things, a
+drawn watch on each, `SHOTS_FREE`), and `SET=worn` the one before that (the app on photographs of watches on wrists,
+`SHOTS_WORN`, `photos/watch/`).
 
 `watch-frame/ios-6.9.png` (1320 x 2868) and `ios-6.5.png` (1284 x 2778) are one iPhone frame in the look above: "Talk to
 it on your *wrist*", the brush in ink (it is no one bot's), and the Talk shot's photograph (the hiker at the cliff's edge) as a

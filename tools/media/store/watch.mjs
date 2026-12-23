@@ -7,11 +7,10 @@
 //                                where they are made, below); 422 x 514, Ultra 3 and 4, is the one it lists first
 //   watch-frame/ios-6.9.png      1320 x 2868, and ios-6.5.png 1284 x 2778: the iPhone frame for the watch, in build.mjs's look
 //
-// App Store Connect takes ONE watch size for every localisation: upload one folder, in its order. The set is "free to do
-// great things" (SHOTS_FREE): a photograph of someone out doing something, sharp and full bleed (photos/free/, from Pexels,
-// credited there), a large headline in the listing's look (heavy Geist, the last word by hand in Caveat over the clay
-// brush), and one watch, its case alone, with the app on its display exactly as it is. SET=worn makes the set before it
-// (SHOTS_WORN): the app set onto photographs of watches on wrists.
+// App Store Connect takes ONE watch size for every localisation: upload one folder, in its order. The set is three shots of
+// one morning (SHOTS_SEQ): the wide shot, the close-up, and the zoom on the wrist where the watch says the work is done and
+// shipped; one photographer's frames of one person (photos/free/seq-*.jpg, from Pexels, credited there), with a large
+// headline in the listing's look. SET=free and SET=worn make the two sets before it.
 //
 // The app's parts are drawn as the watch app draws them (TAILZU-I-WATCH watch/: NowView, Theme, BlipView): its palette and
 // point sizes at the watch's 2x; Blip by the desktop's own figure and dither and the app's moves (watch-blip.js). The watch
@@ -183,9 +182,24 @@ const SHOTS_FREE = [
   { key: "bots", scene: "run.jpg", pos: "100% 100%", zoom: "140% auto", ink: "dark", title: "They work.\nYou *live.*", time: "5:48", now: "bots", watch: { cx: 0.71, cy: 0.71, w: 0.5, rot: 6 } },
   { key: "face", scene: "peak.jpg", pos: "100% 81%", zoom: "135% auto", title: "Great things,\non your *wrist.*", time: "7:15", face: true, watch: { cx: 0.69, cy: 0.7, w: 0.5, rot: 6 } },
 ];
-// SET=worn makes the set before it instead: the app set onto photographs of watches on wrists.
-const SHOTS = process.env.SET === "worn" ? SHOTS_WORN : SHOTS_FREE;
 const SCENES = path.join(HERE, "photos/free");
+/**
+ * THREE SHOTS, ONE MORNING: the set that is uploaded. A film's three: the wide shot (she trains in the park), the close-up
+ * (her hands tie a lace), and the zoom on her wrist, where the watch says the work is done and shipped. All three are one
+ * photographer's frames of one person in one place (photos/free/seq-*.jpg), so they read as one scene; the headline runs
+ * across them as one sentence. Only the third shows the app: its display is measured in the photograph (four corners, the
+ * watch is seen at an angle) and the photograph is turned so the watch is level.
+ */
+const SHOTS_SEQ = [
+  // band: the wide shot keeps its width. The photograph sits below the top 0.3 of the shot, all of its height in view, and
+  // fades at its top into a soft, dark copy of itself, where the headline is.
+  { key: "wide", scene: "seq-wide.jpg", pos: "72% 50%", band: 0.3, title: "Free to do\n*great things*" },
+  { key: "close", scene: "seq-laces.jpg", pos: "73% 50%", title: "Your bots\ndo *the work*" },
+  { key: "done", cinema: true, photo: "seq-zoom.jpg", dir: SCENES, title: "And it's\n*done.*", time: "9:41", done: true,
+    display: { size: [2400, 1600], quad: [[730.3, 683.2], [971.4, 843.0], [684.5, 1122.5], [491.0, 908.5]], glass: "#19191a" }, view: { w: 0.47, y: 0.63 } },
+];
+// SET=free and SET=worn make the sets before it instead.
+const SHOTS = { free: SHOTS_FREE, worn: SHOTS_WORN }[process.env.SET] ?? SHOTS_SEQ;
 
 const PHOTOS = path.join(HERE, "photos/watch");
 const CLAY_UL = url(path.join(OUT, "art/underline-c9683f.png"));
@@ -196,6 +210,16 @@ const fontsCss = `
   h1 .ul{position:absolute;left:-6%;width:112%;bottom:-.2em;height:.28em;object-fit:fill}`;
 const hand = (t, ul) => t.replace(/\n/g, "<br>").replace(/\*([^*]+)\*/g, (_, w) => `<span class="hand">${w}<img class="ul" src="${ul}"></span>`);
 
+/** Now, when a job has just finished: the bot's face with its tick, what it says, and what was done. */
+function doneHtml(w, h) {
+  return `
+    <div style="position:absolute;left:0;right:0;top:${h * 0.2}px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 ${w * 0.07}px">
+      <div style="position:relative;width:58px;height:58px">${img(FACE("code"), 58)}<span style="position:absolute;right:-7px;top:-7px">${check(24)}</span></div>
+      <div style="margin-top:14px;font-size:27px;line-height:1.08;font-weight:700;letter-spacing:-.7px">Done and shipped</div>
+      <div style="margin-top:9px;font-size:14px;line-height:1.25;color:${X0.meta}">Code bot · Cart fix is live</div>
+    </div>`;
+}
+
 /** The app as the watch shows it: black, the time at the top right, and Talk (Blip), Now, or the watch face. */
 function appPage(shot, w, h) {
   const pad = w * 0.06;
@@ -204,6 +228,7 @@ function appPage(shot, w, h) {
   else if (shot.now === "question") body = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.15}px;display:flex;flex-direction:column;gap:10px">${nowHtml(false, false, true)}</div>`;
   else if (shot.now === "bots") body = `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.38}px;display:flex;flex-direction:column;gap:22px">${nowHtml(true, true, true)}</div>`;
   else if (shot.face) body = faceHtml(w, h, shot.time);
+  else if (shot.done) body = doneHtml(w, h);
   const clock = shot.face ? "" : `<div style="position:absolute;right:${w * 0.08}px;top:${h * 0.035}px;font-size:16px;font-weight:600">${shot.time}</div>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>${watchCss(w, h)}</style></head><body>
     ${body}${clock}
@@ -251,29 +276,56 @@ const GRAIN = (o) => `<svg style="position:absolute;inset:0;width:100%;height:10
  * little larger and soft at its edge, to take the photograph's screen away; the app's screen is screened over that, so its
  * black is the glass and nothing of it has an edge to line up.
  */
-function worn(shot, w, h, screen) {
-  const D = shot.display, V = shot.view, pad = shot.hero ? 12 : 0 /* room for the hero's blur to fade into */, W = w + 2 * pad, H = h + 2 * pad, r = (d) => d * Math.PI / 180;
-  const ex = [Math.cos(r(D.ax)), Math.sin(r(D.ax))], ey = [Math.cos(r(D.ay)), Math.sin(r(D.ay))];
-  // The 422 x 514 screen onto the display, in the photograph's pixels.
-  const box = [2 * D.a / 422 * ex[0], 2 * D.a / 422 * ex[1], 2 * D.b / 514 * ey[0], 2 * D.b / 514 * ey[1],
-    D.c[0] - D.a * ex[0] - D.b * ey[0], D.c[1] - D.a * ex[1] - D.b * ey[1]];
-  // The photograph onto the shot.
-  const turn = r(-(D.ax + D.ay - 90) / 2), k = w * V.w / (2 * D.a), co = Math.cos(turn), si = Math.sin(turn);
-  const tx = pad + w * (V.x ?? 0.5) - k * (co * D.c[0] - si * D.c[1]), ty = pad + h * V.y - k * (si * D.c[0] + co * D.c[1]);
+/** The 3D matrix that lays a W x H box onto four corners (top left, top right, bottom right, bottom left). */
+function onto(q, W, H) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / den, hh = (dx1 * sy - sx * dy1) / den;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3;
+  return [a / W, d / W, 0, g / W, b / H, e / H, 0, hh / H, 0, 0, 1, 0, x0, y0, 0, 1];
+}
+/**
+ * The display's four corners in its photograph. Given outright (display.quad) where the watch is seen at an angle and its
+ * far side is smaller, or as a parallelogram from its centre, axes and half sizes where it is seen square on.
+ */
+function cornersOf(D) {
+  if (D.quad) return D.quad;
+  const r = (d) => d * Math.PI / 180, ex = [Math.cos(r(D.ax)), Math.sin(r(D.ax))], ey = [Math.cos(r(D.ay)), Math.sin(r(D.ay))];
+  const pt = (u, v) => [D.c[0] + u * D.a * ex[0] + v * D.b * ey[0], D.c[1] + u * D.a * ex[1] + v * D.b * ey[1]];
+  return [pt(-1, -1), pt(1, -1), pt(1, 1), pt(-1, 1)];
+}
+/** The photograph with the app on its watch, and nothing over it: turned, scaled and placed as view says. */
+function wornLayer(shot, w, h, screen, filter, pad = 0) {
+  const D = shot.display, V = shot.view, W = w + 2 * pad, H = h + 2 * pad, q = cornersOf(D);
+  const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const c = [0, 1].map((n) => (q[0][n] + q[1][n] + q[2][n] + q[3][n]) / 4), width = (len(q[0], q[1]) + len(q[3], q[2])) / 2;
+  // Level: the mean of how far its top edge and its left edge are from square.
+  const turn = V.turn !== undefined ? V.turn * Math.PI / 180 : -(ang(q[0], q[1]) + ang(q[0], q[3]) - Math.PI / 2) / 2;
+  const k = w * V.w / width, co = Math.cos(turn), si = Math.sin(turn);
+  const tx = pad + w * (V.x ?? 0.5) - k * (co * c[0] - si * c[1]), ty = pad + h * V.y - k * (si * c[0] + co * c[1]);
   for (const [X, Y] of [[0, 0], [W, 0], [W, H], [0, H]]) {
     const dx = (X - tx) / k, dy = (Y - ty) / k, px = co * dx + si * dy, py = -si * dx + co * dy;
     if (px < 0 || py < 0 || px > D.size[0] || py > D.size[1]) throw new Error(`${shot.key}: the photograph does not cover the shot (${Math.round(px)}, ${Math.round(py)})`);
   }
   return `
-    <div style="position:absolute;inset:${-pad}px;overflow:hidden;filter:brightness(.86) contrast(1.08) saturate(.92) sepia(.08)${shot.hero ? " blur(.7px)" : ""}">
+    <div style="position:absolute;inset:${-pad}px;overflow:hidden;filter:${filter}">
       <div style="position:absolute;left:0;top:0;width:${D.size[0]}px;height:${D.size[1]}px;transform-origin:0 0;transform:matrix(${[k * co, k * si, -k * si, k * co, tx, ty].join(",")})">
-        <img src="${url(path.join(PHOTOS, shot.photo))}" style="position:absolute;left:0;top:0;width:${D.size[0]}px;height:${D.size[1]}px">
-        <div style="position:absolute;left:0;top:0;width:422px;height:514px;transform-origin:0 0;transform:matrix(${box.join(",")})">
+        <img src="${url(path.join(shot.dir ?? PHOTOS, shot.photo))}" style="position:absolute;left:0;top:0;width:${D.size[0]}px;height:${D.size[1]}px">
+        <div style="position:absolute;left:0;top:0;width:422px;height:514px;transform-origin:0 0;transform:matrix3d(${onto(q, 422, 514).join(",")})">
           <div style="position:absolute;inset:-12px;border-radius:86px;background:${D.glass};filter:blur(5px)"></div>
           <img src="${screen}" style="position:absolute;left:0;top:0;width:422px;height:514px;border-radius:74px;mix-blend-mode:screen;filter:brightness(1.12)">
         </div>
       </div>
-    </div>
+    </div>`;
+}
+/**
+ * A photograph of a watch on a wrist, the app on its display (the "worn" set). The photograph is turned, scaled and placed
+ * so that the display is level, at view.w of the shot's width, its centre at view.y. Over the display goes a patch of the
+ * glass's own tone, a little larger and soft at its edge, to take the photograph's screen away; the app's screen is
+ * screened over that, so its black is the glass and nothing of it has an edge to line up.
+ */
+function worn(shot, w, h, screen) {
+  return `${wornLayer(shot, w, h, screen, `brightness(.86) contrast(1.08) saturate(.92) sepia(.08)${shot.hero ? " blur(.7px)" : ""}`, shot.hero ? 12 : 0)}
     <div style="position:absolute;inset:0;background:rgb(190,92,36);mix-blend-mode:soft-light;opacity:${shot.hero ? 0.45 : 0.24}"></div>
     <div style="position:absolute;inset:0;background:${shot.hero
       ? "linear-gradient(180deg,rgba(14,9,6,.8) 0%,rgba(14,9,6,.3) 45%,rgba(14,9,6,.1) 62%,rgba(14,9,6,.55) 100%)"
@@ -326,7 +378,7 @@ function backdrop(shot, w, h, screen) {
  */
 function scenePage(shot, w, h, screen) {
   const dark = shot.ink === "dark", ink = dark ? "#0A0A0A" : "#fff", W = shot.watch, pad = w * 0.075;
-  const sw = (w * W.w) / 1.14, { cw, ch } = caseSize(sw);
+  const sw = W ? (w * W.w) / 1.14 : 0, { cw, ch } = caseSize(sw), grade = "contrast(1.06) saturate(1.08)";
   const shade = dark
     ? "linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.2) 30%,rgba(255,255,255,0) 46%)"
     : "linear-gradient(180deg,rgba(8,6,10,.62) 0%,rgba(8,6,10,.34) 26%,rgba(8,6,10,0) 46%,rgba(8,6,10,0) 62%,rgba(8,6,10,.38) 100%)";
@@ -336,18 +388,23 @@ function scenePage(shot, w, h, screen) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     *{box-sizing:border-box;margin:0;padding:0} html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
     body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>
-    <div style="position:absolute;inset:0;background:url(${url(path.join(SCENES, shot.scene))}) ${shot.pos ?? "center"}/${shot.zoom ?? "cover"} no-repeat;filter:contrast(1.06) saturate(1.08)"></div>
+    ${shot.display
+      ? wornLayer(shot, w, h, screen, grade)
+      : shot.band
+        ? `<div style="position:absolute;inset:-20px;background:url(${url(path.join(SCENES, shot.scene))}) ${shot.pos ?? "center"}/cover no-repeat;filter:${grade} blur(14px) brightness(.5)"></div>
+    <div style="position:absolute;left:0;right:0;top:${h * (shot.band - 0.09)}px;bottom:0;background:url(${url(path.join(SCENES, shot.scene))}) ${shot.pos ?? "center"}/auto 100% no-repeat;filter:${grade};-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 16%);mask-image:linear-gradient(180deg,transparent 0%,#000 16%)"></div>`
+        : `<div style="position:absolute;inset:0;background:url(${url(path.join(SCENES, shot.scene))}) ${shot.pos ?? "center"}/${shot.zoom ?? "cover"} no-repeat;filter:${grade}"></div>`}
     <div style="position:absolute;inset:0;background:${shade}"></div>${GRAIN(0.07)}
     ${head}
-    <div style="position:absolute;left:${w * W.cx - cw / 2}px;top:${h * W.cy - ch / 2}px;width:${cw}px;height:${ch}px;transform:rotate(${W.rot ?? 0}deg)">
+    ${W ? `<div style="position:absolute;left:${w * W.cx - cw / 2}px;top:${h * W.cy - ch / 2}px;width:${cw}px;height:${ch}px;transform:rotate(${W.rot ?? 0}deg)">
       ${watchCase(0, 0, sw, screen, `0 ${h * 0.03}px ${h * 0.09}px rgba(0,0,0,.6),0 0 ${h * 0.02}px rgba(0,0,0,.35)`)}
-    </div>
+    </div>` : ""}
     <script>window.place = function () {};</script></body></html>`;
 }
 
 /** A watch shot: the backdrop, the title, and the watch. The hero: the photograph and the title alone. */
 function shotPage(shot, w, h, screen) {
-  if (shot.scene) return scenePage(shot, w, h, screen);
+  if (shot.scene || shot.cinema) return scenePage(shot, w, h, screen);
   const pad = w * 0.075, ink = (LOOK === "paper" || LOOK === "card") && !shot.hero ? "#0A0A0A" : "#fff";
   const bg = backdrop(shot, w, h, screen);
   const worn = !!shot.display && !shot.hero;
@@ -432,7 +489,8 @@ async function open(page, html) {
 const tmp = fs.mkdtempSync(path.join(OUT, ".watch-"));
 working.push(tmp);
 const screens = {};
-for (const shot of [...SHOTS.filter((s) => !s.hero), { key: "talkBig", time: "8:42", blip: { move: "listen", t: 0.62, v: 0.85, size: 0.62, foot: 0.07 } }, { key: "hero", time: "6:30", blip: { move: "listen", t: 0.62, v: 0.85, size: 0.72, foot: 0.1 } }]) {
+const FRAME_SHOT = SHOTS_FREE.find((s) => s.key === "talk");
+for (const shot of [...new Set([...SHOTS, FRAME_SHOT])].filter((s) => !s.hero && (s.blip || s.now || s.face || s.done)).concat([{ key: "talkBig", time: "8:42", blip: { move: "listen", t: 0.62, v: 0.85, size: 0.62, foot: 0.07 } }, { key: "hero", time: "6:30", blip: { move: "listen", t: 0.62, v: 0.85, size: 0.72, foot: 0.1 } }])) {
   const w = 211, h = 257;
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 4 });
   await open(page, appPage(shot, w, h));
@@ -468,7 +526,7 @@ const fdir = path.join(OUT, "watch-frame");
 fs.mkdirSync(fdir, { recursive: true });
 for (const [name, W, H] of [["ios-6.9", 1320, 2868], ["ios-6.5", 1284, 2778]]) {
   // The panel: the Talk shot, its title left out, drawn at the panel's size.
-  const P = framePanel(W, H), talk = SHOTS.find((s) => s.key === "talk");
+  const P = framePanel(W, H), talk = FRAME_SHOT;
   const pp = await browser.newPage({ viewport: { width: Math.round(P.w / 2), height: Math.round(P.h / 2) }, deviceScaleFactor: 2 });
   // The Talk shot without its words, the watch upright and in the middle of the panel.
   await open(pp, shotPage({ ...talk, title: "", sub: "", view: { w: 0.5, y: 0.5 }, watch: { cx: 0.5, cy: 0.66, w: 0.6, rot: 0 } }, Math.round(P.w / 2), Math.round(P.h / 2), url(screens[talk.screenOf ?? talk.key])));
