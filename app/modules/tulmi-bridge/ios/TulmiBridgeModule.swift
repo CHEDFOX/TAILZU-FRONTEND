@@ -28,6 +28,8 @@ public class TulmiBridgeModule: Module {
     // botsActivityPushToStartToken on every start.
     OnCreate {
       FlowSessionManager.shared.adoptLaunch()
+      // The watch's session comes up early, so its state is known by the time JavaScript asks (src/watch/watchLink.ts).
+      WatchLink.shared.start()
       #if canImport(ActivityKit)
       if #available(iOS 16.2, *) {
         BotsLiveActivity.shared.onPushToken = { [weak self] token, job in
@@ -57,6 +59,20 @@ public class TulmiBridgeModule: Module {
     // keyboard reads this to bias STT and to pass into refine so refinement
     // output lands in the user's tongue. Called by the main app on language
     // change (LanguageSelectScreen + Settings).
+    // THE APPLE WATCH (WatchLink.swift). setWatchLink: the watch's sign-in as JSON, or "" for signed out. watchState: is
+    // there a paired watch with X0 on it, and did it say its key is gone. clearWatchKeyGone: a new key was made for it.
+    Function("setWatchLink") { (json: String) in
+      WatchLink.shared.set(json)
+    }
+
+    Function("watchState") { () -> [String: Any] in
+      WatchLink.shared.state()
+    }
+
+    Function("clearWatchKeyGone") { () in
+      WatchLink.shared.clearKeyGone()
+    }
+
     Function("setKeyboardLanguage") { (code: String) in
       let defaults = UserDefaults(suiteName: TulmiBridgeModule.appGroup)
       defaults?.set(code, forKey: "tulmi.language")

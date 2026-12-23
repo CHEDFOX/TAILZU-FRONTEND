@@ -515,6 +515,34 @@ The App Store takes ten (its limit), Google Play eight. The feature graphic is t
 mark "X0" and one line, "Your team of bots", on white, everything that reads well inside its middle (Play crops its
 edges on some devices).
 
+### Apple Watch
+
+Built by `node tools/media/store/watch.mjs` into `tools/media/store/out/`: `watch-422x514/` (Apple Watch Ultra 3 and 4, the size
+App Store Connect lists first) and `watch-416x496/` (Series 10 to 12), RGB PNG without alpha, sRGB. App Store Connect takes
+ONE watch size for every localisation: upload `watch-422x514/`, in this order. Each is a photograph of an Apple Watch on someone's wrist
+(`tools/media/store/photos/watch/`, Pexels, free to use, credited in its `CREDITS.md`; hands and wrists only, no face to be
+recognised, as the stock sites give no model releases), turned so the watch is level, cropped so every watch is the same size
+in the same place, and graded warm as one shoot. X0's own screen is set onto the watch's display: the photograph's screen is
+covered with the glass's own tone and the app is screened over it, so its black is the glass and nothing has an edge. A
+title sits over the shaded top (heavy Geist in white, one word by hand in
+Caveat over the clay brush). The app's screens are drawn as the watch app draws them (TAILZU-I-WATCH watch/: its palette and
+point sizes; Blip by the desktop's own figure and dither, in the app's moves, `watch-blip.js`), each at its own time of day;
+Inter stands in for the system font. Where a display is in its photograph is in `watch.mjs` (`display`: its centre, the
+angles of its axes, its half sizes, measured from the screen the photograph shows, and the glass's tone); a new photograph
+needs them measured, and the build stops if a photograph cannot cover its shot.
+
+| # | Key | Title | Photo | What of the app |
+| --- | --- | --- | --- | --- |
+| 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | Blip listening |
+| 2 | talk | Just *talk* / "It works it out, and answers out loud" | a white-band watch on a wrist in a black sleeve | Blip listening |
+| 3 | now | Answer in *one tap* | a hand reaching to tap a black watch | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
+| 4 | bots | Your bots at a *glance* | a black watch held over marble, a hand each side | Now, answered: the job's stage bar and every bot as its face |
+| 5 | face | On your watch *face* | a watch held in an open palm | the watch face: the time, "Code bot needs you", the complications' counts |
+
+`watch-frame/ios-6.9.png` (1320 x 2868) and `ios-6.5.png` (1284 x 2778) are one iPhone frame in the look above: "Talk to
+it on your *wrist*", the brush in ink (it is no one bot's), and the Talk photograph as a tall rounded panel, Blip on the watch.
+The App Store already takes ten iPhone frames (its limit), so it goes in only in place of one of them.
+
 ### App Preview
 
 Built by `cd TAILZU-BACKEND/tulmi && npx tsx ../../TAILZU-FRONTEND/tools/media/store/preview.mts` into
