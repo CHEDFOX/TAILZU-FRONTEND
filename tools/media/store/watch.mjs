@@ -3,8 +3,8 @@
 //   node tools/media/store/watch.mjs
 //
 // What it makes, in tools/media/store/out/ (RGB PNG, no alpha, sRGB):
-//   watch-422x514/NN-<key>.png   Apple Watch Ultra 3 and 4 (the size App Store Connect lists first)
-//   watch-416x496/NN-<key>.png   Apple Watch Series 10 to 12
+//   watch-<w>x<h>/NN-<key>.png   one folder for each of the six sizes App Store Connect takes for an Apple Watch (listed
+//                                where they are made, below); 422 x 514, Ultra 3 and 4, is the one it lists first
 //   watch-frame/ios-6.9.png      1320 x 2868, and ios-6.5.png 1284 x 2778: the iPhone frame for the watch, in build.mjs's look
 //
 // App Store Connect takes ONE watch size for every localisation: upload one folder, in its order. Each is the listing's look
@@ -393,7 +393,11 @@ for (const shot of [...SHOTS.filter((s) => !s.hero), { key: "talkBig", time: "8:
   fs.writeFileSync(screens[shot.key], await page.screenshot({ type: "png" }));
   await page.close();
 }
-for (const [pw, ph] of [[422, 514], [416, 496]]) {
+// Every size App Store Connect takes for an Apple Watch (developer.apple.com, "Screenshot specifications"); ONE of them is
+// uploaded, the same for every localisation:
+//   422 x 514  Ultra 4, Ultra 3          410 x 502  Ultra 2, Ultra         416 x 496  Series 12, 11, 10
+//   396 x 484  Series 9, 8, 7            368 x 448  Series 6, 5, 4, SE     312 x 390  Series 3, 2, 1
+for (const [pw, ph] of [[422, 514], [410, 502], [416, 496], [396, 484], [368, 448], [312, 390]]) {
   const dir = path.join(OUT, `watch-${pw}x${ph}`);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });

@@ -517,9 +517,20 @@ edges on some devices).
 
 ### Apple Watch
 
-Built by `node tools/media/store/watch.mjs` into `tools/media/store/out/`: `watch-422x514/` (Apple Watch Ultra 3 and 4, the size
-App Store Connect lists first) and `watch-416x496/` (Series 10 to 12), RGB PNG without alpha, sRGB. App Store Connect takes
-ONE watch size for every localisation: upload `watch-422x514/`, in this order. Each is a photograph of an Apple Watch on someone's wrist
+Built by `node tools/media/store/watch.mjs` into `tools/media/store/out/`, one folder for each size App Store Connect takes
+for an Apple Watch (developer.apple.com, "Screenshot specifications"), RGB PNG without alpha, sRGB:
+
+| Folder | Size | Apple Watch |
+| --- | --- | --- |
+| `watch-422x514/` | 422 x 514 | Ultra 4, Ultra 3 |
+| `watch-410x502/` | 410 x 502 | Ultra 2, Ultra |
+| `watch-416x496/` | 416 x 496 | Series 12, 11, 10 |
+| `watch-396x484/` | 396 x 484 | Series 9, 8, 7 |
+| `watch-368x448/` | 368 x 448 | Series 6, 5, 4, SE |
+| `watch-312x390/` | 312 x 390 | Series 3, 2, 1 |
+
+App Store Connect takes ONE watch size, the same for every localisation, and at least one shot, at most ten: upload
+`watch-422x514/` (the size it lists first) in this order, or the folder of whichever size its page asks for. Each is a photograph of an Apple Watch on someone's wrist
 (`tools/media/store/photos/watch/`, Pexels, free to use, credited in its `CREDITS.md`; hands and wrists only, no face to be
 recognised, as the stock sites give no model releases), turned so the watch is level, cropped so every watch is the same size
 in the same place, and graded warm as one shoot. X0's own screen is set onto the watch's display: the photograph's screen is
