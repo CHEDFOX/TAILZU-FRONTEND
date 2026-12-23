@@ -1465,6 +1465,10 @@
     "desktop.guide.roamMaxS": 8.5,
     "desktop.guide.roamMinS": 3.5,
     "desktop.guide.seedOffset": 40,
+    "desktop.guide.show": true,
+    "desktop.guide.showAgainS": 7,
+    "desktop.guide.showHoldS": 4.2,
+    "desktop.guide.showReach": 1.15,
     "desktop.guide.slideGap": 44,
     "desktop.guide.spotPointer": 6,
     "desktop.guide.talkMouth": true,
@@ -2766,13 +2770,21 @@
       "kind": "num",
       "at": "../TAILZU-DESKTOP/src/app/sdui/draftKeep.js:110"
     },
+    "desktop.guide.showCrane": {
+      "kind": "num",
+      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:166"
+    },
+    "desktop.guide.showWays": {
+      "kind": "str",
+      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:147"
+    },
     "desktop.guide.spotKeep": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:308"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:458"
     },
     "desktop.guide.standNeck": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:553"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:563"
     },
     "desktop.hold.ms": {
       "kind": "num",
