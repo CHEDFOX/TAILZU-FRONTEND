@@ -7,10 +7,10 @@
 //                                where they are made, below); 422 x 514, Ultra 3 and 4, is the one it lists first
 //   watch-frame/ios-6.9.png      1320 x 2868, and ios-6.5.png 1284 x 2778: the iPhone frame for the watch, in build.mjs's look
 //
-// App Store Connect takes ONE watch size for every localisation: upload one folder, in its order. The set is three shots of
-// one morning (SHOTS_SEQ): the wide shot, the close-up, and the zoom on the wrist where the watch says the work is done and
-// shipped; one photographer's frames of one person (photos/free/seq-*.jpg, from Pexels, credited there), with a large
-// headline in the listing's look. SET=free and SET=worn make the two sets before it.
+// App Store Connect takes ONE watch size for every localisation: upload one folder, in its order. The set is three shots
+// drawn in Blip's dots (SHOTS_SEQ, dotsPage): the wide shot, the close-up, and the zoom on the wrist where the watch, the one
+// thing not in dots, says the work is done and shipped. The photographs are from Pexels (photos/free/, credited there).
+// SET=free and SET=worn make the two sets before it.
 //
 // The app's parts are drawn as the watch app draws them (TAILZU-I-WATCH watch/: NowView, Theme, BlipView): its palette and
 // point sizes at the watch's 2x; Blip by the desktop's own figure and dither and the app's moves (watch-blip.js). The watch
@@ -184,16 +184,18 @@ const SHOTS_FREE = [
 ];
 const SCENES = path.join(HERE, "photos/free");
 /**
- * THREE SHOTS, ONE MORNING: the set that is uploaded. A film's three: the wide shot (she trains in the park), the close-up
- * (her hands tie a lace), and the zoom on her wrist, where the watch says the work is done and shipped. All three are one
- * photographer's frames of one person in one place (photos/free/seq-*.jpg), so they read as one scene; the headline runs
- * across them as one sentence. Only the third shows the app: its display is measured in the photograph (four corners, the
- * watch is seen at an angle) and the photograph is turned so the watch is level.
+ * THREE SHOTS IN BLIP'S DOTS: the set that is uploaded. A film's three (the wide shot, the close-up, the zoom on the wrist)
+ * with the world drawn the way Blip is drawn: each photograph becomes dots, cream on black, amber where its light is warm
+ * (dotsPage). The first two are silhouettes against a low sun, which is what a halftone this small can hold; the third is a
+ * wrist with an Apple Watch, whose display is the one thing in the set not in dots: the app, sharp and in colour, saying
+ * the work is done and shipped. The headline runs across the three as one sentence.
+ *   scene | photo   the photograph (photos/free/); at: where in it the shot looks (shares, x then y)
+ *   warm            how readily its warm light turns the dots amber; tone: its light before it becomes dots
  */
 const SHOTS_SEQ = [
-  { key: "wide", noir: true, scene: "seq-wide.jpg", pos: "62% 50%", title: "Free to do\n*great things.*" },
-  { key: "close", noir: true, scene: "seq-laces.jpg", pos: "62% 40%", title: "Your bots\n*do the work.*" },
-  { key: "done", noir: true, photo: "seq-zoom.jpg", dir: SCENES, title: "And it's\n*done.*", time: "9:41", done: true,
+  { key: "wide", dots: true, scene: "cliff.jpg", at: [0.5, 0.2], warm: 2.6, tone: { lo: 0.1, hi: 0.82, gamma: 1.1 }, title: "Free to do\n*great things.*" },
+  { key: "close", dots: true, scene: "peak.jpg", at: [0.5, 1], warm: 2.6, tone: { lo: 0.04, hi: 0.8, gamma: 0.95 }, title: "Your bots\n*do the work.*" },
+  { key: "done", dots: true, photo: "seq-zoom.jpg", dir: SCENES, title: "And it's\n*done.*", time: "9:41", done: true, warm: 5.5, tone: { lo: 0.2, hi: 0.62, gamma: 0.8 }, glow: { x: 0.5, y: 0.645, r: 0.3, haze: 0.14 },
     display: { size: [2400, 1600], quad: [[730.3, 683.2], [971.4, 843.0], [684.5, 1122.5], [491.0, 908.5]], glass: "#19191a" }, view: { w: 0.43, y: 0.52, turn: -42 } },
 ];
 // SET=free and SET=worn make the sets before it instead.
@@ -401,32 +403,94 @@ function scenePage(shot, w, h, screen) {
 }
 
 /**
- * NOIR: the three shots as a film would title them. Black, the headline on the black in two tones (grey, then white), and
- * the photograph below it in black and white, rising out of the black with no edge. The only colour in the set is the
- * app on the watch, in the third. Nothing is laid over a photograph: no shade, no brush, no handwriting.
+ * DOTS: the three shots drawn the way Blip is drawn. Each photograph is turned into his dots (an 8 x 8 ordered dither of its
+ * light, round dots on a grid, his cream on black), thinning out into the black under the headline. An amber glow, the
+ * colour of his antenna, marks the watch in every shot: a spark on her wrist in the wide shot, larger in the close-up, and
+ * in the third the watch itself, whose display is the one thing not in dots: the app, sharp and in colour.
+ *   glow   where the watch is in the shot (x, y: shares of the shot) and how far its amber reaches (r, a share of the width)
+ *   tone   the photograph's light before it becomes dots: lo and hi (what counts as black and as white), gamma
  */
-function noirPage(shot, w, h, screen) {
-  const top = h * 0.27, ph = h - top, pad = w * 0.085, grade = "grayscale(1) contrast(1.16) brightness(.92)";
-  // *words* are white, the rest grey: the sentence's weight falls on its end.
+function dotsPage(shot, w, h, screen) {
+  const top = h * 0.26, ph = h - top, pad = w * 0.085;
   const tone = (t) => t.split("\n").map((l) => l.replace(/\*([^*]+)\*/g, `<span style="color:#fff">$1</span>`)).join("<br>");
-  const photo = shot.display
-    ? wornLayer(shot, w, ph, screen, grade, 0, true)
-    : `<div style="position:absolute;inset:0;background:url(${url(path.join(SCENES, shot.scene))}) ${shot.pos ?? "center"}/cover no-repeat;filter:${grade}"></div>`;
+  const file = path.join(shot.dir ?? SCENES, shot.scene ?? shot.photo);
+  const data = `data:image/jpeg;base64,${fs.readFileSync(file).toString("base64")}`;
+  // The third shot's photograph is placed by its watch (as wornLayer places it); the others cover the space below the headline.
+  let place = null, overlay = "";
+  if (shot.display) {
+    const D = shot.display, V = shot.view, q = cornersOf(D);
+    const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const c = [0, 1].map((n) => (q[0][n] + q[1][n] + q[2][n] + q[3][n]) / 4), width = (len(q[0], q[1]) + len(q[3], q[2])) / 2;
+    const turn = V.turn !== undefined ? V.turn * Math.PI / 180 : -(ang(q[0], q[1]) + ang(q[0], q[3]) - Math.PI / 2) / 2;
+    const k = w * V.w / width, co = Math.cos(turn), si = Math.sin(turn);
+    const tx = w * (V.x ?? 0.5) - k * (co * c[0] - si * c[1]), ty = top + ph * V.y - k * (si * c[0] + co * c[1]);
+    place = { k, co, si, tx, ty };
+    overlay = `<div style="position:absolute;left:0;top:0;width:${D.size[0]}px;height:${D.size[1]}px;transform-origin:0 0;transform:matrix(${[k * co, k * si, -k * si, k * co, tx, ty].join(",")})">
+      <div style="position:absolute;left:0;top:0;width:422px;height:514px;transform-origin:0 0;transform:matrix3d(${onto(q, 422, 514).join(",")})">
+        <div style="position:absolute;inset:-5px;border-radius:79px;background:#000"></div>
+        <img src="${screen}" style="position:absolute;left:0;top:0;width:422px;height:514px;border-radius:74px">
+      </div></div>`;
+  }
+  const G = shot.glow, T = shot.tone ?? {};
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     *{box-sizing:border-box;margin:0;padding:0} html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
     body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>
-    <div style="position:absolute;left:0;right:0;top:${top}px;height:${ph}px;overflow:hidden">${photo}
-      <div style="position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 55%,transparent 55%,rgba(0,0,0,.55) 100%)"></div>
-    </div>
-    <div style="position:absolute;left:0;right:0;top:${top - 1}px;height:${h * 0.16}px;background:linear-gradient(180deg,#000 0%,rgba(0,0,0,.6) 45%,rgba(0,0,0,0) 100%)"></div>
-    ${GRAIN(0.09)}
+    <canvas id="world" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px"></canvas>
+    ${G ? `<div style="position:absolute;left:${w * (G.x - G.r * 1.6)}px;top:${h * G.y - w * G.r * 1.6}px;width:${w * G.r * 3.2}px;height:${w * G.r * 3.2}px;border-radius:50%;background:radial-gradient(closest-side,rgba(232,162,60,${G.haze ?? 0.3}),rgba(232,162,60,.08) 55%,transparent);mix-blend-mode:screen"></div>` : ""}
+    ${overlay}
     <h1 style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.068}px;font-family:Geist,sans-serif;font-weight:600;font-size:${w * 0.108}px;line-height:1.08;letter-spacing:-.035em;color:rgba(255,255,255,.5)">${tone(shot.title)}</h1>
-    <script>window.place = function () {};</script></body></html>`;
+    <script>
+    window.place = async function () {
+      var dpr = window.devicePixelRatio || 1, W = Math.round(${w} * dpr), H = Math.round(${h} * dpr), top = ${top} * dpr;
+      var img = new Image(); img.src = ${JSON.stringify(data)}; await img.decode();
+      var off = document.createElement("canvas"); off.width = W; off.height = H;
+      var o = off.getContext("2d", { willReadFrequently: true }); o.fillStyle = "#000"; o.fillRect(0, 0, W, H);
+      o.save(); o.beginPath(); o.rect(0, top, W, H - top); o.clip();
+      var P = ${JSON.stringify(place)};
+      if (P) { o.setTransform(dpr * P.k * P.co, dpr * P.k * P.si, -dpr * P.k * P.si, dpr * P.k * P.co, dpr * P.tx, dpr * P.ty); o.drawImage(img, 0, 0); }
+      else {
+        var pos = ${JSON.stringify(shot.at ?? [0.5, 0.5])}, z = ${shot.zoomBy ?? 1}, s = Math.max(W / img.width, (H - top) / img.height) * z;
+        o.drawImage(img, (W - img.width * s) * pos[0], top + (H - top - img.height * s) * pos[1], img.width * s, img.height * s);
+      }
+      o.restore();
+      var px = o.getImageData(0, 0, W, H).data;
+      var cv = document.getElementById("world"); cv.width = W; cv.height = H;
+      var c = cv.getContext("2d"); c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+      // Blip's dither: the 8 x 8 Bayer matrix, a round dot where the light is over its threshold.
+      var B = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+      // A whole number of pixels from dot to dot, at every size: a pitch between pixels beats against them and stripes the shot.
+      var cell = ${Number(process.env.DOT_PITCH) || shot.pitch || 3}, lo = ${T.lo ?? 0.06}, hi = ${T.hi ?? 0.9}, gamma = ${T.gamma ?? 0.9}, fade = ${h * 0.17} * dpr;
+      var sized = ${JSON.stringify((process.env.DOT_MODE || shot.mode || "sized") === "sized")};
+      var G = ${JSON.stringify(G ?? null)}, gx = G ? G.x * W : 0, gy = G ? G.y * H : 0, gr = G ? G.r * W : 1;
+      var cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
+      for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
+        var x0 = Math.floor(i * cell), y0 = Math.floor(j * cell), x1 = Math.min(W, Math.floor((i + 1) * cell)), y1 = Math.min(H, Math.floor((j + 1) * cell));
+        var sum = 0, n = 0, red = 0, blue = 0;
+        for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) { var q = (y * W + x) * 4; sum += 0.2126 * px[q] + 0.7152 * px[q + 1] + 0.0722 * px[q + 2]; red += px[q]; blue += px[q + 2]; n++; }
+        if (!n) continue;
+        var L = Math.pow(Math.min(1, Math.max(0, (sum / n / 255 - lo) / (hi - lo))), gamma);
+        var cy = (j + 0.5) * cell, cx = (i + 0.5) * cell;
+        // Out of the black under the headline: the dots thin out, they are not cut off.
+        var f = Math.min(1, Math.max(0, (cy - top) / fade)); L *= f * f * (3 - 2 * f);
+        // sized: every dot is drawn, as large as the light there (a halftone). Otherwise Blip's own: one size, there or not.
+        var rad = cell * 0.4;
+        if (sized) { rad = cell * 0.56 * Math.sqrt(L); if (rad < cell * 0.09) continue; }
+        else if (L <= (B[(j % 8) * 8 + (i % 8)] + 0.5) / 64) continue;
+        // Cream, and amber within the watch's glow.
+        // And amber where the photograph's own light is warm (a low sun, a haze), by how warm (shot.warm).
+        var a = 0; if (G) { var d = Math.hypot(cx - gx, cy - gy) / gr; a = Math.exp(-d * d); }
+        a = Math.max(a, Math.min(1, Math.max(0, (red - blue) / n / 255 * ${shot.warm ?? 0})));
+        c.fillStyle = "rgb(" + Math.round(236 + (240 - 236) * a) + "," + Math.round(229 + (168 - 229) * a) + "," + Math.round(214 + (60 - 214) * a) + ")";
+        c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.fill();
+      }
+      return true;
+    };
+    </script></body></html>`;
 }
 
 /** A watch shot: the backdrop, the title, and the watch. The hero: the photograph and the title alone. */
 function shotPage(shot, w, h, screen) {
-  if (shot.noir) return noirPage(shot, w, h, screen);
+  if (shot.dots) return dotsPage(shot, w, h, screen);
   if (shot.scene || shot.cinema) return scenePage(shot, w, h, screen);
   const pad = w * 0.075, ink = (LOOK === "paper" || LOOK === "card") && !shot.hero ? "#0A0A0A" : "#fff";
   const bg = backdrop(shot, w, h, screen);

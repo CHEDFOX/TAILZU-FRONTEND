@@ -13,14 +13,13 @@ face to be recognised: a figure in silhouette, from behind, or small in the fram
 | run.jpg | They work. You live. | Silhouette of a Man Running at Sunrise in Iceland: https://www.pexels.com/photo/silhouette-of-a-man-running-at-sunrise-in-iceland-31539139/ |
 | peak.jpg | Great things, on your wrist. | Silhouette of Man at Sunrise on Mountain Peak: https://www.pexels.com/photo/silhouette-of-man-at-sunrise-on-mountain-peak-33681539/ |
 
-## Three shots, one morning (the set that is uploaded)
+## Three shots in Blip's dots (the set that is uploaded)
 
-One photographer's frames of one person in one place, so the wide shot, the close-up and the zoom read as one scene.
-Downloaded at 2400 px wide. Her face is not seen in any of them: hidden by her hair in the wide shot, out of frame in the
-others. The watch is an Apple Watch; in the zoom its screen is replaced with the app's (`SHOTS_SEQ`, `display.quad`).
+`SHOTS_SEQ` turns each photograph into dots (cream on black, amber where its light is warm), so nothing of a photograph is
+shown as it was taken. No face is in any of them: two silhouettes, and a wrist.
 
 | File | Shot | Pexels photo |
 | --- | --- | --- |
-| seq-wide.jpg | Free to do great things (the wide shot) | https://www.pexels.com/photo/4379292/ |
-| seq-laces.jpg | Your bots do the work (the close-up) | https://www.pexels.com/photo/4379293/ |
-| seq-zoom.jpg | And it's done. (the zoom) | Close-Up Photo of a Person Wearing an Apple Watch: https://www.pexels.com/photo/close-up-photo-of-a-person-wearing-an-apple-watch-4379289/ |
+| cliff.jpg | Free to do great things (the wide shot) | Man with a Backpack Standing on the Edge of a Cliff: https://www.pexels.com/photo/man-with-a-backpack-standing-on-the-edge-of-a-cliff-19052328/ |
+| peak.jpg | Your bots do the work (the close-up) | Silhouette of Man at Sunrise on Mountain Peak: https://www.pexels.com/photo/silhouette-of-man-at-sunrise-on-mountain-peak-33681539/ |
+| seq-zoom.jpg | And it's done. (the zoom; an Apple Watch, its screen replaced with the app's, `display.quad`) | Close-Up Photo of a Person Wearing an Apple Watch: https://www.pexels.com/photo/close-up-photo-of-a-person-wearing-an-apple-watch-4379289/ |

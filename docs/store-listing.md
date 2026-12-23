@@ -532,26 +532,35 @@ for an Apple Watch (developer.apple.com, "Screenshot specifications"), RGB PNG w
 App Store Connect takes ONE watch size, the same for every localisation, and at least one shot, at most ten: upload
 `watch-422x514/` (the size it lists first) in this order, or the folder of whichever size its page asks for.
 
-**The set is three shots of one morning**, a film's three: the wide shot, the close-up, and the zoom on the wrist, where the
-watch says the work is done and shipped. What the watch app is for is that the bots do the work and the person gets on with
-living, and the headline says so as one sentence across the three. All three are one photographer's frames of one person in
-one place (`tools/media/store/photos/free/seq-*.jpg`, Pexels, free to use, credited in `CREDITS.md`; her face is in none of
-them), so they read as one scene. **Its look is its own, not the iPhone listing's**: black, the headline on the black in Geist semibold, in two tones (the first
-line grey, the second white), and the photograph below in black and white, rising out of the black with no edge. Nothing is
-laid over a photograph: no shade, no brush, no handwriting. The only colour in the set is the app on the watch, in the third.
-(The first tries, in colour with the listing's heavy headline and brush, read as stock photographs with stickers on them.)
+**The set is three shots drawn in Blip's dots.** A film's three: the wide shot, the close-up, and the zoom on the wrist,
+where the watch says the work is done and shipped. What the watch app is for is that the bots do the work and the person gets
+on with living, and the headline says so as one sentence across the three.
+
+**Its look is its own, not the iPhone listing's.** The world is drawn the way Blip is: each photograph becomes dots on black,
+each dot as large as the light there, cream, and amber where the photograph's own light is warm (a low sun, a haze; the
+colour of Blip's antenna). The dots thin out into the black under the headline, which is Geist semibold in two tones, the
+first line grey and the second white. The one thing in the set that is not in dots is the watch's display in the third shot:
+the app, sharp and in colour. No photograph is shown as it was taken, so none reads as a stock photograph.
 
 | # | Key | Headline | The shot | The app |
 | --- | --- | --- | --- | --- |
-| 1 | wide | Free to do / **great things.** | wide: she trains on a mat in the park | none (her watch is on her wrist) |
-| 2 | close | Your bots / **do the work.** | close-up: her hands tie a lace, the watch on her wrist | none |
-| 3 | done | And it's / **done.** | zoom: her wrist, the Apple Watch filling the frame | on the watch, in colour: Code bot's face with its tick, "Done and shipped", "Code bot · Cart fix is live" |
+| 1 | wide | Free to do / **great things.** | wide: a hiker at a cliff's edge, small in an amber haze | none |
+| 2 | close | Your bots / **do the work.** | close: a figure on a peak from behind, the low sun a band of amber | none |
+| 3 | done | And it's / **done.** | zoom: a wrist, the Apple Watch a dark shape on warm dots | on the watch, sharp and in colour: Code bot's face with its tick, "Done and shipped", "Code bot · Cart fix is live" |
 
-In the third the app's screen is set onto the photograph's watch: the display's four corners are measured in the photograph
-(the watch is seen at an angle, `display.quad` in `watch.mjs`, `SHOTS_SEQ`), the photograph is turned so the watch is level,
-the photograph's own screen is covered with the glass's tone and the app is screened over it, so nothing has an edge. The
-app's screen is drawn as the watch app draws (TAILZU-I-WATCH watch/: its palette and point sizes; Inter stands in for the
-system font).
+How it is made (`watch.mjs`, `dotsPage`, `SHOTS_SEQ`):
+
+- The photographs are `tools/media/store/photos/free/` (Pexels, free to use, credited in its `CREDITS.md`): two silhouettes
+  and a wrist, no face. Silhouettes, because a halftone this small holds shapes and not texture (grass and patterned cloth
+  turned to noise).
+- A dot's size is the light of the photograph under it; `tone` sets what counts as black and white, `warm` how readily warm
+  light turns a dot amber, `at` where in the photograph the shot looks.
+- The pitch from dot to dot is a whole number of pixels at every size (3). A pitch between pixels beats against them and
+  stripes the shot, which the smallest size showed.
+- In the third the display's four corners are measured in the photograph (`display.quad`: the watch is seen at an angle), the
+  photograph is turned so the watch is level, and the app's screen is laid onto those corners over black.
+- The app's screen is drawn as the watch app draws (TAILZU-I-WATCH watch/: its palette and point sizes; Inter stands in for
+  the system font).
 
 Only the third shows the app. App Review may ask that screenshots show the app in use (guideline 2.3.3); if it does, the
 sets before this one show it in every shot.
