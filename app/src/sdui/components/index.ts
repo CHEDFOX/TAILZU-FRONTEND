@@ -38,6 +38,7 @@ import { Vanish } from "./Vanish";
 import { MentionField } from "./MentionField";
 import { LiveWords } from "./LiveWords";
 import { PersonBot } from "../bots/PersonBot";
+import { TurnHead } from "../bots/TurnHead";
 // Lists, inputs and media (pure/SPEC.md 2.6, 2.8, 2.10). Registered by registerListsInputsMedia below, not here.
 import { List } from "./List";
 import { Each } from "./Each";
@@ -83,6 +84,7 @@ export const REGISTRY: Record<string, React.ComponentType<CompProps>> = {
   BotStage, BotCrowd, Vanish, MentionField, LiveWords,
   // A person, as their own tiny bot (types.ts 3j).
   PersonBot,
+  TurnHead,
 };
 
 /**

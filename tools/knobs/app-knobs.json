@@ -470,6 +470,18 @@
     "desktop.share.text": "Some text",
     "desktop.share.tooBig": "That file is over {mb} MB, which is the most X0 Bot takes.",
     "desktop.talk.trouble": "I couldn't get that.",
+    "desktop.tasks.cancel": "Cancel",
+    "desktop.tasks.couldNot": "Couldn't start it here. Try Go again in a moment.",
+    "desktop.tasks.go": "Go",
+    "desktop.tasks.goNow": "Go now",
+    "desktop.tasks.later": "Later",
+    "desktop.tasks.more": "{n} more after this",
+    "desktop.tasks.oneMore": "1 more after this",
+    "desktop.tasks.starting": "Starting…",
+    "desktop.tasks.startingIn": "Starting in {n}s",
+    "desktop.tasks.stop": "Stop",
+    "desktop.tasks.waited": "Asked while your computer was off. Do it now?",
+    "desktop.tasks.whenBack": "Starting when you're back",
     "desktop.toast.copied": "Copied",
     "desktop.toast.copyFailed": "Couldn't copy that",
     "desktop.toast.listening": "Listening — {key} stops",
@@ -1193,8 +1205,9 @@
     "desktop.agent.handsEverywhere": true,
     "desktop.agent.historyMax": 16,
     "desktop.agent.hmm": true,
-    "desktop.agent.hmmAfterMs": 1400,
-    "desktop.agent.hmms": "[thoughtful] Hmm…|[curious] Mm, let me see…|[thoughtful] Hmm, okay…",
+    "desktop.agent.hmmAfterMs": 3000,
+    "desktop.agent.hmmEveryS": 90,
+    "desktop.agent.hmms": "[thoughtful] One sec…|[thoughtful] Right…|[curious] Ooh, good one…|[calm] Just a moment…|[thoughtful] Okay…|[curious] Interesting…|[curious] Ah…",
     "desktop.agent.instant": true,
     "desktop.agent.jobMaxSteps": 60,
     "desktop.agent.listenMaxMs": 15000,
@@ -1235,6 +1248,7 @@
     "desktop.agent.threadTurnsMax": 12,
     "desktop.agent.trustCommands": true,
     "desktop.agent.uiEvents": true,
+    "desktop.agent.uiLook": true,
     "desktop.agent.useStreamText": true,
     "desktop.agent.video": true,
     "desktop.agent.videoAudioBitrate": 32000,
@@ -1266,6 +1280,7 @@
     "desktop.auth.forceRenewMs": 30000,
     "desktop.auth.keepFreshMs": 600000,
     "desktop.auth.refreshSkewSec": 60,
+    "desktop.auth.resumeWaitMs": 12000,
     "desktop.auth.tokenLifetimeSec": 3600,
     "desktop.autoStart.default": false,
     "desktop.bars.gap": 4,
@@ -1418,6 +1433,7 @@
     "desktop.guide.inkWobble": 1.2,
     "desktop.guide.labelSize": 19,
     "desktop.guide.listenStyle": "glow+spring",
+    "desktop.guide.outCheckMs": 3000,
     "desktop.guide.peekHeight": 54,
     "desktop.guide.peekTallField": 120,
     "desktop.guide.reducedMotion": false,
@@ -1686,7 +1702,9 @@
     "desktop.pill.roamSpan": 360,
     "desktop.pill.roamSpeed": 60,
     "desktop.pill.routedMs": 8000,
+    "desktop.pill.settleMs": "3000,10000,30000,90000",
     "desktop.pill.showDone": false,
+    "desktop.pill.sightEveryMs": 30000,
     "desktop.pill.smoothing": 0.55,
     "desktop.pill.spanDb": 150,
     "desktop.pill.split": true,
@@ -1737,6 +1755,7 @@
     "desktop.rest.craneEvery": 3,
     "desktop.rest.edge": true,
     "desktop.rest.height": 64,
+    "desktop.rest.notWhileAsk": true,
     "desktop.rest.peekMs": 2300,
     "desktop.rest.walkMs": 2400,
     "desktop.rest.watchMs": 200,
@@ -1796,6 +1815,9 @@
     "desktop.stage.vanishSpecks": 12,
     "desktop.stage.wideMaxFrac": 0.55,
     "desktop.stage.wideMin": 56,
+    "desktop.startup.disableFeatures": "",
+    "desktop.startup.enableFeatures": "",
+    "desktop.startup.noGpu": false,
     "desktop.storeUpdate.enabled": true,
     "desktop.storeUpdate.maxChecksPerDay": 8,
     "desktop.storeUpdate.periodicHours": 6,
@@ -1803,7 +1825,8 @@
     "desktop.storeUpdate.retryMinutes": 45,
     "desktop.surfaces": [
       "relay",
-      "board"
+      "board",
+      "tasks"
     ],
     "desktop.surfaces.enabled": true,
     "desktop.surfaces.level": "floating",
@@ -1853,7 +1876,9 @@
     ],
     "desktop.tap.maxHoldMs": 350,
     "desktop.tap.minGapMs": 70,
+    "desktop.tap.minHoldMs": 15,
     "desktop.tap.otherKeyTtlMs": 8000,
+    "desktop.tasks.countdown": 10,
     "desktop.toast.ms": 2600,
     "desktop.tone.default": "none",
     "desktop.tones": [
@@ -2001,6 +2026,7 @@
     "desktop.wake.sureHeard": 0.85,
     "desktop.wake.tickMs": 700,
     "desktop.wake.watchMs": 60000,
+    "desktop.win.noOcclusion": true,
     "desktop.window.background": "#000000",
     "desktop.window.chatQuietMs": 12000,
     "desktop.window.clipWaitMs": 8000,
@@ -2477,9 +2503,12 @@
     "ui.Screen.answerLandAbove": 56,
     "ui.Screen.answerLandMs": 8000,
     "ui.Screen.answerSettleMs": 900,
+    "ui.Screen.endAhead": 900,
     "ui.Screen.endSlop": 80,
     "ui.Screen.keyboardGap": 16,
     "ui.Screen.paddingBottom": 120,
+    "ui.Screen.startAhead": 600,
+    "ui.Screen.startLandMs": 15000,
     "ui.SettingsLines.look": {
       "lines": [
         0.5,
@@ -2689,23 +2718,23 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1303"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1306"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:895"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:898"
     },
     "desktop.agent.handsApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1912"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1915"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:925"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:928"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2026"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2029"
     },
     "desktop.draft.quietMs": {
       "kind": "num",
@@ -2713,11 +2742,11 @@
     },
     "desktop.guide.spotKeep": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:227"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:243"
     },
     "desktop.guide.standNeck": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:551"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:540"
     },
     "desktop.hold.ms": {
       "kind": "num",
@@ -2725,7 +2754,7 @@
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:905"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:950"
     },
     "desktop.pill.askListenGlow": {
       "kind": "num",
@@ -2733,11 +2762,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1724"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1788"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1714"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1778"
     },
     "desktop.router.bots": {
       "kind": "list",

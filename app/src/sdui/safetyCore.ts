@@ -28,6 +28,8 @@ export const VOCAB1_TYPES: readonly string[] = [
   // carries a peek is the server's to decide and not safe mode's: safe mode gates TYPES, and the server only ever
   // puts a peek on Home.
   "BotTiles", "BotCard", "BotBuddy", "BotPeek", "BlipWalkOut",
+  // TurnHead is the face that turns as one component; in safe mode it draws the still face (gestures are off).
+  "TurnHead",
   "WriteOn", "LiveMark", "HeadBar",
   "LiveView", "SiteView",
   "BotStage", "BotCrowd", "Vanish", "MentionField", "LiveWords",

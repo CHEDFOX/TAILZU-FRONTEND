@@ -189,6 +189,21 @@ export const CORE_COMPONENTS = [
   "WakeListen",
   /** NOT A COMPONENT — a screen's `keepAwake`: the phone does not lock while it is on show (ScreenHost, expo-keep-awake). */
   "KeepAwake",
+  /**
+   * NOT A COMPONENT — a Screen's `on.onEndReached`: run when the page is scrolled near its end, once for each height it reaches
+   * (Screen.tsx). The Wall loads its next posts with it, so it flows on with no button.
+   */
+  "ScreenEnd",
+  /**
+   * NOT A COMPONENT — a Screen's `on.onStartReached`: run when the person scrolls near its top, once for each height, their place kept
+   * when what it asked for lands above them (Screen.tsx). Talk scrolls back through the whole chat with it.
+   */
+  "ScreenStart",
+  /**
+   * The bot's face that a finger turns, as one component (bots/TurnHead.tsx): the head from every angle on one sheet, the drag on the
+   * UI thread, home on a spring. On any page, with or without the gesture and motion blocks, so a long chat never loses it.
+   */
+  "TurnHead",
   /** NOT A COMPONENT — a Camera's `everyMs`: a picture every few seconds by itself, each one `onComplete` (Camera.tsx). */
   "CameraEvery",
   /** NOT A COMPONENT — the action `sendFile`: a file the phone already has (a Camera's picture) to one of our paths (media.ts). */

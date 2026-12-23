@@ -47,6 +47,8 @@ export interface CallSpec {
   onIdle?: ActionRef;
   onFallback?: ActionRef;
   onBlocked?: ActionRef;
+  /** Where to write, in plain words, why the live call could not start or hold, just before `onFallback` runs (a screen says it). */
+  whyPath?: string;
 }
 
 /** What the action needs of the screen that ran it. */
@@ -57,6 +59,21 @@ export interface CallIO {
 }
 
 const warn = (what: string, e: unknown) => console.warn(`[Tailzu][call] ${what}: ${errorDetail(e)}`);
+
+/**
+ * WHY THE LAST LIVE CALL COULD NOT START OR HOLD, in plain words, for the screen (CallSpec.whyPath): a call that falls back says
+ * nothing by itself, and on a screen with no turn call to fall back to the person is owed the reason.
+ */
+let why = "";
+const because = (w: string): void => { why = w; };
+/** What a fall back says, by the reason the call gave. */
+export const WHY_WORDS: Readonly<Record<string, string>> = {
+  slow: "the voice service took too long to answer",
+  no_sdp: "the voice service gave no answer",
+  connect: "the connection couldn't be made from this network",
+  answer: "the phone couldn't use the voice service's answer",
+  dropped: "the call dropped",
+};
 
 /**
  * Is the app behind something right now? A call is the foreground's: its microphone must never be left open with nobody
@@ -153,7 +170,7 @@ async function openMic(owner: object): Promise<Ready | null> {
   // session and close the keyboard's Live Activity for nothing, so it is asked first.
   if (isFlowActive()) {
     endFlowSession();
-    if (isFlowActive()) return null;
+    if (isFlowActive()) { because("the keyboard's Flow is holding the microphone"); return null; }
   }
   // A live dictation on this screen, or a sound playing, may hold the microphone too.
   voiceStop(owner);
@@ -166,10 +183,11 @@ async function openMic(owner: object): Promise<Ready | null> {
   const has = callAudio("prepare", { aec: want });
   if (want === "soft" && has === "hw") {
     warn("echo canceller", new Error("this phone needs the software one; the next start of the app has it"));
+    because("this phone needs X0 closed fully and opened again once for live calls");
     return null;
   }
   const rtc = loadWebrtc();
-  if (!rtc) return null;
+  if (!rtc) { because("this version of X0 can't hold a live call"); return null; }
   callAudio("begin");
   let stream: MediaStreamLike | null = null;
   let pc: PeerLike | null = null;
@@ -190,6 +208,7 @@ async function openMic(owner: object): Promise<Ready | null> {
     return { rtc, pc, dc, stream, sdp };
   } catch (e) {
     warn("microphone", e);
+    because(`the microphone couldn't be opened for a live call (${errorDetail(e).slice(0, 80)})`);
     try { for (const t of stream?.getTracks() ?? []) t.stop(); } catch { /* gone */ }
     try { pc?.close(); } catch { /* gone */ }
     callAudio("end");
@@ -343,8 +362,15 @@ interface Start {
 
 let starting: Start | null = null;
 
+/** The reason, written where the screen asked, then its fallback. */
+async function fallBack(a: CallSpec, io: CallIO, w?: string): Promise<void> {
+  if (a.whyPath) io.set(a.whyPath, w || why || "it couldn't start");
+  await io.run(a.onFallback);
+}
+
 export async function voiceCall(a: CallSpec, io: CallIO): Promise<void> {
-  if (!hasBinaryFeature("realtimeCall")) { await io.run(a.onFallback); return; }
+  why = "";
+  if (!hasBinaryFeature("realtimeCall")) { await fallBack(a, io, "this version of X0 can't hold a live call"); return; }
   if (!(await micGranted())) { await io.run(a.onBlocked); return; }
   // A second tap, while the first call is still opening its microphone: the one in front is told to let go and waited for, so
   // only ever one microphone is open and no call is left orphaned with it. Asked here, after the permission, because that is
@@ -384,7 +410,7 @@ export async function voiceCall(a: CallSpec, io: CallIO): Promise<void> {
   }
   dropCall(slot);
   if (gone) { stopWatch(); letGo(ready); return; }
-  if (!ready) { stopWatch(); await io.run(a.onFallback); return; }
+  if (!ready) { stopWatch(); await fallBack(a, io); return; }
   if (left || away()) {
     // Nothing has been sent to the server yet: the call simply waits for a tap, as it does when the app goes mid-call.
     stopWatch();
@@ -418,6 +444,11 @@ export async function voiceCall(a: CallSpec, io: CallIO): Promise<void> {
   } catch (e) {
     // Any refusal at all is "carry on turn by turn": the server has already said why in its own log.
     warn("live", e);
+    // The server's own words for why, when it gave some ("A live conversation is already on.", the voice service's refusal).
+    // Read by its shape (client/errors.ts HttpError.server), not its class: this file is loaded where the client is a stand-in.
+    const server = (e as { server?: { message?: unknown } } | null)?.server;
+    const said = typeof server?.message === "string" && server.message ? server.message : errorDetail(e).slice(0, 120);
+    because(`the server said: ${said}`);
     fall(c, "refused");
     return;
   }
@@ -606,10 +637,10 @@ function finish(c: Live): boolean {
 }
 
 /** It could not start, or it broke before the bot was heard: the turn call takes over, with no tap from the person. */
-function fall(c: Live, why: string): void {
+function fall(c: Live, reason: string): void {
   if (!finish(c)) return;
-  console.warn(`[Tailzu][call] turn call takes over (${why})`);
-  void c.io.run(c.a.onFallback);
+  console.warn(`[Tailzu][call] turn call takes over (${reason})`);
+  void fallBack(c.a, c.io, reason === "refused" ? why : WHY_WORDS[reason] ?? reason);
 }
 
 /** The media closed and we did not close it: the call's own view says whether it is over or carries on turn by turn. */
@@ -622,7 +653,7 @@ function closed(c: Live): void {
       c.io.set(c.a.phasePath, "ended");
       await c.io.run(c.a.onEnded);
     } else {
-      await c.io.run(c.a.onFallback);
+      await fallBack(c.a, c.io, WHY_WORDS.dropped);
     }
   })();
 }
