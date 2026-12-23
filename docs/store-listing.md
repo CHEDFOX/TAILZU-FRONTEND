@@ -544,8 +544,8 @@ the app, sharp and in colour. No photograph is shown as it was taken, so none re
 
 | # | Key | Headline | The shot | The app |
 | --- | --- | --- | --- | --- |
-| 1 | wide | Free to do / **great things.** | wide: a hiker at a cliff's edge, small in an amber haze | a tiny Live Activity at the foot: Code bot, "Fixing the cart", the stage bar at its second stage |
-| 2 | close | Your bots / **do the work.** | close: a figure on a peak from behind, the low sun a band of amber | the same, further on: "Shipping", the bar at its last stage |
+| 1 | wide | Free to do / **great things.** | wide: a hiker at a cliff's edge, small in an amber haze | a tiny Live Activity at the foot: Travel bot, "Booking the train home", its stage bar in its blue |
+| 2 | close | Your bots / **do the work.** | close: a figure on a peak from behind, the low sun a band of amber | another: Plan Ease, "Planning tomorrow", its stage bar in its ochre |
 | 3 | done | And it's / **done.** | zoom: a wrist seen from above, the Apple Watch square on: a silver case and a white band in the dots | on the watch, sharp and in colour: Code bot's face with its tick, "Done and shipped", "Code bot · Cart fix is live" |
 
 How it is made (`watch.mjs`, `dotsPage`, `SHOTS_SEQ`):
@@ -563,9 +563,11 @@ How it is made (`watch.mjs`, `dotsPage`, `SHOTS_SEQ`):
 - The app's screen is drawn as the watch app draws (TAILZU-I-WATCH watch/: its palette and point sizes; Inter stands in for
   the system font).
 
-The Live Activity in the first two is the job as it goes (`live` in `SHOTS_SEQ`): the bot's face with its working dot, what
-it is doing, and the app's own stage bar, sharp over the dots like the watch's display. So the three tell one job: being
-fixed, being shipped, done. Only the third shows the watch app's screen whole. App Review may ask that screenshots show the
+The Live Activity in the first two is a job as it goes (`live` in `SHOTS_SEQ`): the bot's face with its working dot, what
+it is doing, and the app's own stage bar in the bot's colour, sharp over the dots like the watch's display. In the
+landscapes they are the bots for a day out, Travel bot and Plan Ease, never Xode: nobody on a cliff is thinking about code.
+So the three show three bots at work for one person: a train being booked, tomorrow being planned, and on the wrist a fix
+shipped. Only the third shows the watch app's screen whole. App Review may ask that screenshots show the
 app in use (guideline 2.3.3); if it does, the sets before this one show it in every shot.
 
 `SET=free node tools/media/store/watch.mjs` makes the set before this one (five photographs of people out doing things, a

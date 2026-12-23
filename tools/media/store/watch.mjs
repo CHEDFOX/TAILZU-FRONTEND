@@ -193,8 +193,8 @@ const SCENES = path.join(HERE, "photos/free");
  *   warm            how readily its warm light turns the dots amber; tone: its light before it becomes dots
  */
 const SHOTS_SEQ = [
-  { key: "wide", dots: true, scene: "cliff.jpg", at: [0.5, 0.2], warm: 2.6, tone: { lo: 0.1, hi: 0.82, gamma: 1.1 }, title: "Free to do\n*great things.*", live: { text: "Fixing the cart", done: 1 } },
-  { key: "close", dots: true, scene: "peak.jpg", at: [0.5, 1], warm: 2.6, tone: { lo: 0.04, hi: 0.8, gamma: 0.95 }, title: "Your bots\n*do the work.*", live: { text: "Shipping", done: 4 } },
+  { key: "wide", dots: true, scene: "cliff.jpg", at: [0.5, 0.2], warm: 2.6, tone: { lo: 0.1, hi: 0.82, gamma: 1.1 }, title: "Free to do\n*great things.*", live: { bot: "travel", text: "Booking the train home", done: 2 } },
+  { key: "close", dots: true, scene: "peak.jpg", at: [0.5, 1], warm: 2.6, tone: { lo: 0.04, hi: 0.8, gamma: 0.95 }, title: "Your bots\n*do the work.*", live: { bot: "plan", text: "Planning tomorrow", done: 3 } },
   // The watch seen square on (photos/watch/wear-talk.jpg: a silver case and a white band), so its display is an upright
   // rectangle and its case a clean bright ring in the dots. One seen at an angle gave a skewed screen in a dark blob.
   { key: "done", dots: true, photo: "wear-talk.jpg", dir: path.join(HERE, "photos/watch"), title: "And it's\n*done.*", time: "9:41", done: true,
@@ -435,13 +435,18 @@ function dotsPage(shot, w, h, screen) {
       </div></div>`;
   }
   const G = shot.glow, T = shot.tone ?? {};
-  // live: the job as a Live Activity would show it, small and sharp at the foot of the shot: the bot's face with its working
-  // dot, what it is doing, and the job's stage bar (the app's own, NowView's). done: how many of its five stages are behind it.
+  // live: a job as a Live Activity would show it, small and sharp at the foot of the shot: the bot's face with its working
+  // dot, what it is doing, and the job's stage bar (the app's own, NowView's), in the bot's colour. done: how many of its five
+  // stages are behind it. In the landscapes it is the bots for a day out (Travel bot, Plan Ease), not Xode: nobody on a cliff
+  // is thinking about a cart's rounding.
   const L = shot.live, k = w / 211 * 0.7;
+  // Each bot's own colour, as the watch app lifts it for a dark ground (Theme.swift, BotInk: 28% toward white).
+  const tint = { code: [128, 159, 113], travel: [116, 151, 174], plan: [174, 148, 94], keybot: [193, 134, 113] }[L ? L.bot : "code"];
+  const ink = `rgb(${tint.join(",")})`, soft = (a) => `rgba(${tint.join(",")},${a})`;
   const live = L ? `<div style="position:absolute;left:50%;bottom:${h * 0.05}px;transform:translateX(-50%);display:flex;align-items:center;gap:${7 * k}px;padding:${5 * k}px ${11 * k}px ${5 * k}px ${5 * k}px;border-radius:999px;background:rgba(8,8,8,.94);box-shadow:0 0 0 ${Math.max(0.5, 0.6 * k)}px rgba(255,255,255,.16),0 ${6 * k}px ${18 * k}px rgba(0,0,0,.55);font-family:Inter,sans-serif;color:#fff;white-space:nowrap">
-      <div style="position:relative;flex:none;width:${20 * k}px;height:${20 * k}px"><img src="${FACE("code")}" style="width:100%;height:100%;display:block"><span style="position:absolute;right:${-1 * k}px;top:${-1 * k}px;width:${5 * k}px;height:${5 * k}px;border-radius:50%;background:${X0.code};box-shadow:0 0 0 ${2 * k}px rgba(128,159,113,.25)"></span></div>
+      <div style="position:relative;flex:none;width:${20 * k}px;height:${20 * k}px"><img src="${FACE(L.bot)}" style="width:100%;height:100%;display:block"><span style="position:absolute;right:${-1 * k}px;top:${-1 * k}px;width:${5 * k}px;height:${5 * k}px;border-radius:50%;background:${ink};box-shadow:0 0 0 ${2 * k}px ${soft(0.25)}"></span></div>
       <div style="font-size:${10.5 * k}px;font-weight:600;letter-spacing:-.1px">${L.text}</div>
-      <div style="display:flex;gap:${2 * k}px;margin-left:${2 * k}px">${[0, 1, 2, 3, 4].map((n) => `<div style="width:${9 * k}px;height:${3.5 * k}px;border-radius:${2 * k}px;background:${n < L.done ? X0.code : n === L.done ? `repeating-linear-gradient(135deg,${X0.code} 0 ${1.5 * k}px,rgba(128,159,113,.5) ${1.5 * k}px ${3 * k}px)` : X0.line}"></div>`).join("")}</div>
+      <div style="display:flex;gap:${2 * k}px;margin-left:${2 * k}px">${[0, 1, 2, 3, 4].map((n) => `<div style="width:${9 * k}px;height:${3.5 * k}px;border-radius:${2 * k}px;background:${n < L.done ? ink : n === L.done ? `repeating-linear-gradient(135deg,${ink} 0 ${1.5 * k}px,${soft(0.5)} ${1.5 * k}px ${3 * k}px)` : X0.line}"></div>`).join("")}</div>
     </div>` : "";
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     @font-face{font-family:"Inter";font-weight:100 900;src:url(${url(path.join(F, "Inter-latin.woff2"))}) format("woff2")}
