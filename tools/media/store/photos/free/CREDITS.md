@@ -22,4 +22,4 @@ shown as it was taken. No face is in any of them: two silhouettes, and a wrist.
 | --- | --- | --- |
 | cliff.jpg | Free to do great things (the wide shot) | Man with a Backpack Standing on the Edge of a Cliff: https://www.pexels.com/photo/man-with-a-backpack-standing-on-the-edge-of-a-cliff-19052328/ |
 | peak.jpg | Your bots do the work (the close-up) | Silhouette of Man at Sunrise on Mountain Peak: https://www.pexels.com/photo/silhouette-of-man-at-sunrise-on-mountain-peak-33681539/ |
-| seq-zoom.jpg | And it's done. (the zoom; an Apple Watch, its screen replaced with the app's, `display.quad`) | Close-Up Photo of a Person Wearing an Apple Watch: https://www.pexels.com/photo/close-up-photo-of-a-person-wearing-an-apple-watch-4379289/ |
+| ../watch/wear-talk.jpg | And it's done. (the zoom; an Apple Watch seen square on, its screen replaced with the app's) | Person Sitting Wearing Black and White Apple Watch: https://www.pexels.com/photo/person-sitting-wearing-black-and-white-apple-watch-11322934/ |

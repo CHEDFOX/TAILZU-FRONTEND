@@ -195,8 +195,11 @@ const SCENES = path.join(HERE, "photos/free");
 const SHOTS_SEQ = [
   { key: "wide", dots: true, scene: "cliff.jpg", at: [0.5, 0.2], warm: 2.6, tone: { lo: 0.1, hi: 0.82, gamma: 1.1 }, title: "Free to do\n*great things.*" },
   { key: "close", dots: true, scene: "peak.jpg", at: [0.5, 1], warm: 2.6, tone: { lo: 0.04, hi: 0.8, gamma: 0.95 }, title: "Your bots\n*do the work.*" },
-  { key: "done", dots: true, photo: "seq-zoom.jpg", dir: SCENES, title: "And it's\n*done.*", time: "9:41", done: true, warm: 5.5, tone: { lo: 0.2, hi: 0.62, gamma: 0.8 }, glow: { x: 0.5, y: 0.645, r: 0.3, haze: 0.14 },
-    display: { size: [2400, 1600], quad: [[730.3, 683.2], [971.4, 843.0], [684.5, 1122.5], [491.0, 908.5]], glass: "#19191a" }, view: { w: 0.43, y: 0.52, turn: -42 } },
+  // The watch seen square on (photos/watch/wear-talk.jpg: a silver case and a white band), so its display is an upright
+  // rectangle and its case a clean bright ring in the dots. One seen at an angle gave a skewed screen in a dark blob.
+  { key: "done", dots: true, photo: "wear-talk.jpg", dir: path.join(HERE, "photos/watch"), title: "And it's\n*done.*", time: "9:41", done: true,
+    warm: 3.2, tone: { lo: 0.1, hi: 0.8, gamma: 0.9 }, glow: { x: 0.5, y: 0.645, r: 0.3, haze: 0.14 },
+    display: { size: [3200, 4798], c: [1648, 2076], ax: 0.65, ay: 89.76, a: 199.6, b: 243, glass: "#000000" }, view: { w: 0.44, y: 0.55 } },
 ];
 // SET=free and SET=worn make the sets before it instead.
 const SHOTS = { free: SHOTS_FREE, worn: SHOTS_WORN }[process.env.SET] ?? SHOTS_SEQ;

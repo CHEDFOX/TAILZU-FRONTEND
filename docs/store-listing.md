@@ -546,7 +546,7 @@ the app, sharp and in colour. No photograph is shown as it was taken, so none re
 | --- | --- | --- | --- | --- |
 | 1 | wide | Free to do / **great things.** | wide: a hiker at a cliff's edge, small in an amber haze | none |
 | 2 | close | Your bots / **do the work.** | close: a figure on a peak from behind, the low sun a band of amber | none |
-| 3 | done | And it's / **done.** | zoom: a wrist, the Apple Watch a dark shape on warm dots | on the watch, sharp and in colour: Code bot's face with its tick, "Done and shipped", "Code bot · Cart fix is live" |
+| 3 | done | And it's / **done.** | zoom: a wrist seen from above, the Apple Watch square on: a silver case and a white band in the dots | on the watch, sharp and in colour: Code bot's face with its tick, "Done and shipped", "Code bot · Cart fix is live" |
 
 How it is made (`watch.mjs`, `dotsPage`, `SHOTS_SEQ`):
 
@@ -557,8 +557,9 @@ How it is made (`watch.mjs`, `dotsPage`, `SHOTS_SEQ`):
   light turns a dot amber, `at` where in the photograph the shot looks.
 - The pitch from dot to dot is a whole number of pixels at every size (3). A pitch between pixels beats against them and
   stripes the shot, which the smallest size showed.
-- In the third the display's four corners are measured in the photograph (`display.quad`: the watch is seen at an angle), the
-  photograph is turned so the watch is level, and the app's screen is laid onto those corners over black.
+- In the third the watch is one seen square on (`photos/watch/wear-talk.jpg`), so its display is an upright rectangle and its
+  case a clean bright ring in the dots; where the display is was measured in the photograph (`display`), and the app's screen
+  is laid onto it over black. A watch seen at an angle was tried first: its screen came out skewed, in a dark blob.
 - The app's screen is drawn as the watch app draws (TAILZU-I-WATCH watch/: its palette and point sizes; Inter stands in for
   the system font).
 
