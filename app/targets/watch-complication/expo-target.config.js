@@ -10,8 +10,10 @@ module.exports = {
   type: "watch-widget",
   name: "X0Complication",
   displayName: "X0",
-  // Must sit under the watch app's id (watch/expo-target.config.js ".watchkitapp").
-  bundleIdentifier: ".watchkitapp.complication",
+  // Must sit under the watch app's id (watch/expo-target.config.js ".watchkitapp"). ".widget", not ".complication":
+  // Apple refuses to register com.tulmi.app.watchkitapp.complication to the team ("is not available"), in the
+  // developer portal as from EAS, so that name cannot be used.
+  bundleIdentifier: ".watchkitapp.widget",
   deploymentTarget: "10.0",
   frameworks: ["SwiftUI", "WidgetKit"],
   entitlements: {
