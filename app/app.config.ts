@@ -204,9 +204,12 @@ const config: ExpoConfig = {
   // Reminders, Focus, motion, sleep, arrival reminders and attestation (perms2/SPEC.md). The
   // lookup only sees the LIVE version, never an approved one not yet released: check App
   // Store Connect too. 8.9.1 was approved and its train closed the same way (7 Dec 2026, errors
-  // 90186 / 90062), so 8.9.2 was the visor icon and the glasses launch. 8.9.3 is this one:
-  // the native splash plain black on both platforms, and the launch's motion from the server.
-  version: "8.9.3",
+  // 90186 / 90062), so 8.9.2 was the visor icon and the glasses launch. 8.9.3 was the native
+  // splash plain black on both platforms, and the launch's motion from the server.
+  // 8.9.3 was approved and its train closed too (23 Dec 2026, errors 90186 / 90062, build 95 refused), so 8.9.4 is this
+  // one: the Apple Watch app (app/targets/watch, TAILZU-I-WATCH) and its complication, and the phone's hand-over of the
+  // sign-in to it.
+  version: "8.9.4",
   orientation: "portrait",
   // TWO SCHEMES, and the second one is why Google sign-in returns to the app.
   //
