@@ -6,7 +6,7 @@ The watch app is written in TAILZU-I-WATCH and copied in by `node tools/watch-sy
 differ). This phone makes the watch a key once (`POST /v1/auth/desktop/key`, "Apple Watch") when a paired watch has X0 on it,
 and hands it over by WatchConnectivity; the watch trades it for a session of its own. Sign-out removes the key and tells the
 watch. No server change. Before the first store build with it: signing for `com.tulmi.app.watchkitapp` and
-`com.tulmi.app.watchkitapp.complication` (the release builds are non-interactive), and Apple Watch screenshots in App Store Connect.
+`com.tulmi.app.watchkitapp.widget` (the release builds are non-interactive), and Apple Watch screenshots in App Store Connect.
 
 Holds: `targets/watch/`, `targets/watch-complication/`, `src/watch/` (`watchLinkCore.ts` + test, `watchLink.ts`),
 `src/widgets/quickAccess.ts`, `modules/tulmi-bridge/ios/WatchLink.swift` and its three functions (`setWatchLink`, `watchState`,
