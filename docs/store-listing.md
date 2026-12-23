@@ -536,14 +536,16 @@ App Store Connect takes ONE watch size, the same for every localisation, and at 
 watch says the work is done and shipped. What the watch app is for is that the bots do the work and the person gets on with
 living, and the headline says so as one sentence across the three. All three are one photographer's frames of one person in
 one place (`tools/media/store/photos/free/seq-*.jpg`, Pexels, free to use, credited in `CREDITS.md`; her face is in none of
-them), so they read as one scene. Headlines are in the listing's look (heavy Geist, the last words by hand in Caveat over the
-clay brush).
+them), so they read as one scene. **Its look is its own, not the iPhone listing's**: black, the headline on the black in Geist semibold, in two tones (the first
+line grey, the second white), and the photograph below in black and white, rising out of the black with no edge. Nothing is
+laid over a photograph: no shade, no brush, no handwriting. The only colour in the set is the app on the watch, in the third.
+(The first tries, in colour with the listing's heavy headline and brush, read as stock photographs with stickers on them.)
 
 | # | Key | Headline | The shot | The app |
 | --- | --- | --- | --- | --- |
-| 1 | wide | Free to do *great things* | wide: she trains on a mat in the park. The photograph keeps its width, and fades at its top into a soft dark copy of itself for the headline | none (her watch is on her wrist) |
-| 2 | close | Your bots do *the work* | close-up: her hands tie a lace, the watch on her wrist | none |
-| 3 | done | And it's *done.* | zoom: her wrist, the Apple Watch filling the frame | on the watch: Code bot's face with its tick, "Done and shipped", "Code bot · Cart fix is live" |
+| 1 | wide | Free to do / **great things.** | wide: she trains on a mat in the park | none (her watch is on her wrist) |
+| 2 | close | Your bots / **do the work.** | close-up: her hands tie a lace, the watch on her wrist | none |
+| 3 | done | And it's / **done.** | zoom: her wrist, the Apple Watch filling the frame | on the watch, in colour: Code bot's face with its tick, "Done and shipped", "Code bot · Cart fix is live" |
 
 In the third the app's screen is set onto the photograph's watch: the display's four corners are measured in the photograph
 (the watch is seen at an angle, `display.quad` in `watch.mjs`, `SHOTS_SEQ`), the photograph is turned so the watch is level,

@@ -191,12 +191,10 @@ const SCENES = path.join(HERE, "photos/free");
  * watch is seen at an angle) and the photograph is turned so the watch is level.
  */
 const SHOTS_SEQ = [
-  // band: the wide shot keeps its width. The photograph sits below the top 0.3 of the shot, all of its height in view, and
-  // fades at its top into a soft, dark copy of itself, where the headline is.
-  { key: "wide", scene: "seq-wide.jpg", pos: "72% 50%", band: 0.3, title: "Free to do\n*great things*" },
-  { key: "close", scene: "seq-laces.jpg", pos: "73% 50%", title: "Your bots\ndo *the work*" },
-  { key: "done", cinema: true, photo: "seq-zoom.jpg", dir: SCENES, title: "And it's\n*done.*", time: "9:41", done: true,
-    display: { size: [2400, 1600], quad: [[730.3, 683.2], [971.4, 843.0], [684.5, 1122.5], [491.0, 908.5]], glass: "#19191a" }, view: { w: 0.47, y: 0.63 } },
+  { key: "wide", noir: true, scene: "seq-wide.jpg", pos: "62% 50%", title: "Free to do\n*great things.*" },
+  { key: "close", noir: true, scene: "seq-laces.jpg", pos: "62% 40%", title: "Your bots\n*do the work.*" },
+  { key: "done", noir: true, photo: "seq-zoom.jpg", dir: SCENES, title: "And it's\n*done.*", time: "9:41", done: true,
+    display: { size: [2400, 1600], quad: [[730.3, 683.2], [971.4, 843.0], [684.5, 1122.5], [491.0, 908.5]], glass: "#19191a" }, view: { w: 0.43, y: 0.52, turn: -42 } },
 ];
 // SET=free and SET=worn make the sets before it instead.
 const SHOTS = { free: SHOTS_FREE, worn: SHOTS_WORN }[process.env.SET] ?? SHOTS_SEQ;
@@ -295,7 +293,7 @@ function cornersOf(D) {
   return [pt(-1, -1), pt(1, -1), pt(1, 1), pt(-1, 1)];
 }
 /** The photograph with the app on its watch, and nothing over it: turned, scaled and placed as view says. */
-function wornLayer(shot, w, h, screen, filter, pad = 0) {
+function wornLayer(shot, w, h, screen, filter, pad = 0, photoOnly = false) {
   const D = shot.display, V = shot.view, W = w + 2 * pad, H = h + 2 * pad, q = cornersOf(D);
   const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
   const c = [0, 1].map((n) => (q[0][n] + q[1][n] + q[2][n] + q[3][n]) / 4), width = (len(q[0], q[1]) + len(q[3], q[2])) / 2;
@@ -308,9 +306,9 @@ function wornLayer(shot, w, h, screen, filter, pad = 0) {
     if (px < 0 || py < 0 || px > D.size[0] || py > D.size[1]) throw new Error(`${shot.key}: the photograph does not cover the shot (${Math.round(px)}, ${Math.round(py)})`);
   }
   return `
-    <div style="position:absolute;inset:${-pad}px;overflow:hidden;filter:${filter}">
+    <div style="position:absolute;inset:${-pad}px;overflow:hidden;${photoOnly ? "" : `filter:${filter}`}">
       <div style="position:absolute;left:0;top:0;width:${D.size[0]}px;height:${D.size[1]}px;transform-origin:0 0;transform:matrix(${[k * co, k * si, -k * si, k * co, tx, ty].join(",")})">
-        <img src="${url(path.join(shot.dir ?? PHOTOS, shot.photo))}" style="position:absolute;left:0;top:0;width:${D.size[0]}px;height:${D.size[1]}px">
+        <img src="${url(path.join(shot.dir ?? PHOTOS, shot.photo))}" style="position:absolute;left:0;top:0;width:${D.size[0]}px;height:${D.size[1]}px;${photoOnly ? `filter:${filter}` : ""}">
         <div style="position:absolute;left:0;top:0;width:422px;height:514px;transform-origin:0 0;transform:matrix3d(${onto(q, 422, 514).join(",")})">
           <div style="position:absolute;inset:-12px;border-radius:86px;background:${D.glass};filter:blur(5px)"></div>
           <img src="${screen}" style="position:absolute;left:0;top:0;width:422px;height:514px;border-radius:74px;mix-blend-mode:screen;filter:brightness(1.12)">
@@ -402,8 +400,33 @@ function scenePage(shot, w, h, screen) {
     <script>window.place = function () {};</script></body></html>`;
 }
 
+/**
+ * NOIR: the three shots as a film would title them. Black, the headline on the black in two tones (grey, then white), and
+ * the photograph below it in black and white, rising out of the black with no edge. The only colour in the set is the
+ * app on the watch, in the third. Nothing is laid over a photograph: no shade, no brush, no handwriting.
+ */
+function noirPage(shot, w, h, screen) {
+  const top = h * 0.27, ph = h - top, pad = w * 0.085, grade = "grayscale(1) contrast(1.16) brightness(.92)";
+  // *words* are white, the rest grey: the sentence's weight falls on its end.
+  const tone = (t) => t.split("\n").map((l) => l.replace(/\*([^*]+)\*/g, `<span style="color:#fff">$1</span>`)).join("<br>");
+  const photo = shot.display
+    ? wornLayer(shot, w, ph, screen, grade, 0, true)
+    : `<div style="position:absolute;inset:0;background:url(${url(path.join(SCENES, shot.scene))}) ${shot.pos ?? "center"}/cover no-repeat;filter:${grade}"></div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box;margin:0;padding:0} html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
+    body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>
+    <div style="position:absolute;left:0;right:0;top:${top}px;height:${ph}px;overflow:hidden">${photo}
+      <div style="position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 55%,transparent 55%,rgba(0,0,0,.55) 100%)"></div>
+    </div>
+    <div style="position:absolute;left:0;right:0;top:${top - 1}px;height:${h * 0.16}px;background:linear-gradient(180deg,#000 0%,rgba(0,0,0,.6) 45%,rgba(0,0,0,0) 100%)"></div>
+    ${GRAIN(0.09)}
+    <h1 style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.068}px;font-family:Geist,sans-serif;font-weight:600;font-size:${w * 0.108}px;line-height:1.08;letter-spacing:-.035em;color:rgba(255,255,255,.5)">${tone(shot.title)}</h1>
+    <script>window.place = function () {};</script></body></html>`;
+}
+
 /** A watch shot: the backdrop, the title, and the watch. The hero: the photograph and the title alone. */
 function shotPage(shot, w, h, screen) {
+  if (shot.noir) return noirPage(shot, w, h, screen);
   if (shot.scene || shot.cinema) return scenePage(shot, w, h, screen);
   const pad = w * 0.075, ink = (LOOK === "paper" || LOOK === "card") && !shot.hero ? "#0A0A0A" : "#fff";
   const bg = backdrop(shot, w, h, screen);
