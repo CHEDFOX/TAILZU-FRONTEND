@@ -2725,7 +2725,7 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1327"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1333"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
@@ -2733,7 +2733,7 @@
     },
     "desktop.agent.handsApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1942"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1948"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
@@ -2741,7 +2741,7 @@
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2056"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2068"
     },
     "desktop.draft.quietMs": {
       "kind": "num",
@@ -2749,7 +2749,7 @@
     },
     "desktop.guide.spotKeep": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:305"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/body.js:308"
     },
     "desktop.guide.standNeck": {
       "kind": "num",
