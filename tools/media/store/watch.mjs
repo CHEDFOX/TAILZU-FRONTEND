@@ -7,17 +7,17 @@
 //                                where they are made, below); 422 x 514, Ultra 3 and 4, is the one it lists first
 //   watch-frame/ios-6.9.png      1320 x 2868, and ios-6.5.png 1284 x 2778: the iPhone frame for the watch, in build.mjs's look
 //
-// App Store Connect takes ONE watch size for every localisation: upload one folder, in its order. Each is the listing's look
-// on a photograph (photos/watch/, from Pexels, credited there), blurred a little and tinted: a title (heavy Geist, one word by
-// hand in Caveat over the clay brush) and one watch, its case alone, its display the app exactly as it is: black, the time,
-// and Blip in a moment of his move, or Now, or the watch face with X0's complications. Nothing is laid over the app. The
-// first is the hero: a person looking at their watch, tinted and softened, and the title alone.
+// App Store Connect takes ONE watch size for every localisation: upload one folder, in its order. The set is "free to do
+// great things" (SHOTS_FREE): a photograph of someone out doing something, sharp and full bleed (photos/free/, from Pexels,
+// credited there), a large headline in the listing's look (heavy Geist, the last word by hand in Caveat over the clay
+// brush), and one watch, its case alone, with the app on its display exactly as it is. SET=worn makes the set before it
+// (SHOTS_WORN): the app set onto photographs of watches on wrists.
 //
 // The app's parts are drawn as the watch app draws them (TAILZU-I-WATCH watch/: NowView, Theme, BlipView): its palette and
 // point sizes at the watch's 2x; Blip by the desktop's own figure and dither and the app's moves (watch-blip.js). The watch
 // app's text is the system font; Inter stands in for it.
 // The iPhone frame is build.mjs's look: white paper, the heavy Geist headline with one word by hand over the brush in ink
-// (it is no one bot's), and the Talk photograph, Blip on its watch, as a tall panel.
+// (it is no one bot's), and the Talk shot's photograph as a tall panel, the watch upright on it.
 //
 // Needs Playwright's Chromium (as build.mjs).
 import fs from "node:fs";
@@ -146,7 +146,7 @@ function faceHtml(w, h, time) {
  * The shots, in their order: the photograph behind, the title (the *word* by hand), and the app on the watch's display.
  * Blip's are a moment of a move: the move, seconds into it, the voice (0..1).
  */
-const SHOTS = [
+const SHOTS_WORN = [
   // Each is a photograph of a watch on a wrist with the app set onto its display. display: where that display is in the
   // photograph, measured from the screen the photograph shows (c: its centre; ax, ay: the angles of its x and y axes, in
   // degrees, y down; a, b: its half width and half height along them; all in the photograph's pixels) and the tone of its
@@ -164,6 +164,28 @@ const SHOTS = [
   { key: "face", photo: "wear-palm.jpg", title: "On your watch *face*", time: "7:15", face: true,
     display: { size: [2400, 4265], c: [960, 2201.25], ax: 30.6, ay: 120.6, a: 234, b: 285, glass: "#010409" }, view: { w: 0.44, y: 0.685 } },
 ];
+
+/**
+ * FREE TO DO GREAT THINGS: the set that is uploaded. Each is a photograph of someone out doing something (photos/free/,
+ * Pexels, credited there; figures small, from behind or in silhouette, no face to be recognised), sharp and full bleed, a
+ * headline about what the watch app is for (the bots do the work, you get on with living), and one watch, its case alone,
+ * with the app on it exactly as it is.
+ *   scene, pos, zoom   the photograph, where in it the shot looks (CSS background-position), and how far in (background-size)
+ *   ink                "dark" on a bright photograph; light otherwise
+ *   watch              the watch: its centre (cx, cy, shares of the shot), its case's width (a share of the shot's), its tilt
+ */
+const SHOTS_FREE = [
+  { key: "free", scene: "leap.jpg", pos: "50% 52%", title: "Free to do\n*great things*", sub: "Your bots handle the rest.", time: "6:12",
+    blip: { move: "listen", t: 0.62, v: 0.85, size: 0.62, foot: 0.07 }, watch: { cx: 0.77, cy: 0.79, w: 0.37, rot: 7 } },
+  { key: "talk", scene: "cliff.jpg", pos: "30% 40%", title: "Say it.\nIt's *done.*", time: "8:42",
+    blip: { move: "listen", t: 0.62, v: 0.85, size: 0.62, foot: 0.07 }, watch: { cx: 0.69, cy: 0.7, w: 0.5, rot: 6 } },
+  { key: "now", scene: "surf.jpg", pos: "100% 50%", zoom: "130% auto", title: "One tap.\n*Decided.*", time: "11:26", now: "question", watch: { cx: 0.69, cy: 0.7, w: 0.5, rot: 6 } },
+  { key: "bots", scene: "run.jpg", pos: "100% 100%", zoom: "140% auto", ink: "dark", title: "They work.\nYou *live.*", time: "5:48", now: "bots", watch: { cx: 0.71, cy: 0.71, w: 0.5, rot: 6 } },
+  { key: "face", scene: "peak.jpg", pos: "100% 81%", zoom: "135% auto", title: "Great things,\non your *wrist.*", time: "7:15", face: true, watch: { cx: 0.69, cy: 0.7, w: 0.5, rot: 6 } },
+];
+// SET=worn makes the set before it instead: the app set onto photographs of watches on wrists.
+const SHOTS = process.env.SET === "worn" ? SHOTS_WORN : SHOTS_FREE;
+const SCENES = path.join(HERE, "photos/free");
 
 const PHOTOS = path.join(HERE, "photos/watch");
 const CLAY_UL = url(path.join(OUT, "art/underline-c9683f.png"));
@@ -298,8 +320,34 @@ function backdrop(shot, w, h, screen) {
     <div style="position:absolute;left:0;right:0;bottom:0;height:${h * 0.18}px;background:linear-gradient(180deg,transparent,rgba(232,162,60,.05))"></div>${GRAIN(0.12)}`;
 }
 
+/**
+ * A shot of the "free" set: the photograph full bleed and sharp, shaded only under the headline and the watch, the
+ * headline large at the top left, and the watch low and to the right, tilted a little, the app on its display.
+ */
+function scenePage(shot, w, h, screen) {
+  const dark = shot.ink === "dark", ink = dark ? "#0A0A0A" : "#fff", W = shot.watch, pad = w * 0.075;
+  const sw = (w * W.w) / 1.14, { cw, ch } = caseSize(sw);
+  const shade = dark
+    ? "linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.2) 30%,rgba(255,255,255,0) 46%)"
+    : "linear-gradient(180deg,rgba(8,6,10,.62) 0%,rgba(8,6,10,.34) 26%,rgba(8,6,10,0) 46%,rgba(8,6,10,0) 62%,rgba(8,6,10,.38) 100%)";
+  const head = shot.title ? `<div style="position:absolute;left:${pad}px;right:${pad}px;top:${h * 0.06}px">
+    <h1 style="font-family:Geist,sans-serif;font-weight:800;font-size:${w * 0.132}px;line-height:1.03;letter-spacing:-.045em;color:${ink};${dark ? "" : "text-shadow:0 1px 10px rgba(0,0,0,.35)"}">${hand(shot.title, CLAY_UL)}</h1>${
+    shot.sub ? `<div style="margin-top:${h * 0.022}px;font-family:Geist,sans-serif;font-weight:600;font-size:${w * 0.056}px;letter-spacing:-.01em;color:${dark ? "rgba(10,10,10,.75)" : "rgba(255,255,255,.9)"};${dark ? "" : "text-shadow:0 1px 8px rgba(0,0,0,.4)"}">${shot.sub}</div>` : ""}</div>` : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box;margin:0;padding:0} html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
+    body{position:relative;-webkit-font-smoothing:antialiased}${fontsCss}</style></head><body>
+    <div style="position:absolute;inset:0;background:url(${url(path.join(SCENES, shot.scene))}) ${shot.pos ?? "center"}/${shot.zoom ?? "cover"} no-repeat;filter:contrast(1.06) saturate(1.08)"></div>
+    <div style="position:absolute;inset:0;background:${shade}"></div>${GRAIN(0.07)}
+    ${head}
+    <div style="position:absolute;left:${w * W.cx - cw / 2}px;top:${h * W.cy - ch / 2}px;width:${cw}px;height:${ch}px;transform:rotate(${W.rot ?? 0}deg)">
+      ${watchCase(0, 0, sw, screen, `0 ${h * 0.03}px ${h * 0.09}px rgba(0,0,0,.6),0 0 ${h * 0.02}px rgba(0,0,0,.35)`)}
+    </div>
+    <script>window.place = function () {};</script></body></html>`;
+}
+
 /** A watch shot: the backdrop, the title, and the watch. The hero: the photograph and the title alone. */
 function shotPage(shot, w, h, screen) {
+  if (shot.scene) return scenePage(shot, w, h, screen);
   const pad = w * 0.075, ink = (LOOK === "paper" || LOOK === "card") && !shot.hero ? "#0A0A0A" : "#fff";
   const bg = backdrop(shot, w, h, screen);
   const worn = !!shot.display && !shot.hero;
@@ -397,7 +445,10 @@ for (const shot of [...SHOTS.filter((s) => !s.hero), { key: "talkBig", time: "8:
 // uploaded, the same for every localisation:
 //   422 x 514  Ultra 4, Ultra 3          410 x 502  Ultra 2, Ultra         416 x 496  Series 12, 11, 10
 //   396 x 484  Series 9, 8, 7            368 x 448  Series 6, 5, 4, SE     312 x 390  Series 3, 2, 1
-for (const [pw, ph] of [[422, 514], [410, 502], [416, 496], [396, 484], [368, 448], [312, 390]]) {
+const ALL_SIZES = [[422, 514], [410, 502], [416, 496], [396, 484], [368, 448], [312, 390]];
+// ONLY=422x514 makes one size (while a look is being worked on); every size otherwise.
+const SIZES = process.env.ONLY ? ALL_SIZES.filter(([a, b]) => `${a}x${b}` === process.env.ONLY) : ALL_SIZES;
+for (const [pw, ph] of SIZES) {
   const dir = path.join(OUT, `watch-${pw}x${ph}`);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -419,7 +470,8 @@ for (const [name, W, H] of [["ios-6.9", 1320, 2868], ["ios-6.5", 1284, 2778]]) {
   // The panel: the Talk shot, its title left out, drawn at the panel's size.
   const P = framePanel(W, H), talk = SHOTS.find((s) => s.key === "talk");
   const pp = await browser.newPage({ viewport: { width: Math.round(P.w / 2), height: Math.round(P.h / 2) }, deviceScaleFactor: 2 });
-  await open(pp, shotPage({ ...talk, title: "", sub: "", view: { w: 0.5, y: 0.5 } }, Math.round(P.w / 2), Math.round(P.h / 2), url(screens[talk.screenOf])));
+  // The Talk shot without its words, the watch upright and in the middle of the panel.
+  await open(pp, shotPage({ ...talk, title: "", sub: "", view: { w: 0.5, y: 0.5 }, watch: { cx: 0.5, cy: 0.66, w: 0.6, rot: 0 } }, Math.round(P.w / 2), Math.round(P.h / 2), url(screens[talk.screenOf ?? talk.key])));
   const panel = path.join(tmp, `panel-${name}.png`);
   fs.writeFileSync(panel, await pp.screenshot({ type: "png" }));
   await pp.close();

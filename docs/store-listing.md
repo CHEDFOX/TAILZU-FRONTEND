@@ -530,28 +530,31 @@ for an Apple Watch (developer.apple.com, "Screenshot specifications"), RGB PNG w
 | `watch-312x390/` | 312 x 390 | Series 3, 2, 1 |
 
 App Store Connect takes ONE watch size, the same for every localisation, and at least one shot, at most ten: upload
-`watch-422x514/` (the size it lists first) in this order, or the folder of whichever size its page asks for. Each is a photograph of an Apple Watch on someone's wrist
-(`tools/media/store/photos/watch/`, Pexels, free to use, credited in its `CREDITS.md`; hands and wrists only, no face to be
-recognised, as the stock sites give no model releases), turned so the watch is level, cropped so every watch is the same size
-in the same place, and graded warm as one shoot. X0's own screen is set onto the watch's display: the photograph's screen is
-covered with the glass's own tone and the app is screened over it, so its black is the glass and nothing has an edge. A
-title sits over the shaded top (heavy Geist in white, one word by hand in
-Caveat over the clay brush). The app's screens are drawn as the watch app draws them (TAILZU-I-WATCH watch/: its palette and
-point sizes; Blip by the desktop's own figure and dither, in the app's moves, `watch-blip.js`), each at its own time of day;
-Inter stands in for the system font. Where a display is in its photograph is in `watch.mjs` (`display`: its centre, the
-angles of its axes, its half sizes, measured from the screen the photograph shows, and the glass's tone); a new photograph
-needs them measured, and the build stops if a photograph cannot cover its shot.
+`watch-422x514/` (the size it lists first) in this order, or the folder of whichever size its page asks for.
 
-| # | Key | Title | Photo | What of the app |
+**The set is "free to do great things".** What the watch app is for is that the bots do the work and the person gets on with
+living, so each shot is a photograph of someone out doing something (`tools/media/store/photos/free/`, Pexels, free to use,
+credited in its `CREDITS.md`; every figure in silhouette, from behind or small, no face to be recognised), sharp and full
+bleed, a large headline in the listing's look (heavy Geist, the last word by hand in Caveat over the clay brush), and one
+watch, its case alone and tilted a little, with the app on its display exactly as the watch app draws it (TAILZU-I-WATCH
+watch/: its palette and point sizes; Blip by the desktop's own figure and dither, `watch-blip.js`; Inter stands in for the
+system font), each at its own time of day. Where a photograph is looked at, and where the watch sits so the person is
+clear of it, is each shot's `pos`, `zoom` and `watch` in `watch.mjs` (`SHOTS_FREE`).
+
+| # | Key | Headline | Photo | On the watch |
 | --- | --- | --- | --- | --- |
-| 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | Blip listening |
-| 2 | talk | Just *talk* / "It works it out, and answers out loud" | a white-band watch on a wrist in a black sleeve | Blip listening |
-| 3 | now | Answer in *one tap* | a hand reaching to tap a black watch | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
-| 4 | bots | Your bots at a *glance* | a black watch held over marble, a hand each side | Now, answered: the job's stage bar and every bot as its face |
-| 5 | face | On your watch *face* | a watch held in an open palm | the watch face: the time, "Code bot needs you", the complications' counts |
+| 1 | free | Free to do *great things* / "Your bots handle the rest." | someone leaping on a beach at sunset | Blip listening |
+| 2 | talk | Say it. It's *done.* | a hiker at a cliff's edge in gold haze | Blip listening |
+| 3 | now | One tap. *Decided.* | a surfer walking out of the sea | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
+| 4 | bots | They work. You *live.* | a runner on a beach into the sunrise (a bright photograph: the words are in ink) | Now, answered: the job's stage bar and every bot as its face |
+| 5 | face | Great things, on your *wrist.* | a figure on a peak before sunrise | the watch face: the time, "Code bot needs you", the complications' counts |
+
+`SET=worn node tools/media/store/watch.mjs` makes the set before this one instead: the app set onto photographs of Apple
+Watches on wrists (`SHOTS_WORN`, `photos/watch/`), each display measured in its photograph.
 
 `watch-frame/ios-6.9.png` (1320 x 2868) and `ios-6.5.png` (1284 x 2778) are one iPhone frame in the look above: "Talk to
-it on your *wrist*", the brush in ink (it is no one bot's), and the Talk photograph as a tall rounded panel, Blip on the watch.
+it on your *wrist*", the brush in ink (it is no one bot's), and the Talk shot's photograph (the hiker at the cliff's edge) as a
+tall rounded panel, the watch upright on it with Blip listening.
 The App Store already takes ten iPhone frames (its limit), so it goes in only in place of one of them.
 
 ### App Preview
