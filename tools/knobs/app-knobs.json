@@ -297,6 +297,7 @@
     "desktop.notify.baseUrlRefused": "baseUrl must be https (or http to localhost): {url} was ignored.",
     "desktop.notify.configInvalid": "config.json is invalid JSON: {error}",
     "desktop.notify.configTitle": "X0 Bot — config problem",
+    "desktop.notify.macStoreUpdateRequired": "This version of X0 Bot ({current}) is no longer supported. Click to update it in the App Store.",
     "desktop.notify.notesStartedOneKey": "Taking notes. Nothing is typed anywhere. To stop, say “stop notes” with {key}.",
     "desktop.notify.oneKeyDenied": "X0 Bot can't use {key} until it's allowed in Privacy & Security › Accessibility. Talk with {bound} for now.",
     "desktop.notify.oneKeyNone": "{key} can't be used here, and no other key was free. Use Dictate in the tray menu.",
@@ -2792,7 +2793,7 @@
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:957"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:972"
     },
     "desktop.pill.askListenGlow": {
       "kind": "num",
@@ -2800,11 +2801,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1808"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1823"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1798"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1813"
     },
     "desktop.router.bots": {
       "kind": "list",
