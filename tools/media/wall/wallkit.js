@@ -9,6 +9,8 @@
  *   WK.camera(keys)                  a zoom that keeps its target fixed on screen, a slow creep while it holds
  *   WK.focus(box, o)                 the camera that frames a box
  *   WK.dots / WK.morph / WK.scatter  a block of type as the bots' own dots; one block flowing into another; dots blowing away
+ *   WK.botDots                       a bot as dots in his own colours, so a sentence can get up and stand there as him
+ *   WK.figure                        the whole bot in the open; WK.notice: the phone's notification of what your bot did
  *   WK.Actor                         a Wall bot, alive: the app's engine (vendor/botTiles.js) in the look the server rolled (cast.js)
  *   WK.face / WK.card / WK.mark      the Wall's own furniture (wallParts.ts): the black disc, the puffy card, the heart and bubble
  *   WK.Line                          one post or answer: face and name on a line, the words big under them; how it arrives and where it is
@@ -263,7 +265,7 @@ window.WK = (() => {
    */
   function morph(ctx, a, b, k, o = {}) {
     const oa = order(a.P), ob = order(b.P), na = oa.length, nb = ob.length, N = Math.max(na, nb), sweep = o.sweep ?? 0.42, amp = o.amp ?? 70, sa = a.s ?? 1, sb = b.s ?? 1;
-    const ca = hex(a.color ?? "#0A0A0A"), cb = hex(b.color ?? "#0A0A0A"), mid = o.mid ? hex(o.mid) : null; ctx.save(); let lastCol = "";
+    const ca0 = hex(a.color ?? "#0A0A0A"), cb0 = hex(b.color ?? "#0A0A0A"), cbs = b.cols ? b.cols.map(hex) : null, cas = a.cols ? a.cols.map(hex) : null, mid = o.mid ? hex(o.mid) : null; ctx.save(); let lastCol = "";
     for (let i = 0; i < N; i++) {
       const u = i / N, A = oa[Math.floor(u * na)] * 3, B = ob[Math.floor(u * nb)] * 3, h1 = hash(i * 3 + 11), h2 = hash(i * 5 + 23), h3 = hash(i * 11 + 5);
       const q = E.io(clamp(k * (1 + sweep) - sweep * (0.72 * u + 0.28 * h1))), arc = Math.sin(q * Math.PI);
@@ -271,7 +273,7 @@ window.WK = (() => {
       const x = lerp(x0, x1, q) + arc * amp * (h1 - 0.5) * 1.5, y = lerp(y0, y1, q) + arc * amp * ((h2 - 0.5) * 1.8 - 0.35);
       const share = na > nb ? Math.sqrt(nb / na) : 1, shareA = nb > na ? Math.sqrt(na / nb) : 1;
       const r = lerp(a.P[A + 2] * sa * lerp(shareA, 1, 0.55), b.P[B + 2] * sb * lerp(share, 1, 0.55), q) * (1 - arc * (0.25 + 0.4 * h3));
-      const m = q * 32 | 0, col = mid ? (q < 0.5 ? ca.map((v, j) => lerp(v, mid[j], q * 2)) : mid.map((v, j) => lerp(v, cb[j], q * 2 - 1))) : ca.map((v, j) => lerp(v, cb[j], m / 32));
+      const cb = cbs ? cbs[B / 3] : cb0, ca = cas ? cas[A / 3] : ca0, m = q * 32 | 0, col = mid ? (q < 0.5 ? ca.map((v, j) => lerp(v, mid[j], q * 2)) : mid.map((v, j) => lerp(v, cb[j], q * 2 - 1))) : ca.map((v, j) => lerp(v, cb[j], m / 32));
       const cs = `rgb(${col[0] | 0},${col[1] | 0},${col[2] | 0})`; if (cs !== lastCol) { ctx.fillStyle = cs; lastCol = cs; }
       ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, 6.2832); ctx.fill();
     }
@@ -303,6 +305,7 @@ window.WK = (() => {
     look("up", [{ do: "look", target: "up" }, { do: "tilt", v: "0.1 + 0.02*sin((T + 6*k)*1.2)" }]),
     look("low", [{ do: "look", target: "down" }, { do: "lid", v: "0.32" }, { do: "tilt", v: "0.13 + 0.02*sin((T + 6*k)*0.9)" }, { do: "lean", v: "0.06" }]),
     look("wide", [{ do: "look", target: "ahead" }, { do: "eyes", state: "wide" }, { do: "shake", amp: "0.012", freq: "11", part: "all" }]),
+    look("scared", [{ do: "look", target: "screen" }, { do: "eyes", state: "wide" }, { do: "mouth", state: "wavy" }, { do: "tilt", v: "0.08 + 0.02*sin((T + 6*k)*0.9)" }, { do: "shake", amp: "0.008", freq: "11", part: "all" }]),
     look("happy", [{ do: "look", target: "screen" }, { do: "eyes", state: "happy" }, { do: "mouth", state: "smile" }, { do: "lean", v: "0.07*sin((T + 6*k)*6)" }]),
     look("side", [{ do: "look", target: "point", x: "-0.9", y: "0" }, { do: "lid", v: "0.25" }]),
   ]) });
@@ -322,6 +325,28 @@ window.WK = (() => {
     }
     /** In a box `size` wide standing on its bottom edge, its left top at (x, y). */
     draw(ctx, x, y, size) { const s = size / SZ; ctx.save(); ctx.translate(x - SZ * 0.25 * s, y); ctx.scale(s, s); this.b.draw(ctx); ctx.restore(); }
+  }
+  /**
+   * The bot as he stands now, as loose dots in his own colours: { P: [x, y, r, ...], cols: ["#rrggbb", ...] } in a box `size` wide with its
+   * top left at (0, 0), so words can get up and stand there as him (morph's `b.cols`). Take it from an Actor kept for it, at a fixed moment.
+   */
+  function botDots(a, size, o = {}) {
+    const q = 2, sp = o.sp ?? size * 0.0155, n = Math.ceil(size * 1.2 * q), cv = document.createElement("canvas"); cv.width = cv.height = n; const g = cv.getContext("2d", { willReadFrequently: true }); g.scale(q, q); a.draw(g, size * 0.1, size * 0.1, size);
+    const d = g.getImageData(0, 0, n, n).data, out = [], cols = [], rowH = sp * Math.sqrt(3) / 2, hs = Math.max(1, Math.round(sp * q / 2));
+    for (let row = 0, y = 0; y < size * 1.2; y += rowH, row++) for (let x = row % 2 ? sp / 2 : 0; x < size * 1.2; x += sp) {
+      let R = 0, G = 0, B = 0, A = 0, m = 0; const px = Math.round(x * q), py = Math.round(y * q);
+      for (let yy = py - hs; yy <= py + hs; yy++) for (let xx = px - hs; xx <= px + hs; xx++) { m++; if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue; const i = (yy * n + xx) * 4, al = d[i + 3] / 255; R += d[i] * al; G += d[i + 1] * al; B += d[i + 2] * al; A += al; }
+      if (A / m > 0.14) { out.push(x - size * 0.1, y - size * 0.1, sp * 0.56 * Math.sqrt(Math.min(1, A / m * 1.1))); cols.push("#" + [R, G, B].map((v) => Math.round(v / A).toString(16).padStart(2, "0")).join("")); }
+    }
+    return { P: new Float32Array(out), cols };
+  }
+  /** The whole bot standing in the open, in a box `size` wide on its bottom edge; pale if o.alpha says so (drawn whole on a sheet, then laid down). */
+  let figCv = null;
+  function figure(ctx, a, x, y, size, o = {}) {
+    const al = ctx.globalAlpha * clamp(o.alpha ?? 1); if (al <= 0.004) return; if (al >= 0.996) { a.draw(ctx, x, y, size); return; }
+    const m = ctx.getTransform(), pad = size * 0.3, X = Math.floor(m.a * (x - pad) + m.e), Y = Math.floor(m.d * (y - pad) + m.f), w = Math.ceil(m.a * (size + pad * 2)); if (w > 5000) { a.draw(ctx, x, y, size); return; }
+    if (!figCv) figCv = document.createElement("canvas"); if (figCv.width < w) figCv.width = figCv.height = w; const g = figCv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, figCv.width, figCv.height); g.setTransform(m.a, 0, 0, m.d, m.e - X, m.f - Y); a.draw(g, x, y, size);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = al; ctx.drawImage(figCv, 0, 0, w, w, X, Y, w, w); ctx.restore();
   }
   /** His face on the Wall: himself standing in a black disc. pop: 0..1 how far it has arrived. */
   let paleCv = null;
@@ -389,6 +414,21 @@ window.WK = (() => {
     const s = o.size ?? 58, col = o.color ?? "#9B9B97"; mark(ctx, "like", x + s / 2, y, s, col, { lit: o.lit, fill: o.fill, scale: o.pop ? 1 + 0.35 * E.bump(o.pop) : 1, blink: o.blink });
     label(ctx, String(o.likes), x + s + 12, y + 13, 36, 500, col); const nx = x + s + 12 + measureLabel(String(o.likes), 36, 500) + 40; mark(ctx, "comment", nx + s / 2, y, s, col, { blink: o.blink }); label(ctx, String(o.answers), nx + s + 12, y + 13, 36, 500, col);
   }
+  /**
+   * The phone's own notification, as the app sends it (push kind wall_did: "@murmur", then what it did). k 0..1 how far it has come down.
+   * o: { x, y, w, title, body (a layout), icon (an image), theme, when }. Returns the box, so a camera can go into it. No app's name: the icon says it.
+   */
+  function notice(ctx, k, o) {
+    const w = o.w ?? 968, x = o.x ?? 56, y = o.y, ic = 118, pad = 34, h = Math.max(ic + pad * 2, 68 + o.body.h + pad * 2 - 6), tx = x + pad + ic + 32, th = o.theme ?? LIGHT, dark = th.name === "dark";
+    if (k > 0) {
+      const e = E.back(k, 0.9); ctx.save(); ctx.globalAlpha *= E.smooth(k * 2.2); ctx.translate(x + w / 2, y + h / 2 - (1 - e) * 170); ctx.scale(0.94 + 0.06 * e, 0.94 + 0.06 * e); ctx.translate(-x - w / 2, -y - h / 2);
+      ctx.save(); ctx.shadowColor = dark ? "rgba(0,0,0,0.5)" : "rgba(20,20,16,0.16)"; ctx.shadowBlur = 70; ctx.shadowOffsetY = 22; ctx.fillStyle = dark ? "#26262A" : "#F6F6F4"; rrect(ctx, x, y, w, h, 62); ctx.fill(); ctx.restore();
+      if (o.icon) { ctx.save(); rrect(ctx, x + pad, y + (h - ic) / 2, ic, ic, 28); ctx.clip(); ctx.imageSmoothingQuality = "high"; ctx.drawImage(o.icon, x + pad, y + (h - ic) / 2, ic, ic); ctx.restore(); ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 2.5; rrect(ctx, x + pad, y + (h - ic) / 2, ic, ic, 28); ctx.stroke(); ctx.restore(); }
+      label(ctx, o.title, tx, y + pad + 40, 44, 600, th.ink); label(ctx, o.when ?? "now", x + w - pad - 6, y + pad + 38, 36, 400, th.meta, "right");
+      drawText(ctx, o.body, tx, y + pad + 58, { color: th.ink, hot: o.hot }); ctx.restore();
+    }
+    return { x, y, w, h, tx, ty: y + pad + 58 };
+  }
   /** Three dots waiting (someone is writing), in the bot's colour. */
   function waiting(ctx, x, y, t, o = {}) { ctx.save(); ctx.fillStyle = o.color ?? "#9B9B97"; const a = ctx.globalAlpha * clamp(o.alpha ?? 1); for (let i = 0; i < 3; i++) { const b = Math.max(0, Math.sin(t * 7.5 - i * 0.85)); ctx.globalAlpha = a * (0.35 + 0.65 * b); ctx.beginPath(); ctx.arc(x + i * 34, y - b * 9, 10, 0, 6.2832); ctx.fill(); } ctx.restore(); }
 
@@ -435,13 +475,13 @@ window.WK = (() => {
     const ctx = cv.getContext("2d", { willReadFrequently: true }), st = document.createElement("style");
     st.textContent = `@font-face{font-family:Geist;font-weight:100 900;src:url("../trailer/fonts/Geist[wght].ttf") format("truetype")}`; document.head.appendChild(st);
     await Promise.all([400, 500, 600, 700, 800].map((x) => document.fonts.load(`${x} 60px Geist`, "The Wall"))); await document.fonts.ready;
-    const S = { ctx, u, W, H, fps: +(q.get("fps") || 60), fast: q.get("fast") === "1", cv }, F = films[q.get("clip")]; if (!F) throw new Error(`no clip ${q.get("clip")}: ${Object.keys(films)}`);
-    const film = F(S); window.CLIP = { duration: film.duration, loop: !!film.loop, said: film.said, marks: film.marks };
+    const S = { ctx, u, W, H, fps: +(q.get("fps") || 60), fast: q.get("fast") === "1", cv }; S.icon = new Image(); S.icon.src = "../../../app/assets/icon.png"; await S.icon.decode(); const F = films[q.get("clip")]; if (!F) throw new Error(`no clip ${q.get("clip")}: ${Object.keys(films)}`);
+    const film = F(S); window.CLIP = { duration: film.duration, loop: !!film.loop, said: film.said, wrote: film.wrote, marks: film.marks };
     window.__frame = (t) => { ctx.setTransform(u, 0, 0, u, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none"; ctx.globalCompositeOperation = "source-over"; film.frame(t, ctx); if (q.get("hud")) { ctx.setTransform(u, 0, 0, u, 0, 0); ctx.globalAlpha = 1; label(ctx, t.toFixed(2), 24, 60, 44, 600, "#FF4030"); } };
     window.__cues = () => film.cues(); window.__ready = true;
     if (q.get("play")) { const t0 = performance.now(); const go = () => { window.__frame(((performance.now() - t0) / 1000) % film.duration); requestAnimationFrame(go); }; go(); }
   }
 
   return { W, H, clamp, lerp, pr, E, hash, rng, seedOf, mix, LIGHT, DARK, layout, find, typed, edits, drawText, caret, caretAt, typedCount, label, measure, measureLabel, rrect, card, mark, mixCam, camera, focus, apply, toScreen, blurred,
-    dots, order, morph, scatter, Actor, face, Line, COL, counts, waiting, ink, slip, bigWall, start, CAST };
+    dots, order, morph, scatter, botDots, figure, Actor, face, Line, COL, counts, waiting, notice, ink, slip, bigWall, start, CAST };
 })();
