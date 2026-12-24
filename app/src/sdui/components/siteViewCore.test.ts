@@ -40,6 +40,9 @@ test("props: https only, and the page, the name shown and every host are one sit
   // What the server sends today still opens.
   assert.ok(siteViewOf({ mode: "read", url: "https://www.swiggy.com/orders", site: "swiggy.com", hosts: ["swiggy.com"], scripts: SCRIPTS }));
   assert.ok(siteViewOf({ ...PROPS, hosts: ["swiggy.com", "accounts.google.com", "appleid.apple.com"] }));
+  assert.ok(siteViewOf({ ...PROPS, hosts: ["swiggy.com", "www.facebook.com", "m.facebook.com"] }));
+  assert.equal(siteViewOf({ ...PROPS, hosts: ["swiggy.com", "l.facebook.com"] }), null);
+  assert.equal(siteViewOf({ ...PROPS, mode: "read", hosts: ["swiggy.com", "www.facebook.com"] }), null);
   assert.ok(siteViewOf({ mode: "read", url: "https://www.flipkart.co.in/x", site: "flipkart.co.in", hosts: ["flipkart.co.in"], scripts: SCRIPTS }));
   assert.ok(!hostAllowed("http://www.swiggy.com/", ["swiggy.com"]), "the page may not go to http either");
 });
@@ -181,7 +184,7 @@ test("session.at: a path on our API and nothing else", () => {
 });
 
 test("the hand-offs are not the site: Google's and Apple's cookies are never kept or sent", () => {
-  assert.deepStrictEqual(siteHostsOf({ hosts: ["swiggy.com", "accounts.google.com", "appleid.apple.com"] }), ["swiggy.com"]);
+  assert.deepStrictEqual(siteHostsOf({ hosts: ["swiggy.com", "accounts.google.com", "appleid.apple.com", "www.facebook.com", "m.facebook.com"] }), ["swiggy.com"]);
 });
 
 test("a cookie belongs to the site, a subdomain of it, or the parent the site owns, and nothing else", () => {

@@ -1,5 +1,12 @@
 # Being built right now (read before you start)
 
+## 23 Dec: "CONTINUE WITH FACEBOOK" ON A SITE'S SIGN-IN OPENS IN THE APP (capability `SiteViewSocial`)
+
+A site's sign-in may hand off to Facebook's (`www.facebook.com`, `m.facebook.com`) as it does to Google's and Apple's. The server names
+Facebook only to a build that says `SiteViewSocial`. JavaScript only. Unit tests only: not yet run on a phone.
+
+Holds: `sdui/components/siteViewCore.ts` (+ test), the `SiteViewSocial` name in `sdui/registry.ts`. Remove this item when it lands.
+
 ## 16 Dec: X0 ON THE APPLE WATCH (targets watch + watch-complication, a store build)
 
 The watch app is written in TAILZU-I-WATCH and copied in by `node tools/watch-sync.mjs` (commit both; `--check` says if they

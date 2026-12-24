@@ -57,10 +57,10 @@ const MAX_SCRIPT = 20_000;
 const isHttps = (u: string): boolean => /^https:\/\//i.test(u);
 
 /**
- * The sign-in pages a site may hand off to besides itself (Google's and Apple's), compiled in: a sign-in may go there,
- * a read never does, and no screen can add another.
+ * The sign-in pages a site may hand off to besides itself (Google's, Apple's and Facebook's), compiled in: a sign-in may go there,
+ * a read never does, and no screen can add another. Facebook's came with the capability SiteViewSocial (registry.ts).
  */
-export const SIGN_IN_HANDOFFS: readonly string[] = Object.freeze(["accounts.google.com", "appleid.apple.com"]);
+export const SIGN_IN_HANDOFFS: readonly string[] = Object.freeze(["accounts.google.com", "appleid.apple.com", "www.facebook.com", "m.facebook.com"]);
 
 const hostOfUrl = (u: string): string => {
   try { return new URL(u).hostname.toLowerCase().replace(/\.$/, ""); } catch { return ""; }
@@ -95,7 +95,7 @@ export function siteViewOf(p: Record<string, unknown> | null | undefined): SiteV
   const ok = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= MAX_SCRIPT;
   if (!mode || !url || !site || !hosts.length || !ok(s.shape) || !ok(s.findLogin) || !ok(s.read)) return null;
   // The page it starts on, the name shown, and every host it may go to are one site; a sign-in may also hand off to
-  // Google's or Apple's sign-in, and nothing else. A screen that pairs a site with someone else's host draws nothing.
+  // Google's, Apple's or Facebook's sign-in, and nothing else. A screen that pairs a site with someone else's host draws nothing.
   const pageHost = hostOfUrl(url);
   if (!sameSite(site, pageHost)) return null;
   if (!hosts.every((h) => sameSite(h, pageHost) || (mode === "signin" && SIGN_IN_HANDOFFS.includes(h)))) return null;
@@ -285,7 +285,7 @@ export function sessionAtOf(v: unknown): string | undefined {
   return at;
 }
 
-/** The hosts that are the site itself: a sign-in's hand-offs (Google, Apple) are other sites' sessions and are never kept or sent. */
+/** The hosts that are the site itself: a sign-in's hand-offs (Google, Apple, Facebook) are other sites' sessions and are never kept or sent. */
 export const siteHostsOf = (p: { hosts: string[] }): string[] => p.hosts.filter((h) => !SIGN_IN_HANDOFFS.includes(h));
 
 /** The domain a cookie names, lowercased and without the leading dot a domain cookie carries; "" when it is not a host name. */

@@ -172,6 +172,11 @@ export const CORE_COMPONENTS = [
    */
   "SiteViewSession2",
   /**
+   * NOT A COMPONENT: a sign-in here may go to Facebook's sign-in as well as Google's and Apple's (siteViewCore.ts SIGN_IN_HANDOFFS).
+   * The server names Facebook only to a build that says this: one before it draws nothing then.
+   */
+  "SiteViewSocial",
+  /**
    * NOT A COMPONENT — pull to refresh with a bot in it (types.ts PULL_BOT_CAPABILITY): a screen's `pullBot` turns it on
    * for the top, the bottom or both of its Screen (PullBot.tsx, pullBotCore.ts). The server sends it only to a bundle
    * that says this.
