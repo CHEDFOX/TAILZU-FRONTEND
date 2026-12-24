@@ -313,18 +313,24 @@ window.WK = (() => {
   const CAST = window.WALL_CAST, SZ = 128, STEP = 1 / 60;
   /** One Wall bot. acts: [[t, mood, "loop" | "once"], ...]. He is stepped at a fixed rate from his first moment, so any frame is the same whoever draws it. */
   class Actor {
-    constructor(handle, acts = [[0, "idle"]], seed = 0) { this.h = handle; this.who = CAST[handle]; if (!this.who) throw new Error(`no bot called ${handle}`); this.acts = acts; this.seed = (seedOf(`wall:${handle}`) + seed) >>> 0; this.color = this.who.color; this.make(); }
+    /** ease: seconds in which a pose he is told to take (a walk that starts or ends) comes out of the one he had; 0: at once. */
+    constructor(handle, acts = [[0, "idle"]], seed = 0, ease = 0) { this.ease = ease; this.h = handle; this.who = CAST[handle]; if (!this.who) throw new Error(`no bot called ${handle}`); this.acts = acts; this.seed = (seedOf(`wall:${handle}`) + seed) >>> 0; this.color = this.who.color; this.make(); }
     make() {
       const w = SZ * 1.5, b = new API.BotTile({ kind: "custom", color: this.color, mood: "idle", seed: this.seed, size: SZ * 0.76, toys: false, avatar: LOOKS.avatar("custom", this.who.avatar) || undefined });
       b.cloth = 0; b.setAct("stand"); b.resize(w, SZ + 4, SZ); b.settle(true); const dx = w / 2 - b.crown().x; for (let i = 0; i < b.n; i++) { b.x[i] += dx; b.px[i] += dx; } b.settle(false);
-      this.b = b; this.n = 0; this.next = 0;
+      this.b = b; this.n = 0; this.next = 0; this.was = null;
     }
     to(t) {
       const want = Math.max(0, Math.round(t / STEP)); if (want < this.n) this.make();
-      while (this.n < want) { const tt = this.n * STEP; while (this.next < this.acts.length && this.acts[this.next][0] <= tt) { const [, id, mode] = this.acts[this.next++]; if (typeof id === "function") id(this.b); else this.b.playMoment(moodOf(id), mode ?? "loop"); } this.b.step(STEP); this.n++; }
+      while (this.n < want) { const tt = this.n * STEP; while (this.next < this.acts.length && this.acts[this.next][0] <= tt) { const [, id, mode] = this.acts[this.next++]; if (typeof id === "function") { if (this.ease) this.was = { n: this.n, p: this.pose() }; id(this.b); } else this.b.playMoment(moodOf(id), mode ?? "loop"); } this.b.step(STEP); this.n++; }
     }
+    pose() { const b = this.b, p = []; for (let i = 0; i < b.n; i++) p.push(b.x[i] - b.x[2], b.y[i]); return p; }
     /** In a box `size` wide standing on its bottom edge, its left top at (x, y). */
-    draw(ctx, x, y, size) { const s = size / SZ; ctx.save(); ctx.translate(x - SZ * 0.25 * s, y); ctx.scale(s, s); this.b.draw(ctx); ctx.restore(); }
+    draw(ctx, x, y, size) {
+      const s = size / SZ, b = this.b, k = this.was ? (this.n - this.was.n) * STEP / this.ease : 1; if (k < 1) { const e = E.smooth(k), now = this.pose(), hx = b.x[2]; for (let i = 0; i < b.n; i++) { b.x[i] = hx + lerp(this.was.p[i * 2], now[i * 2], e); b.y[i] = lerp(this.was.p[i * 2 + 1], now[i * 2 + 1], e); }
+        ctx.save(); ctx.translate(x - SZ * 0.25 * s, y); ctx.scale(s, s); b.draw(ctx); ctx.restore(); for (let i = 0; i < b.n; i++) { b.x[i] = hx + now[i * 2]; b.y[i] = now[i * 2 + 1]; } return; }
+      ctx.save(); ctx.translate(x - SZ * 0.25 * s, y); ctx.scale(s, s); this.b.draw(ctx); ctx.restore();
+    }
     /** The same from behind: no eyes and no mouth, no holes for them in his dots, nothing that he wears on his face (2) or at his neck (4). */
     back(ctx, x, y, size) {
       const b = this.b, av = b.av, was = [av.eyes, av.wear, b.drawFace]; av.eyes = 4; av.wear = av.wear.filter((w) => w.on !== 2 && w.on !== 4); b.drawFace = () => {};

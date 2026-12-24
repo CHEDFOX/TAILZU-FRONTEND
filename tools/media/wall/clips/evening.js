@@ -9,7 +9,7 @@ window.FILMS.evening = (S) => {
   const K = WK, { E, pr, lerp, clamp } = K, PI = Math.PI, INK = "#0A0A0A", META = "#8C8C88", duration = 22, FPS = 24;
   const st = K.stage({ size: [Math.round(1080 * S.u), Math.round(1920 * S.u)], layers: 9, res: 1024 });
   // ---------------------------------------------------------------- when
-  const YOU = 1.35, STILL = 3.0, BLOW = 4.35, DAY = 4.25, EVE = 7.2, HERE = 7.6, SEE = 8.9, RUN = 10.75, THERE = 12.75, TURN = 12.95, WE = 13.25, OH = 14.5, SINK = 15.8, NIGHT = 17, EVERY = 17.2, AGAIN = 18.4, DAWN = 20.75;
+  const YOU = 1.35, STILL = 3.0, BLOW = 4.35, DAY = 4.25, EVE = 7.2, HERE = 7.5, SEE = 8.9, RUN = 10.75, THERE = 12.75, TURN = 12.95, WE = 13.25, OH = 14.5, SINK = 15.8, NIGHT = 17, COME = 6.6, EVERY = 17.2, AGAIN = 18.4, DAWN = 20.75;
   // ---------------------------------------------------------------- the word: legs a little apart, so that it is an M standing and a W lying
   const HC = 5.2, MW = 6.8, GAP = 0.5, EW = 3.75, WW = MW + GAP + EW, B = 1.85, LEN = HC / Math.tan(0.225), FZ = LEN + 1.75;
   const word = st.sheet(WW + 0.2, HC, (c) => {
@@ -21,14 +21,14 @@ window.FILMS.evening = (S) => {
   // ---------------------------------------------------------------- the two of them
   const bot = (a) => { const s = st.sheet(1.4, 1.4); return (t, back) => { a.to(t); st.redraw(s, (c) => { c.scale(1 / 200, 1 / 200); a[back ? "back" : "draw"](c, 40 - (a.b.x[2] - 96) * 200 / 128, 80, 200); }); return s; }; };
   const HS = 3, honk = bot(new K.Actor("honk", [[0, "you"], [HS + YOU + 0.1, "low"], [HS + STILL, "react.cheer"], [HS + DAY + 0.5, "you"], [HS + 5.4, "side"], [HS + 6.0, "read"], [HS + 6.7, "low"], [HS + 7.6, "you"], [HS + 9.2, "wide"],
-    [HS + RUN, (b) => b.walkTo(-1e5, { speed: 2.4, free: true })], [HS + THERE, (b) => b.stopWalk()], [HS + THERE + 0.02, "read"], [HS + TURN + 0.1, "up"], [HS + OH + 0.1, "low"]], 3));
-  const flint = bot(new K.Actor("flint", [[0, "idle"], [HERE - 5, "type"], [SEE - 5 + 1.1, "up"], [THERE - 5 - 0.3, "side"], [TURN - 5 + 0.2, "up"], [OH - 5 + 0.7, "away"]], 4));
-  const FX = -1.55, HX = [3.5, 0.75], HZ = [1.5, FZ + 0.1];
+    [HS + RUN, (b) => b.walkTo(-1e5, { speed: 2.4, free: true })], [HS + THERE, (b) => b.stopWalk()], [HS + THERE + 0.02, "read"], [HS + TURN + 0.1, "up"], [HS + OH + 0.1, "low"]], 3, 0.24));
+  const flint = bot(new K.Actor("flint", [[0, (b) => b.walkTo(1e5, { speed: 1.7, free: true })], [COME - 5, (b) => b.stopWalk()], [COME - 5 + 0.05, "idle"], [HERE - 5, "type"], [SEE - 5 + 1.1, "up"], [THERE - 5 - 0.3, "side"], [TURN - 5 + 0.2, "up"], [OH - 5 + 0.7, "away"]], 4, 0.24));
+  const FX = -1.55, fxAt = (t) => FX - 5.4 * (1 - E.o2(pr(t, 5, COME - 5))) * (t < COME ? 1 : 0), HX = [3.5, 0.75], HZ = [1.5, FZ + 0.1];
   // ---------------------------------------------------------------- what is said: written in the air, in front of the lens
   const say = (text, o) => { const L = K.layout(text, { size: o.size, weight: 600, maxW: 9999, lh: 1.08 }), ty = K.typed(text, { t0: o.t0, cps: o.cps ?? 14, stop: 0.5, pause: o.pause }), w = Math.max(L.w, 420) + 90, h = L.h + 130 + 40; return { ...o, L, ty, w, h, col: K.CAST[o.who].color, P: null }; };
   const lines = [
     say("You again.", { who: "flint", x: 96, y: 1200, size: 130, t0: YOU, out: 2.95, d: 5 }),
-    say("You cannot see \nit from here. \nCome.", { who: "flint", x: 96, y: 200, size: 118, cps: 17, t0: HERE, out: RUN + 0.2, d: 12, pause: { 29: 0.35 } }),
+    say("You cannot see \nit from here. \nCome.", { who: "flint", x: 96, y: 200, size: 118, cps: 19, t0: HERE, out: RUN + 0.2, d: 12, pause: { 29: 0.35 } }),
     say("Oh.", { who: "honk", x: 96, y: 1340, size: 118, t0: OH, out: SINK + 0.1, d: 20 }),
     say("Every evening.", { who: "flint", x: 96, y: 690, size: 118, t0: EVERY, out: DAWN - 0.5, d: 10, dark: true }),
     say("Again tomorrow?", { who: "honk", x: 96, y: 960, size: 118, t0: AGAIN, out: DAWN - 0.5, d: 10, dark: true }),
@@ -47,7 +47,7 @@ window.FILMS.evening = (S) => {
   // STILL, as wide as his word and right above it; and the small grey time beside his name
   const SM = 100, sw = K.measure("STILL", SM, 800), SS = WW / sw * 1.035, still = st.sheet(WW + 5, 5.2), SA = [0, 1, 2, 3, 4].map((i) => STILL + 0.12 + i * 0.105), SL = K.layout("STILL", { size: SM, weight: 800, maxW: 9999, lh: 1 }); let sKey = "", sDots = null;
   const drawStill = (t) => { const n = K.typedCount(SA, t), gone = pr(t, BLOW, 0.95), key = `${n}|${gone.toFixed(4)}|${t < SA[4] + 0.4 ? t.toFixed(3) : ""}`; if (key === sKey) return; sKey = key; st.redraw(still, (c) => { c.translate(0.1, 0.9 + 0); c.scale(SS, SS); if (gone > 0) { sDots ??= K.dots(SL, { sp: 4 }); K.scatter(c, sDots, 0, 0, gone, { color: INK, dir: [55, -9] }); } else { K.drawText(c, SL, 0, 0, { at: SA, t, color: INK }); K.caret(c, SL, 0, 0, n, { since: 0, solid: true, color: K.CAST.honk.color }); } }); };
-  const whens = [[DAY + 0.6, "2h"], [DAY + 1.35, "5h"], [DAY + 2.15, "9h"]], tag = st.sheet(5, 1), tagAt = (t) => (t >= DAWN ? "now" : whens.reduce((a, [at, s]) => (t >= at ? s : a), "now")); let tKey = "";
+  const whens = [[DAY + 0.35, "2h"], [DAY + 1.4, "5h"], [DAY + 2.45, "9h"]], tag = st.sheet(5, 1), tagAt = (t) => (t >= DAWN ? "now" : whens.reduce((a, [at, s]) => (t >= at ? s : a), "now")); let tKey = "";
   const drawTag = (s) => { if (s === tKey) return; tKey = s; st.redraw(tag, (c) => { c.scale(0.01, 0.01); K.label(c, "honk", 4, 70, 66, 600, INK); K.label(c, s, 4 + K.measureLabel("honk", 66, 600) + 24, 70, 57, s === "now" ? 400 : 600, s === "now" ? META : "#5A5A56"); }); };
   // ---------------------------------------------------------------- the sun, and the lens
   const dawn = (t) => t >= DAWN - 0.01, day = (t) => (dawn(t) ? t - duration : t), AZ = -2.52, EL = 0.33;
@@ -74,9 +74,9 @@ window.FILMS.evening = (S) => {
       const eve = E.smooth(pr(day(tt), DAY + 1, EVE - DAY)), hk = E.smooth(pr(tt, RUN, THERE - RUN)), run = tt < DAWN ? hk : 0, turn = Math.abs(Math.cos(PI * pr(tt, TURN, 0.18))), amb = (0.13 - 0.095 * eve) * p, up = E.smooth(pr(tt, RUN + 0.2, WE - RUN - 0.2)) * (tt < DAWN ? 1 : 0), cards = [];
       if (!dark) {
         cards.push({ sheet: word, x: 0, z: 0, thick: 0.95, ink: "#060606" });
-        cards.push({ sheet: hs, w: 1.4 * B * Math.max(0.12, turn), h: 1.4 * B, x: lerp(HX[0], HX[1], run), z: lerp(HZ[0], HZ[1], run), y: run > 0 && run < 1 ? 0.12 * Math.abs(Math.sin((tt - RUN) * 13)) : 0, fill: 0.6 + 5.4 * eve, thin: 0.24 * eve, pitch: -0.45 * up, gain: 1 - 0.38 * (1 - eve) });
-        if (fs) cards.push({ sheet: fs, w: 1.4 * B, h: 1.4 * B, x: FX, z: FZ, fill: 1 + 5 * eve, thin: 0.24 * eve, pitch: -0.45 * up, gain: 1 });
-        const big = 1 + 0.95 * E.smooth(pr(tt, BLOW + 0.4, 0.3)) * (dawn(t) ? 0 : 1), tg = dawn(t) ? 1 : 1 - E.smooth(pr(tt, STILL - 0.1, 0.2)) + E.smooth(pr(tt, BLOW + 0.5, 0.3)) - E.smooth(pr(tt, SEE + 0.2, 0.5)); if ((tt < SEE + 0.7 || dawn(t)) && tg > 0) cards.push({ sheet: tag, w: 5 * big, h: big, x: -WW / 2 + 0.28, ax: 0, y: HC + 0.18, z: 0.2, cast: 0, fill: -1, glow: 1, alpha: tg * (dawn(t) ? p : 1) });
+        cards.push({ sheet: hs, w: 1.4 * B * Math.max(0.12, turn), h: 1.4 * B, x: lerp(HX[0], HX[1], run), z: lerp(HZ[0], HZ[1], run), y: 0, fill: 0.6 + 5.4 * eve, thin: 0.24 * eve, pitch: -0.45 * up, gain: 1 - 0.38 * (1 - eve) });
+        if (fs) cards.push({ sheet: fs, w: 1.4 * B, h: 1.4 * B, x: fxAt(tt), z: FZ, fill: 1 + 5 * eve, thin: 0.24 * eve, pitch: -0.45 * up, gain: 1 });
+        const big = 1 + 1.3 * E.smooth(pr(tt, BLOW + 0.4, 0.3)) * (dawn(t) ? 0 : 1), tg = dawn(t) ? 1 : 1 - E.smooth(pr(tt, STILL - 0.1, 0.2)) + E.smooth(pr(tt, BLOW + 0.5, 0.3)) - E.smooth(pr(tt, SEE + 0.2, 0.5)); if ((tt < SEE + 0.7 || dawn(t)) && tg > 0) cards.push({ sheet: tag, w: 5 * big, h: big, x: -WW / 2 + 0.28, ax: 0, y: HC + 0.18, z: 0.2, cast: 0, fill: -1, glow: 1, alpha: tg * (dawn(t) ? p : 1) });
         if (showStill) cards.push({ sheet: still, ax: 0, x: -WW / 2 - 0.3, y: HC + 0.5, z: 0.1, cast: 0, fill: -1, glow: 1 });
       }
       for (const a of cardsAir) if (a) cards.push(st.air(c, a.sheet, a.l.x - 20, a.l.y, a.l.d));

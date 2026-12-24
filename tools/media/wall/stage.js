@@ -31,7 +31,7 @@ bool slab(vec3 o, vec3 d, vec3 s, out float a, out float b){ vec3 k = 1./(abs(d)
 float lit(vec3 p, int l, int skip){
   vec3 d = LP[l].xyz-p; float D = length(d), T1 = 1.; 
   for(int i=0;i<N;i++){ if(A[i].w<=0.||i==skip) continue; vec3 o = (M[i]*vec4(p,1.)).xyz, e = (M[i]*vec4(d,0.)).xyz; if(abs(e.z)<1e-4) continue;
-    float t = (A[i].z*.5-o.z)/e.z; if(t<=.0005||t>=.9995) continue; vec2 q = o.xy+e.xy*t; float pen = LP[l].w*t/(1.-t)*1.6, m = pen*.5; if(q.x<-m||q.y<-m||q.x>A[i].x+m||q.y>A[i].y+m) continue;
+    float t = (A[i].z*.5-o.z)/e.z; if(t*D<=.004||t>=.9995) continue; vec2 q = o.xy+e.xy*t; float pen = LP[l].w*t/(1.-t)*1.6, m = pen*.5; if(q.x<-m||q.y<-m||q.x>A[i].x+m||q.y>A[i].y+m) continue;
     float s, lod = log2(max(pen/C[i].w*.5,1.)); lod = min(lod, 7.);
     if(A[i].z>0.&&B[i].x==B[i].y){ vec2 k = e.xy/e.z*A[i].z/6.; float l2 = clamp(log2(max(length(k)/C[i].w*.9,1.)),lod,6.); s = 0.; for(int j=-3;j<=3;j++) s = max(s,shade(i,q+k*float(j),l2)); s = smoothstep(.0,.8,s); } else s = shade(i,q,lod);
     T1 *= 1.-s*A[i].w*B[i].z; if(T1<.004) return 0.; }
