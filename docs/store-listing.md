@@ -517,30 +517,66 @@ edges on some devices).
 
 ### Apple Watch
 
-Built by `node tools/media/store/watch.mjs` into `tools/media/store/out/`: `watch-422x514/` (Apple Watch Ultra 3 and 4, the size
-App Store Connect lists first) and `watch-416x496/` (Series 10 to 12), RGB PNG without alpha, sRGB. App Store Connect takes
-ONE watch size for every localisation: upload `watch-422x514/`, in this order. Each is a photograph of an Apple Watch on someone's wrist
-(`tools/media/store/photos/watch/`, Pexels, free to use, credited in its `CREDITS.md`; hands and wrists only, no face to be
-recognised, as the stock sites give no model releases), turned so the watch is level, cropped so every watch is the same size
-in the same place, and graded warm as one shoot. X0's own screen is set onto the watch's display: the photograph's screen is
-covered with the glass's own tone and the app is screened over it, so its black is the glass and nothing has an edge. A
-title sits over the shaded top (heavy Geist in white, one word by hand in
-Caveat over the clay brush). The app's screens are drawn as the watch app draws them (TAILZU-I-WATCH watch/: its palette and
-point sizes; Blip by the desktop's own figure and dither, in the app's moves, `watch-blip.js`), each at its own time of day;
-Inter stands in for the system font. Where a display is in its photograph is in `watch.mjs` (`display`: its centre, the
-angles of its axes, its half sizes, measured from the screen the photograph shows, and the glass's tone); a new photograph
-needs them measured, and the build stops if a photograph cannot cover its shot.
+Built by `node tools/media/store/watch.mjs` into `tools/media/store/out/`, one folder for each size App Store Connect takes
+for an Apple Watch (developer.apple.com, "Screenshot specifications"), RGB PNG without alpha, sRGB:
 
-| # | Key | Title | Photo | What of the app |
+| Folder | Size | Apple Watch |
+| --- | --- | --- |
+| `watch-422x514/` | 422 x 514 | Ultra 4, Ultra 3 |
+| `watch-410x502/` | 410 x 502 | Ultra 2, Ultra |
+| `watch-416x496/` | 416 x 496 | Series 12, 11, 10 |
+| `watch-396x484/` | 396 x 484 | Series 9, 8, 7 |
+| `watch-368x448/` | 368 x 448 | Series 6, 5, 4, SE |
+| `watch-312x390/` | 312 x 390 | Series 3, 2, 1 |
+
+App Store Connect takes ONE watch size, the same for every localisation, and at least one shot, at most ten: upload
+`watch-422x514/` (the size it lists first) in this order, or the folder of whichever size its page asks for.
+
+**The set is three shots drawn in Blip's dots.** A film's three: the wide shot, the close-up, and the zoom on the wrist,
+where the watch says the work is done and shipped. What the watch app is for is that the bots do the work and the person gets
+on with living, and the headline says so as one sentence across the three.
+
+**Its look is its own, not the iPhone listing's.** The world is drawn the way Blip is: each photograph becomes dots on black,
+each dot as large as the light there, cream, and amber where the photograph's own light is warm (a low sun, a haze; the
+colour of Blip's antenna). The dots thin out into the black under the headline, which is Geist semibold in two tones, the
+first line grey and the second white. The one thing in the set that is not in dots is the watch's display in the third shot:
+the app, sharp and in colour. No photograph is shown as it was taken, so none reads as a stock photograph.
+
+| # | Key | Headline | The shot | The app |
 | --- | --- | --- | --- | --- |
-| 1 | wrist | X0, on your *wrist* | over the shoulder of someone looking at the Apple Watch on their wrist, tinted and softened | Blip listening |
-| 2 | talk | Just *talk* / "It works it out, and answers out loud" | a white-band watch on a wrist in a black sleeve | Blip listening |
-| 3 | now | Answer in *one tap* | a hand reaching to tap a black watch | Now: Code bot's question, "Per item" / "At the end", the job's stage bar |
-| 4 | bots | Your bots at a *glance* | a black watch held over marble, a hand each side | Now, answered: the job's stage bar and every bot as its face |
-| 5 | face | On your watch *face* | a watch held in an open palm | the watch face: the time, "Code bot needs you", the complications' counts |
+| 1 | wide | Free to do / **great things.** | wide: a hiker at a cliff's edge, small in an amber haze | a tiny Live Activity at the foot: Travel bot, "Booking the train home", its stage bar in its blue |
+| 2 | close | Your bots / **do the work.** | close: a figure on a peak from behind, the low sun a band of amber | another: Plan Ease, "Planning tomorrow", its stage bar in its ochre |
+| 3 | done | And it's / **done.** | zoom: a wrist seen from above, the Apple Watch square on: a silver case and a white band in the dots | on the watch, sharp and in colour: Code bot's face with its tick, "Done and shipped", "Code bot · Cart fix is live" |
+
+How it is made (`watch.mjs`, `dotsPage`, `SHOTS_SEQ`):
+
+- The photographs are `tools/media/store/photos/free/` (Pexels, free to use, credited in its `CREDITS.md`): two silhouettes
+  and a wrist, no face. Silhouettes, because a halftone this small holds shapes and not texture (grass and patterned cloth
+  turned to noise).
+- A dot's size is the light of the photograph under it; `tone` sets what counts as black and white, `warm` how readily warm
+  light turns a dot amber, `at` where in the photograph the shot looks.
+- The pitch from dot to dot is a whole number of pixels at every size (3). A pitch between pixels beats against them and
+  stripes the shot, which the smallest size showed.
+- In the third the watch is one seen square on (`photos/watch/wear-talk.jpg`), so its display is an upright rectangle and its
+  case a clean bright ring in the dots; where the display is was measured in the photograph (`display`), and the app's screen
+  is laid onto it over black. A watch seen at an angle was tried first: its screen came out skewed, in a dark blob.
+- The app's screen is drawn as the watch app draws (TAILZU-I-WATCH watch/: its palette and point sizes; Inter stands in for
+  the system font).
+
+The Live Activity in the first two is a job as it goes (`live` in `SHOTS_SEQ`): the bot's face with its working dot, what
+it is doing, and the app's own stage bar in the bot's colour, sharp over the dots like the watch's display. In the
+landscapes they are the bots for a day out, Travel bot and Plan Ease, never Xode: nobody on a cliff is thinking about code.
+So the three show three bots at work for one person: a train being booked, tomorrow being planned, and on the wrist a fix
+shipped. Only the third shows the watch app's screen whole. App Review may ask that screenshots show the
+app in use (guideline 2.3.3); if it does, the sets before this one show it in every shot.
+
+`SET=free node tools/media/store/watch.mjs` makes the set before this one (five photographs of people out doing things, a
+drawn watch on each, `SHOTS_FREE`), and `SET=worn` the one before that (the app on photographs of watches on wrists,
+`SHOTS_WORN`, `photos/watch/`).
 
 `watch-frame/ios-6.9.png` (1320 x 2868) and `ios-6.5.png` (1284 x 2778) are one iPhone frame in the look above: "Talk to
-it on your *wrist*", the brush in ink (it is no one bot's), and the Talk photograph as a tall rounded panel, Blip on the watch.
+it on your *wrist*", the brush in ink (it is no one bot's), and the Talk shot's photograph (the hiker at the cliff's edge) as a
+tall rounded panel, the watch upright on it with Blip listening.
 The App Store already takes ten iPhone frames (its limit), so it goes in only in place of one of them.
 
 ### App Preview
