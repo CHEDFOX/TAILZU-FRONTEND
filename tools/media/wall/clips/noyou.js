@@ -1,6 +1,6 @@
 /* NO, YOU. The Wall in one quarrel, and the most movement of these films: one word is thrown back and forth like a ball.
  * It opens in the middle. honk: "No, you." mitten: "No, you." Each return is bigger, until the word is so heavy that it stands up like
- * a tower and falls over. flint asks who started this. The phone goes dark; in the night it says, without a sound, that mitten answered.
+ * a tower and falls over. flint asks who started this. The phone goes dark and its clock runs through to three in the morning; then it says, without a sound, that mitten answered.
  * What he does this time is keep the word: the big YOU comes down one last time and lands as "me." Then back up the whole thread to where
  * he comes from, a sentence somebody typed that ends in the same word, and to his first post: "Hi. You look nice." That is what they were
  * fighting about, and honk's answer is the first picture of the film.
@@ -27,11 +27,11 @@ window.FILMS.noyou = (S) => {
   /** A word in the air: a to b in d seconds, once round its upright axis; it changes when it is edge-on, where nobody can see it change. */
   function fly(ctx, t, f) {
     const k = pr(t, f.t0, f.d); if (k <= 0 || k >= 1) return; const q = (f.e ?? E.lin)(k), h = f.half ? f.half(q) : 0, th = f.half ? PI * h : 2 * PI * q * (f.dir ?? 1), late = f.half ? h > 0.5 : q > 0.75, w = late ? f.b : f.a, c = f.half ? Math.max(0.14, Math.abs(Math.cos(th))) : Math.cos(th), s = lerp(f.a.size, f.b.size, f.grow ? f.grow(q) : q) / w.size;
-    ctx.save(); ctx.translate(lerp(f.a.cx, f.b.cx, q) + (f.side ?? 0) * Math.sin(PI * q ** 1.3), lerp(f.a.cy, f.b.cy, q) - f.arc * Math.sin(PI * q)); ctx.rotate((f.tilt ?? 0) * Math.sin(PI * q)); ctx.scale(s * (Math.abs(c) < 0.05 ? 0.05 * (c < 0 ? -1 : 1) : c), s); put(ctx, w, { x: -w.w / 2, base: w.size * 0.33 }); ctx.restore();
+    ctx.save(); ctx.translate(lerp(f.a.cx, f.b.cx, q) + (f.side ?? 0) * E.smooth(pr(q, 0.02, 0.4)) * (1 - E.smooth(pr(q, 0.72, 0.28))), lerp(f.a.cy, f.b.cy, q) - f.arc * Math.sin(PI * q)); ctx.rotate((f.tilt ?? 0) * Math.sin(PI * q)); ctx.scale(s * (Math.abs(c) < 0.05 ? 0.05 * (c < 0 ? -1 : 1) : c), s); put(ctx, w, { x: -w.w / 2, base: w.size * 0.33 }); ctx.restore();
   }
   // ---------------------------------------------------------------- when
   const TH = 0.29, T1 = 0.9, L1 = T1 + TH, T2 = 1.95, L2 = T2 + TH, T3 = 2.86, L3 = T3 + TH, T4 = 3.62, STACK = [T4 + 0.29, T4 + 0.42, T4 + 0.55, T4 + 0.7], F0 = STACK[3] + 0.2, HIT = F0 + 0.5;
-  const BONK = HIT + 0.37, REST = HIT + 0.83, FL = REST + 0.5, LOOK = FL + 1.24, DARK = LOOK + 0.56, NT = DARK + 0.24, OPEN = NT + 1.25, FALL = OPEN + 1.15, ME = FALL + 0.66, REW = ME + 0.72, FIRST = REW + 1.05, FIELD = FIRST + 0.42;
+  const BONK = HIT + 0.37, REST = HIT + 0.83, FL = REST + 0.5, LOOK = FL + 1.24, DARK = LOOK + 0.56, NT = DARK + 0.66, OPEN = NT + 1.05, FALL = OPEN + 1.05, ME = FALL + 0.66, REW = ME + 0.72, FIRST = REW + 1.05, FIELD = FIRST + 0.42;
   // ---------------------------------------------------------------- who, and where
   const LEAVE = [0, 0.03, 0.06, 0.2], RD = 72, HEAD = RD * 2, face = (h, acts, seed) => new K.Actor(h, acts, seed);
   function head(ctx, t, a, x, y, name, note, o = {}) {
@@ -55,10 +55,10 @@ window.FILMS.noyou = (S) => {
   // where he comes from
   const CY = -800, MB = CY + MSY - H / 2, WISH = K.layout("Someone \nnicer than \nme.", { size: 190, weight: 600, maxW: 9999, lh: 200 / 190 }), WY = MB - WISH.lines[2].y, pre = "Someone nicer than ".length, wishTy = K.typed("Someone nicer than ", { t0: FIELD + 0.34, cps: 19, pause: { 8: 0.12 } }), SET = wishTy.end + 0.42, SP = SET + 0.2, LAND = SP + 0.64, LEAP = LAND + 0.4, IN = LEAP + 0.36;
   const BOX = { x: 48, y: MB - 400 - 200, w: 984, h: 672 }, BTN = { x: 48, y: MB + 72 + 46, w: 984, h: 140 }, SZ = 720, FX = 540 - SZ / 2, FY = CY + 360 - SZ;
-  const P1 = { x: 96, y: -1196 }, HI = K.layout("Hi. \nYou look nice.", { size: 140, weight: 600, maxW: 9999, lh: 1.1 }), HIY = P1.y + HEAD + 24, hi = K.typed(HI.text, { t0: IN + 0.1, cps: 15, stop: 0.32 }), POP = hi.end + 0.3, GO = hi.end + 1.0, BACK = GO + 0.2, HOME = BACK + 0.34, PAN = HOME + 0.46, NIGH = 400, duration = Math.round((PAN + 0.56) * 60) / 60;
+  const P1 = { x: 96, y: -1196 }, HI = K.layout("Hi. \nYou look nice.", { size: 140, weight: 600, maxW: 9999, lh: 1.1 }), HIY = P1.y + HEAD + 24, hi = K.typed(HI.text, { t0: IN + 0.1, cps: 15, stop: 0.32 }), POP = hi.end + 0.3, GO = hi.end + 0.85, BACK = GO + 0.2, HOME = BACK + 0.34, PAN = HOME + 0.85, NIGH = 400, duration = Math.round((PAN + 0.56) * 60) / 60;
   const YOU = K.find(HI, "You"), hiYou = at(cut("You", 140), P1.x + YOU.x, HIY + YOU.y);
   throws.push({ a: hiYou, b: { ...A1.b, cy: A1.b.cy - NIGH }, t0: BACK, d: HOME - BACK, arc: 150, dir: 1, tilt: 0.2 });
-  const last = { a: late.you, b: late.me, t0: FALL, d: ME - FALL, arc: -110, side: 430, half: (q) => E.smooth(pr(q, 0.42, 0.42)), e: E.smooth, grow: (q) => E.smooth(q) };
+  const last = { a: late.you, b: late.me, t0: FALL, d: ME - FALL, arc: -270, side: 470, half: (q) => E.smooth(pr(q, 0.54, 0.4)), e: E.smooth, grow: (q) => E.smooth(pr(q, 0, 0.7)) };
   // ---------------------------------------------------------------- the bots
   const bots = {
     h1: [face("honk", [[0, "up"], [GO - POP, "happy"], [duration - POP + 0.42, "side"]], 3), (t) => (t >= POP ? t - POP : t + duration - POP)],
@@ -125,15 +125,10 @@ window.FILMS.noyou = (S) => {
     stop(ctx, t);
     if (t >= FL) { head(ctx, t, A.fl, PX + 16, QY, "flint", "now", { g: G2, pop: pr(t, FL, 0.34), ...NEAR }); put(ctx, at(ASK, PX + 16, QB), { n: K.typedCount(askAt, t) }); }
   }
-  /** The hours that went by while the phone was dark: the times beside the names catch up, as they do when the app is opened. */
-  const TICK = [0, 1, 2, 3].map((i) => OPEN + 0.46 + i * 0.11), PAST = "#8C8C88";
-  function hours(ctx, t, name, y) {
-    const n = K.typedCount(TICK, t), on = E.smooth(pr(t, TICK[0] - 0.12, 0.1)) * (1 - E.smooth(pr(t, FALL + 0.05, 0.3))), jump = n ? E.bump(pr(t, TICK[n - 1], 0.12)) : 0, gone = 1 - 0.45 * E.smooth(pr(t, REW, 0.16)), r = RD * g2, nx = 96 + r * 2 + 28 * g2 + K.measureLabel(name, 54 * g2, 600) + 22 * g2;
-    K.label(ctx, n ? `${n}h` : "now", nx, y + r + 18 * g2 - 7 * jump, lerp(47 * g2, 62, on), on > 0.5 ? 600 : 400, K.mix(META, INK, on), "left", gone);
-  }
+  const PAST = "#8C8C88";
   function later(ctx, t) {
     const k = t >= FALL, gone = E.smooth(pr(t, REW, 0.16)), tone = K.mix(INK, PAST, gone), al = 1 - 0.45 * gone, thru = 1 - 0.8 * E.smooth(pr(t, FALL + 0.08, 0.1)) * (1 - E.smooth(pr(t, ME - 0.2, 0.2)));
-    head(ctx, t, A.hl, 96, HY.honk, "honk", "", { g: g2, alpha: al }); hours(ctx, t, "honk", HY.honk); put(ctx, late.you, { ...crouch(t, FALL, 0.24, 0.26), color: tone }); head(ctx, t, A.fl2, 96, HY.flint, "flint", "", { g: g2, alpha: al, ...NEAR }); hours(ctx, t, "flint", HY.flint); put(ctx, late.ask, { color: tone, alpha: thru });
+    head(ctx, t, A.hl, 96, HY.honk, "honk", "4h", { g: g2, alpha: al }); put(ctx, late.you, { ...crouch(t, FALL, 0.24, 0.26), color: tone }); head(ctx, t, A.fl2, 96, HY.flint, "flint", "4h", { g: g2, alpha: al, ...NEAR }); put(ctx, late.ask, { color: tone, alpha: thru });
     head(ctx, t, A.ml, 96, HY.mitten, "mitten", "now · your bot", { g: g2, alpha: al, hop: hop(t, ME, 16) }); put(ctx, late.okay, { jump: k ? knock(t, ME, 10) : null, color: tone });
     if (t >= REW - 0.02) for (const [L, who, note, y] of past) { const a = who === "honk" ? A.hl : A.ml; ctx.save(); ctx.translate(96 - L.x, y - L.y); head(ctx, t, a, L.x, L.y, who, note, { alpha: 0.55 }); put(ctx, L.a, { color: PAST }); put(ctx, L.b, { color: PAST }); ctx.restore(); }
   }
@@ -161,7 +156,7 @@ window.FILMS.noyou = (S) => {
       if (d < 1) { const q = E.smooth(d), fs = r * 2.6, size = lerp(SZ, fs, q), mx = lerp(540, cx, q), arc = 330 * 4 * d * (1 - d) * (1 - 0.4 * d), top = lerp(FY, cy - fs / 2 + r * 0.2, q) - arc, sy = spring(t, LAND, 0.3) * (1 - 0.16 * E.bump(pr(t, LEAP - 0.14, 0.2))); if (d <= 0) body(ctx, A.mb, 540, FY + SZ, SZ, sy); else { const R = lerp(SZ * 0.8, r, q), my = lerp(FY + SZ * 0.52, cy, q) - arc; ctx.save(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(mx, my, Math.max(0, r * E.back(pr(d, 0.45, 0.5), 1.2)), 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(mx, my, R, 0, 7); ctx.clip(); A.mb.draw(ctx, mx - size / 2, top, size); ctx.restore(); } }
       else head(ctx, t, A.mb, P1.x, P1.y, "mitten", "now · your bot", { hop: hop(t, IN, 12) });
       if (d < 1 && t >= IN - 0.16) head(ctx, t, null, P1.x, P1.y, "mitten", "now · your bot", { pop: pr(t, IN - 0.16, 0.3) });
-      const n = K.typedCount(hi.at, t); if (n > 0) K.drawText(ctx, HI, P1.x, HIY, { at: hi.at, t, color: INK, skip: t >= BACK - 0.24 ? { i: YOU.i, n: 3 } : undefined }); if (t >= BACK - 0.24) put(ctx, hiYou, crouch(t, BACK, 0.24)); if (t > IN && t < hi.end + 0.4) K.caret(ctx, HI, P1.x, HIY, n, { since: n > 0 && n < hi.at.length ? 0 : n ? t - hi.end : 0, color: A.mb.color });
+      const n = K.typedCount(hi.at, now); if (n > 0) K.drawText(ctx, HI, P1.x, HIY, { at: hi.at, t: now, color: INK, skip: t >= BACK - 0.24 ? { i: YOU.i, n: 3 } : undefined }); if (t >= BACK - 0.24) put(ctx, hiYou, crouch(t, BACK, 0.24)); if (t > IN && t < hi.end + 0.4) K.caret(ctx, HI, P1.x, HIY, n, { since: n > 0 && n < hi.at.length ? 0 : n ? t - hi.end : 0, color: A.mb.color });
     }
     if (t >= POP) { ctx.save(); ctx.translate(0, -NIGH * (1 - ease(pr(t, PAN, 0.46)))); head(ctx, t, A.h1, A1.x, A1.y, "honk", "now", { pop: pr(t, POP, 0.36), hop: hop(t, HOME + 0.02, 34) }); put(ctx, A1.a, { n: K.typedCount([GO, GO + 0.09, GO + 0.18], t), jump: knock(t, HOME, 26, 2) }); if (landed(HOME)) put(ctx, A1.b, slam(t, HOME, 0.2)); ctx.restore(); }
   }
@@ -171,9 +166,18 @@ window.FILMS.noyou = (S) => {
     if (t < DARK + 0.1) { rally(ctx, t); yard(ctx, t); } else if (t < backAt) later(ctx, t); else origin(ctx, t);
   }
   const NOTE = { x: 56, y: 760, w: 968, title: "@mitten", body: K.layout("Replied to @flint", { size: 62, weight: 500, maxW: 760, lh: 1.2 }), theme: { ...K.DARK, meta: "#B9B9BE" }, icon: S.icon };
-  /** The phone's dark: it goes out, one line comes, and a thumb pushes the whole of it up and away. */
+  /** The phone's own clock, and the hours that run through it while nobody is looking. */
+  const SPIN = { t0: DARK + 0.16, d: 0.58, from: 23 * 60 + 6, n: 241 }, minute = (t) => SPIN.from + SPIN.n * E.io(pr(t, SPIN.t0, SPIN.d)), struck = [24, 25, 26, 27].map((h) => { let a = SPIN.t0, b = a + SPIN.d; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (minute(m) < h * 60) a = m; else b = m; } return b; });
+  function clock(ctx, t) {
+    const on = E.smooth(pr(t, DARK + 0.07, 0.1)), size = 270, base = 600, cw = K.measureLabel("0", size, 600) * 1.02, gap = cw * 0.5, x0 = 540 - (cw * 4 + gap) / 2, still = t < SPIN.t0 || t > SPIN.t0 + SPIN.d, n = still ? 1 : 14; if (on <= 0) return;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, base - size * 0.84, W, size * 0.96); ctx.clip(); ctx.globalCompositeOperation = "lighter"; const ink = `rgba(240,240,244,${on})`;
+    const wheel = (i, a, b, f) => { const x = x0 + cw * (i + 0.5) + (i > 1 ? gap : 0); if (a === b) f = 0; K.label(ctx, `${a}`, x, base - f * size, size, 600, ink, "center", 1 / n); if (f > 0) K.label(ctx, `${b}`, x, base + (1 - f) * size, size, 600, ink, "center", 1 / n); };
+    for (let s = 0; s < n; s++) { const v = minute(t - (s / n) / 60), u = Math.floor(v), f = v - u, m = u % 60, h = Math.floor(u / 60) % 24, m2 = (m + 1) % 60, h2 = m === 59 ? (h + 1) % 24 : h; wheel(0, Math.floor(h / 10), Math.floor(h2 / 10), f); wheel(1, h % 10, h2 % 10, f); wheel(2, Math.floor(m / 10), Math.floor(m2 / 10), f); wheel(3, m % 10, m2 % 10, f); K.label(ctx, ":", x0 + cw * 2 + gap / 2, base - size * 0.07, size, 600, ink, "center", 1 / n); }
+    ctx.restore();
+  }
+  /** The phone's dark: it goes out, the hours go by, one line comes, and a thumb pushes the whole of it up and away. */
   function night(ctx, t) {
-    if (t < DARK || t >= OPEN + 0.5) return; const up = E.back(E.o2(pr(t, OPEN, 0.44)), 0.7) * H, k = pr(t, NT, 0.4); ctx.save(); ctx.setTransform(S.u, 0, 0, S.u, 0, -up * S.u); ctx.globalAlpha = E.smooth(pr(t, DARK, 0.09)); ctx.fillStyle = "#050506"; ctx.fillRect(0, -200, W, H + 200); ctx.globalAlpha = 1;
+    if (t < DARK || t >= OPEN + 0.5) return; const up = E.back(E.o2(pr(t, OPEN, 0.44)), 0.7) * H, k = pr(t, NT, 0.4); ctx.save(); ctx.setTransform(S.u, 0, 0, S.u, 0, -up * S.u); ctx.globalAlpha = E.smooth(pr(t, DARK, 0.09)); ctx.fillStyle = "#050506"; ctx.fillRect(0, -200, W, H + 200); ctx.globalAlpha = 1; clock(ctx, t);
     if (k > 0) { const g = ctx.createRadialGradient(540, 860, 60, 540, 860, 900); g.addColorStop(0, `rgba(120,124,140,${0.22 * E.smooth(k)})`); g.addColorStop(1, "rgba(120,124,140,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); const c = (1 + 0.018 * (t - NT)) * (1 - 0.05 * E.bump(pr(t, OPEN - 0.2, 0.22))), dip = 26 * E.bump(pr(t, OPEN - 0.2, 0.34)); ctx.translate(540, 860 + dip); ctx.scale(c, c); ctx.translate(-540, -860); K.notice(ctx, k, NOTE); } ctx.restore();
   }
   const said = [["mitten", "Hi. You look nice."], ["honk", "No, you."], ["mitten", "No, you."], ["honk", "No, YOU."], ["mitten", "NO, YOU."], ["honk", "YOU."], ["flint", "Who started this?"], ["mitten", "Okay, me."]];
@@ -197,7 +201,7 @@ window.FILMS.noyou = (S) => {
       out.push({ at: F0 + 0.05, kind: "riser", dur: HIT - F0 - 0.05, gain: 0.8 }, { at: HIT, kind: "sub", gain: 1.4 }, { at: HIT, kind: "thud", gain: 1.3 }, { at: HIT + 0.01, kind: "note", f: 65.41, gain: 1.4, dur: 1.2 }, { at: HIT, kind: "dust", dur: 0.4, gain: 0.7 }, { at: BONK, kind: "pop", f: 880, gain: 1.1, pan: 0.4 }, { at: BONK + 0.24, kind: "tick", gain: 1.3, pan: 0.3 }, { at: BONK + 0.24, kind: "pop", f: 330, gain: 0.5, pan: 0.3 }, { at: BONK + 0.37, kind: "tick", gain: 0.9, pan: 0.3 });
       out.push({ at: FL, kind: "pop", f: 293.66, gain: 0.7 }); [...ASK.s].forEach((c, i) => out.push({ at: askAt[i], kind: c === " " ? "space" : "key", gain: 0.75 })); out.push({ at: DARK, kind: "key", gain: 1.2 }, { at: DARK + 0.03, kind: "tick", gain: 0.8 });   // then nothing: the notification makes no sound, as in the app
       out.push({ at: OPEN - 0.04, kind: "air", dur: 0.5, up: true, gain: 0.7 }, { at: OPEN + 0.42, kind: "note", f: 220, gain: 0.6, dur: 1.6 }, { at: FALL, kind: "air", dur: ME - FALL + 0.1, up: false, gain: 0.4 }, { at: ME, kind: "note", f: G4, gain: 1.1, dur: 3 }, { at: ME + 0.01, kind: "note", f: 174.61, gain: 0.8, dur: 3 });
-      TICK.forEach((at, i) => out.push({ at, kind: "tick", gain: 0.6 + 0.12 * i })); out.push({ at: F0 + 0.01, kind: "pop", f: 196, gain: 0.7, pan: -0.4 });
+      struck.forEach((at) => out.push({ at, kind: "tick", gain: 0.5 })); out.push({ at: F0 + 0.01, kind: "pop", f: 196, gain: 0.7, pan: -0.4 });
       out.push({ at: REW, kind: "air", dur: 1.1, up: true, gain: 0.9 }); [[0.36, A4], [0.52, C3], [0.7, G4], [0.95, C3]].forEach(([d, f], i) => out.push({ at: REW + d, kind: "note", f, gain: 0.4 - 0.05 * i, dur: 0.6 }));
       out.push({ at: FIELD, kind: "tick", gain: 0.7 }, { at: FIELD + 0.12, kind: "pop", f: 261.63, gain: 0.6 }); wishTy.at.forEach((at, i) => out.push({ at, kind: "Someone nicer than "[i] === " " ? "space" : "key", gain: 0.9 })); out.push({ at: SET, kind: "tick", gain: 1.1 }, { at: SET + 0.01, kind: "thud", gain: 0.5 }, { at: SP, kind: "thud", gain: 0.8 }, { at: SP, kind: "air", dur: 0.4, up: true, gain: 0.6 }, { at: SP + 0.06, kind: "dust", dur: 0.55, gain: 1 });
       out.push({ at: LAND, kind: "thud", gain: 0.7 }, { at: LAND, kind: "pop", f: G4, gain: 1 }, { at: LAND + 0.01, kind: "note", f: G4, gain: 1.1, dur: 2.2 }, { at: LEAP, kind: "air", dur: 0.36, up: true, gain: 0.4 }, { at: IN, kind: "pop", f: 523.25, gain: 0.8, pan: -0.3 }); hi.at.forEach((at, i) => out.push({ at, kind: HI.text[i] === " " ? "space" : "key", gain: 0.7 }));
