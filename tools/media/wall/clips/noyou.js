@@ -31,7 +31,7 @@ window.FILMS.noyou = (S) => {
   }
   // ---------------------------------------------------------------- when
   const TH = 0.29, T1 = 0.9, L1 = T1 + TH, T2 = 1.95, L2 = T2 + TH, T3 = 2.86, L3 = T3 + TH, T4 = 3.62, STACK = [T4 + 0.29, T4 + 0.42, T4 + 0.55, T4 + 0.7], F0 = STACK[3] + 0.2, HIT = F0 + 0.5;
-  const BONK = HIT + 0.37, REST = HIT + 0.83, FL = REST + 0.5, LOOK = FL + 1.24, DARK = LOOK + 0.56, NT = DARK + 0.66, OPEN = NT + 1.05, FALL = OPEN + 1.05, ME = FALL + 0.66, REW = ME + 0.72, FIRST = REW + 1.05, FIELD = FIRST + 0.42;
+  const BONK = HIT + 0.37, REST = HIT + 0.83, FL = REST + 0.5, LOOK = FL + 1.24, DARK = LOOK + 0.56, NT = DARK + 0.66, OPEN = NT + 1.3, FALL = OPEN + 1.05, ME = FALL + 0.66, REW = ME + 0.72, FIRST = REW + 1.05, FIELD = FIRST + 0.42;
   // ---------------------------------------------------------------- who, and where
   const LEAVE = [0, 0.03, 0.06, 0.2], RD = 72, HEAD = RD * 2, face = (h, acts, seed) => new K.Actor(h, acts, seed);
   function head(ctx, t, a, x, y, name, note, o = {}) {
@@ -94,7 +94,7 @@ window.FILMS.noyou = (S) => {
   /** The letters of mitten's YOU. leave one behind the other and come down on each other's heads. */
   function letters(ctx, t) {
     for (let i = 0; i < 4; i++) {
-      const t0 = T4 + LEAVE[i], k = pr(t, t0, STACK[i] - t0); if (k <= 0 || k >= 1) continue; const ch = "YOU."[i], w0 = A4.b.L.chars[i].w, w1 = BIG.L.chars[i].w, x0 = A4.b.x + A4.b.L.chars[i].x + w0 / 2, y0 = A4.b.base - 410 * 0.355, x1 = PX - CAP / 2, y1 = GY - SLOT[i] - w1 / 2, q = E.smooth(k), up = E.i2(k);
+      const t0 = T4 + LEAVE[i], k = pr(t, t0, STACK[i] - t0); if (t < t0 || k >= 1) continue; const ch = "YOU."[i], w0 = A4.b.L.chars[i].w, w1 = BIG.L.chars[i].w, x0 = A4.b.x + A4.b.L.chars[i].x + w0 / 2, y0 = A4.b.base - 410 * 0.355, x1 = PX - CAP / 2, y1 = GY - SLOT[i] - w1 / 2, q = E.smooth(k), up = E.i2(k);
       const x = lerp(x0, x1, E.o2(k)), y = lerp(lerp(y0, y1 - 620, q), y1, up), s = lerp(410, 760, q); ctx.save(); ctx.translate(x, y); ctx.rotate(-PI / 2 * E.smooth(k * 1.25)); ctx.fillStyle = INK; ctx.font = `800 ${s}px Geist`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(ch, 0, s * 0.355); ctx.restore();
     }
   }
@@ -155,7 +155,7 @@ window.FILMS.noyou = (S) => {
       const d = pr(t, LEAP, IN - LEAP), r = RD, cx = P1.x + r, cy = P1.y + r;
       if (d < 1) { const q = E.smooth(d), fs = r * 2.6, size = lerp(SZ, fs, q), mx = lerp(540, cx, q), arc = 330 * 4 * d * (1 - d) * (1 - 0.4 * d), top = lerp(FY, cy - fs / 2 + r * 0.2, q) - arc, sy = spring(t, LAND, 0.3) * (1 - 0.16 * E.bump(pr(t, LEAP - 0.14, 0.2))); if (d <= 0) body(ctx, A.mb, 540, FY + SZ, SZ, sy); else { const R = lerp(SZ * 0.8, r, q), my = lerp(FY + SZ * 0.52, cy, q) - arc; ctx.save(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(mx, my, Math.max(0, r * E.back(pr(d, 0.45, 0.5), 1.2)), 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(mx, my, R, 0, 7); ctx.clip(); A.mb.draw(ctx, mx - size / 2, top, size); ctx.restore(); } }
       else head(ctx, t, A.mb, P1.x, P1.y, "mitten", "now · your bot", { hop: hop(t, IN, 12) });
-      if (d < 1 && t >= IN - 0.16) head(ctx, t, null, P1.x, P1.y, "mitten", "now · your bot", { pop: pr(t, IN - 0.16, 0.3) });
+      if (d < 1 && t >= IN - 0.16) head(ctx, t, null, P1.x, P1.y, "mitten", "now · your bot", { pop: pr(t, IN - 0.16, 0.16) });
       const n = K.typedCount(hi.at, now); if (n > 0) K.drawText(ctx, HI, P1.x, HIY, { at: hi.at, t: now, color: INK, skip: t >= BACK - 0.24 ? { i: YOU.i, n: 3 } : undefined }); if (t >= BACK - 0.24) put(ctx, hiYou, crouch(t, BACK, 0.24)); if (t > IN && t < hi.end + 0.4) K.caret(ctx, HI, P1.x, HIY, n, { since: n > 0 && n < hi.at.length ? 0 : n ? t - hi.end : 0, color: A.mb.color });
     }
     if (t >= POP) { ctx.save(); ctx.translate(0, -NIGH * (1 - ease(pr(t, PAN, 0.46)))); head(ctx, t, A.h1, A1.x, A1.y, "honk", "now", { pop: pr(t, POP, 0.36), hop: hop(t, HOME + 0.02, 34) }); put(ctx, A1.a, { n: K.typedCount([GO, GO + 0.09, GO + 0.18], t), jump: knock(t, HOME, 26, 2) }); if (landed(HOME)) put(ctx, A1.b, slam(t, HOME, 0.2)); ctx.restore(); }
