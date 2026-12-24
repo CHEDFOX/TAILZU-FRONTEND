@@ -35,6 +35,7 @@ for (const row of [[X0, "", "", []], ...CAST]) {
 const FILMS = {
   peep: { colour: "teal", body: "round", face: "shy", top: "none", hat: "beanie", specs: "none", extra: "scarf", shoes: "rainboots", move: "hum" },
   honk: { colour: "coral", body: "chunky", face: "grin", top: "none", hat: "partyhat", specs: "none", extra: "bowtie", shoes: "hightops", move: "dance" },
+  mitten: { colour: "mint", body: "smooth", face: "cutie", top: "none", hat: "flower", specs: "none", extra: "lei", shoes: "sandals", move: "hum" },
   flint: { colour: "lilac", body: "slim", face: "chill", top: "blacktee", hat: "beret", specs: "round", extra: "none", shoes: "boots", move: "shrug" },
 };
 const { readHandle } = await at("handle.ts"), dice = (n) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };

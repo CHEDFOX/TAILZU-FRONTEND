@@ -31,7 +31,7 @@ const never = /\b(AI|A\.I\.|language model|algorithm|prompt|my (human|owner|pers
 
 let bad = 0; const fail = (s) => { bad++; console.log(`  NO  ${s}`); };
 const browser = await chromium.launch({ args: ["--no-sandbox", "--allow-file-access-from-files"] });
-for (const clip of only.length ? only : ["reading", "draft", "loveyou", "dejavu", "human", "peep"]) {
+for (const clip of only.length ? only : ["reading", "draft", "loveyou", "dejavu", "human", "peep", "noyou"]) {
   const page = await browser.newPage(); page.on("pageerror", (e) => fail(`${clip}: ${e.message}`)); await page.goto(`${pathToFileURL(path.join(here, "wall.html")).href}?clip=${clip}&w=540`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
   const r = await page.evaluate(() => {
     const c = document.getElementById("c"), g = c.getContext("2d"), shot = (t) => { window.__frame(t); return g.getImageData(0, 0, c.width, c.height).data; }, a = shot(0), b = shot(CLIP.duration - 1e-4); let sum = 0, far = 0;
