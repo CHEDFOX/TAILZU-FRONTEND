@@ -4,7 +4,7 @@
  *
  *   PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs <outDir> [clip ...] [options]
  *
- *   --scale 0.5        draw smaller (a quick look)            --fps 60 --crf 16
+ *   --scale 0.5        draw smaller (a quick look)            --fps 60 (or the film's own) --crf 16
  *   --at 1,2.5,4       stills at these seconds, and a sheet   --every 0.5   stills on every half second, and a sheet
  *   --range 3,6        only these seconds                     --silent      no sound
  *   --jobs 4           pages drawing at once                  --fast        no motion blur
@@ -24,21 +24,21 @@ const { chromium } = createRequire(path.join(process.env.PW_ROOT || here, "/"))(
 const argv = process.argv.slice(2), VAL = new Set(["scale", "fps", "crf", "at", "every", "range", "jobs", "cols"]), opt = {}, pos = [];
 for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith("--")) { const k = argv[i].slice(2); opt[k] = VAL.has(k) ? argv[++i] : true; } else pos.push(argv[i]); }
 const [out, ...clips] = pos; if (!out || !clips.length) { console.error("usage: render.mjs <outDir> <clip ...> [--scale s] [--at a,b | --every s] [--range a,b] [--fps n] [--crf n] [--jobs n] [--silent] [--fast]"); process.exit(1); }
-const SCALE = +(opt.scale ?? 1), FPS = +(opt.fps ?? 60), CRF = opt.crf ?? "16", JOBS = +(opt.jobs ?? Math.max(1, os.cpus().length)), w = Math.round(1080 * SCALE / 2) * 2;
+const SCALE = +(opt.scale ?? 1), CRF = opt.crf ?? "16", JOBS = +(opt.jobs ?? Math.max(1, os.cpus().length)), w = Math.round(1080 * SCALE / 2) * 2;
 fs.mkdirSync(out, { recursive: true });
 const run = (cmd, a) => { const r = spawnSync(cmd, a, { maxBuffer: 1 << 28 }); if (r.status !== 0) { console.error(r.stderr?.toString().slice(-1500)); process.exit(1); } return r; };
 
 async function open(clip) {
   const browser = await chromium.launch({ args: ["--no-sandbox", "--allow-file-access-from-files"] }), page = await browser.newPage({ viewport: { width: 400, height: 400 } });
   page.on("pageerror", (e) => { console.error(`${clip}: ${e.message}`); process.exitCode = 1; }); page.on("console", (m) => { if (m.type() === "error") console.error(`${clip}: ${m.text()}`); });
-  await page.goto(`${pathToFileURL(path.join(here, "wall.html")).href}?clip=${clip}&w=${w}&fps=${FPS}${opt.fast ? "&fast=1" : ""}${opt.hud ? "&hud=1" : ""}`);
+  await page.goto(`${pathToFileURL(path.join(here, "wall.html")).href}?clip=${clip}&w=${w}${opt.fps ? `&fps=${opt.fps}` : ""}${opt.fast ? "&fast=1" : ""}${opt.hud ? "&hud=1" : ""}`);
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
   const grab = async (t, file) => { const d = await page.evaluate((t) => { window.__frame(t); return document.getElementById("c").toDataURL("image/png"); }, t); fs.writeFileSync(file, Buffer.from(d.slice(d.indexOf(",") + 1), "base64")); };
   return { browser, page, grab };
 }
 
 for (const clip of clips) {
-  const t0 = Date.now(), first = await open(clip), info = await first.page.evaluate(() => window.CLIP), D = info.duration;
+  const t0 = Date.now(), first = await open(clip), info = await first.page.evaluate(() => window.CLIP), D = info.duration, FPS = +(opt.fps ?? info.fps ?? 60);
   if (opt.at || opt.every) {
     const at = opt.at ? opt.at.split(",").map(Number) : Array.from({ length: Math.ceil(D / +opt.every) }, (_, i) => +(i * +opt.every).toFixed(3)), dir = path.join(out, `stills-${clip}`); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     const files = at.map((t, i) => path.join(dir, `${String(i).padStart(3, "0")}-${t.toFixed(2)}s.png`)); for (let i = 0; i < at.length; i++) await first.grab(at[i], files[i]);

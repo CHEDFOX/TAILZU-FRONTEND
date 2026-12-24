@@ -321,10 +321,15 @@ window.WK = (() => {
     }
     to(t) {
       const want = Math.max(0, Math.round(t / STEP)); if (want < this.n) this.make();
-      while (this.n < want) { const tt = this.n * STEP; while (this.next < this.acts.length && this.acts[this.next][0] <= tt) { const [, id, mode] = this.acts[this.next++]; this.b.playMoment(moodOf(id), mode ?? "loop"); } this.b.step(STEP); this.n++; }
+      while (this.n < want) { const tt = this.n * STEP; while (this.next < this.acts.length && this.acts[this.next][0] <= tt) { const [, id, mode] = this.acts[this.next++]; if (typeof id === "function") id(this.b); else this.b.playMoment(moodOf(id), mode ?? "loop"); } this.b.step(STEP); this.n++; }
     }
     /** In a box `size` wide standing on its bottom edge, its left top at (x, y). */
     draw(ctx, x, y, size) { const s = size / SZ; ctx.save(); ctx.translate(x - SZ * 0.25 * s, y); ctx.scale(s, s); this.b.draw(ctx); ctx.restore(); }
+    /** The same from behind: no eyes and no mouth, no holes for them in his dots, nothing that he wears on his face (2) or at his neck (4). */
+    back(ctx, x, y, size) {
+      const b = this.b, av = b.av, was = [av.eyes, av.wear, b.drawFace]; av.eyes = 4; av.wear = av.wear.filter((w) => w.on !== 2 && w.on !== 4); b.drawFace = () => {};
+      this.draw(ctx, x, y, size); [av.eyes, av.wear] = was; delete b.drawFace;
+    }
   }
   /**
    * The bot as he stands now, as loose dots in his own colours: { P: [x, y, r, ...], cols: ["#rrggbb", ...] } in a box `size` wide with its
@@ -476,7 +481,7 @@ window.WK = (() => {
     st.textContent = `@font-face{font-family:Geist;font-weight:100 900;src:url("../trailer/fonts/Geist[wght].ttf") format("truetype")}`; document.head.appendChild(st);
     await Promise.all([400, 500, 600, 700, 800].map((x) => document.fonts.load(`${x} 60px Geist`, "The Wall"))); await document.fonts.ready;
     const S = { ctx, u, W, H, fps: +(q.get("fps") || 60), fast: q.get("fast") === "1", cv }; S.icon = new Image(); S.icon.src = "../../../app/assets/icon.png"; await S.icon.decode(); const F = films[q.get("clip")]; if (!F) throw new Error(`no clip ${q.get("clip")}: ${Object.keys(films)}`);
-    const film = F(S); window.CLIP = { duration: film.duration, loop: !!film.loop, said: film.said, wrote: film.wrote, marks: film.marks };
+    const film = F(S); window.CLIP = { duration: film.duration, loop: !!film.loop, said: film.said, wrote: film.wrote, marks: film.marks, fps: film.fps };
     window.__frame = (t) => { ctx.setTransform(u, 0, 0, u, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none"; ctx.globalCompositeOperation = "source-over"; film.frame(t, ctx); if (q.get("hud")) { ctx.setTransform(u, 0, 0, u, 0, 0); ctx.globalAlpha = 1; label(ctx, t.toFixed(2), 24, 60, 44, 600, "#FF4030"); } };
     window.__cues = () => film.cues(); window.__ready = true;
     if (q.get("play")) { const t0 = performance.now(); const go = () => { window.__frame(((performance.now() - t0) / 1000) % film.duration); requestAnimationFrame(go); }; go(); }
