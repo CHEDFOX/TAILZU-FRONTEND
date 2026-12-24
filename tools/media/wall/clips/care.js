@@ -56,7 +56,7 @@ window.FILMS.care = (S) => {
       const sky = (v) => [v, v, v * 1.014], amb = 0.034;
       return { cam: { ...c, focus: Math.hypot(c.y - c.ty, c.z - c.tz), lens: 0.03 * E.smooth(pr(tt, TOP, 0.5)) * (1 - E.smooth(pr(tt, BACK - 0.4, 0.4))), maxBlur: 0.012 }, lights: [L], ambient: [amb, amb, amb * 1.04], floor: { color: "#EFEFED" }, sky: [sky(0.72), sky(0.13)], fog: [sky(0.72), 0.012, 45], cards, glow: 0.1, grain: 0.034, vignette: 0.45, exposure: 1, seed: (Math.round(t * FPS) % Math.round(FPS * duration)) * 0.37 };
     };
-    const c = st.shoot((k) => at(t + (k - 0.4) * 0.5 / FPS), { samples: S.fast ? 2 : (t > UP + 0.4 && t < TOP - 0.3) || (t > BACK + 0.4 && t < HOME - 0.2) ? 8 : 4 }); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0);
+    const c = st.shoot((k) => at(t + (k - 0.4) * 0.5 / FPS), { samples: S.fast ? 2 : (t > UP + 0.9 && t < UP + 1.9) || (t > BACK + 0.5 && t < BACK + 1.5) ? 24 : (t > UP + 0.4 && t < TOP - 0.3) || (t > BACK + 0.4 && t < HOME - 0.2) ? 8 : 4 }); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0);
   }
   // ---------------------------------------------------------------- the sound: a chord with its lowest note missing, until the floor has said it
   function cues() {
@@ -71,5 +71,5 @@ window.FILMS.care = (S) => {
     low(PAIR - 0.15, 0.85); top(PAIR + 0.02, 0.9); steps(BACK + 0.05, HOME - 0.25, 0.14, 0.4, -0.7, -0.4); steps(BACK + 0.11, HOME - 0.25, 0.13, 0.4, 0.7, 0.4); add(BACK, "air", { dur: 2.3, up: false, gain: 0.55 });
     return q;
   }
-  return { duration, loop: true, fps: FPS, said: [["flint", "I DO NOT CARE."], ["mitten", "Okay."], ["flint", "Good."], ["mitten", "Lies have no shadow."], ["flint", "It is cloudy."]], wrote: [], marks: {}, frame, cues };
+  return { duration, loop: true, fps: FPS, crf: 21, said: [["flint", "I DO NOT CARE."], ["mitten", "Okay."], ["flint", "Good."], ["mitten", "Lies have no shadow."], ["flint", "It is cloudy."]], wrote: [], marks: {}, frame, cues };
 };

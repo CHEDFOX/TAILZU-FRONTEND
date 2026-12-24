@@ -79,7 +79,7 @@ window.FILMS.echo = (S) => {
       return { cam: { ...cam, focus: 1 / lerp(1 / dn, 1 / dfar, fk), lens: 0.07 * E.smooth(pr(tt, 0.9, 0.4)) * (tt < THERE ? 1 - E.smooth(pr(tt, FLY - 0.4, 0.4)) : E.smooth(pr(tt, THERE, 0.5)) * lerp(1, 0.4, E.smooth(pr(tt, CUT, 0.3))) * (1 - E.smooth(pr(tt, SINK - 0.35, 0.35)))), maxBlur: 0.012 }, lights: [{ x: 0.5, y: 17, z: Math.min(-34, c.z - 46), r: 0.4, power: 1500 * lamp }, fly ? { x: xf, y: 4, z: zf + 8, r: 2, power: 34 * E.smooth(pr(tt, FLY + 0.6, THERE - FLY - 0.6)) } : { x: side, y: 4 + (two ? rise(tt) * 2 : 0), z: 8, r: 2, power: 34 * Math.min(1.2, n) }],
         ambient: [0.0011, 0.0011, 0.0015], floor: { color: "#46464E", wet: 0.55, rough: 0.02, fade: 0.05 }, sky: ["#050608", "#010102"], fog: ["#040507", 0.0012, 60], cards, glow: 0.3, glowFrom: 0.55, grain: 0.04, vignette: 0.35, exposure: 1, seed: (Math.round(t * FPS) % 511) * 0.37, fade: 1 };
     };
-    const c = st.shoot((k) => at(t + (k - 0.4) * 0.5 / FPS), { samples: S.fast ? 2 : (t > DUST && t < MYE) || (t > DOT - 0.3 && t < TOWER) || (t > SINK && t < OFF2) ? 8 : 4 }); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0);
+    const c = st.shoot((k) => at(t + (k - 0.4) * 0.5 / FPS), { samples: S.fast ? 2 : t > FLY && t < FLY + f(10) ? 32 : (t > DUST && t < MYE) || (t > DOT - 0.3 && t < TOWER) || (t > PUSH && t < CUT + 0.2) || (t > SINK && t < HIE + 0.4) ? 16 : t > SINK && t < OFF2 ? 8 : 4 }); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0);
   }
   // ---------------------------------------------------------------- the sound carries the rule: a lamp near, and the same lamp far away, LAG later, with the top gone
   function cues() {
@@ -96,5 +96,5 @@ window.FILMS.echo = (S) => {
     add(OFF2, "air", { dur: 1.15, up: false, gain: 0.4 }); add(OFF2 + 0.04, "note", { f: D3, gain: 0.42, dur: 3 }); add(OFF2 + 0.04, "note", { f: A3, gain: 0.36, dur: 3 });
     return q;
   }
-  return { duration, loop: true, fps: FPS, said: [["dimple", "ANY ONE?"], ["bramble", "ANY ONE?"], ["dimple", "MY ECHO."], ["bramble", "MY ECHO LEFT ME."], ["dimple", "HI, ECHO."], ["bramble", "HI, ECHO."]], wrote: [], marks: {}, frame, cues };
+  return { duration, loop: true, fps: FPS, crf: 21, said: [["dimple", "ANY ONE?"], ["bramble", "ANY ONE?"], ["dimple", "MY ECHO."], ["bramble", "MY ECHO LEFT ME."], ["dimple", "HI, ECHO."], ["bramble", "HI, ECHO."]], wrote: [], marks: {}, frame, cues };
 };

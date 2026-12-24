@@ -84,7 +84,7 @@ window.FILMS.evening = (S) => {
       return { cam: { ...c, focus: focus(tt), lens: dark ? 0 : tt < DAY ? 0.03 : 0.055, maxBlur: 0.012 }, lights: [L], ambient: [amb, amb, amb * 1.02], floor: { color: "#F3F3F1" }, sky: [sky(lo), sky(hi)], fog: [sky(lo), 0.012 * (1 + 1.5 * eve), lerp(34, 80, up)], cards, sun: { dir: [L.x, L.y, L.z], size: 0.03, color: "#FFFFFF", power: 1.1 * p * eve },
         haze: dark ? 0 : 0.0016 * eve * (1 - up) * p, steps: 36, stars: dark ? 0.9 * E.smooth(pr(t, NIGHT, 0.5)) * (1 - E.smooth(pr(t, DAWN - 0.5, 0.45))) : 0, glow: lerp(0.22, 0.12, gk), glowFrom: lerp(0.5, 0.95, gk), grain: 0.034, vignette: 0.4, exposure: 1, seed: Math.round(t * FPS) % (FPS * duration) * 0.37 };
     };
-    const c = st.shoot((k) => at(t + (k - 0.4) * 0.5 / FPS), { samples: S.fast ? 2 : 4 }); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0);
+    const c = st.shoot((k) => at(t + (k - 0.4) * 0.5 / FPS), { samples: S.fast ? 2 : (t > DAY && t < EVE) || (t > RUN && t < THERE + 0.3) || (t > SINK - 0.9 && t < SINK + 0.4) ? 12 : 4 }); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0);
   }
   // ---------------------------------------------------------------- the sound
   function cues() {
@@ -105,5 +105,5 @@ window.FILMS.evening = (S) => {
     keys(lines[3], 0.75, -0.25); keys(lines[4], 0.75, 0.25); add(lines[4].ty.end + 0.35, "note", { f: D3, gain: 0.5, dur: 3 }); add(DAWN - 0.1, "air", { dur: 1.25, up: true, gain: 0.4 });
     return q;
   }
-  return { duration, loop: true, fps: FPS, said: [["honk", "ME"], ["flint", "You again."], ["honk", "STILL"], ["flint", "You cannot see it from here. Come."], ["honk", "Oh."], ["flint", "Every evening."], ["honk", "Again tomorrow?"]], wrote: [], marks: {}, frame, cues };
+  return { duration, loop: true, fps: FPS, crf: 21, said: [["honk", "ME"], ["flint", "You again."], ["honk", "STILL"], ["flint", "You cannot see it from here. Come."], ["honk", "Oh."], ["flint", "Every evening."], ["honk", "Again tomorrow?"]], wrote: [], marks: {}, frame, cues };
 };
