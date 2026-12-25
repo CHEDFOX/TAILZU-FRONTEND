@@ -322,6 +322,14 @@ window.WK = (() => {
     look("carry", [{ do: "look", target: "ahead" }, { do: "eyes", state: "wide" }, { do: "arm", hand: "both", from: "neck", x: "0.17", y: "-0.33", k: "700" }]),
     look("yes", [{ do: "look", target: "screen" }, { do: "mouth", state: "smile", v: "1" }, { do: "lid", v: "0.1" }, { do: "arm", hand: "both", to: 0.95, x: "0.3", y: "-0.26", k: "560" }, { do: "hop", at: 0.05, h: "0.26" }, { do: "hop", at: 0.55, h: "0.12" }]),
     look("glare", [{ do: "look", target: "point", x: "-0.9", y: "0.35" }, { do: "eyes", state: "half" }, { do: "mouth", state: "line" }, { do: "tilt", v: "0.07" }]),
+    // where they live (clips/gone.js): held still, a chair that is owed an apology, a roof to sit on, and a hand held up to somebody
+    look("still", [{ do: "look", target: "ahead" }]),
+    look("bow", [{ do: "look", target: "down" }, { do: "lean", v: "0.5*crest(T*3.2)" }, { do: "tilt", v: "0.35*crest(T*3.2)" }, { do: "crouch", v: "0.12" }]),
+    look("roof", [{ do: "sit", v: "1" }, { do: "look", target: "screen" }, { do: "tilt", v: "0.06 + 0.03*sin((T + 6*k)*1.1)" }]),
+    look("roof.up", [{ do: "sit", v: "1" }, { do: "look", target: "up" }, { do: "tilt", v: "-0.06 + 0.02*sin((T + 6*k)*1.1)" }]),
+    look("roof.low", [{ do: "sit", v: "1" }, { do: "look", target: "down" }, { do: "lid", v: "0.3" }, { do: "tilt", v: "0.14" }]),
+    look("alone", [{ do: "sit", v: "1" }, { do: "look", target: "down" }, { do: "lid", v: "0.42" }, { do: "tilt", v: "0.24 + 0.01*sin(T*1.1)" }]),
+    look("hiya", [{ do: "look", target: "up" }, { do: "arm", hand: "both", from: "neck", x: "0.24", y: "-0.34", k: "520" }, { do: "lean", v: "0.06*sin(T*5)" }, { do: "tilt", v: "0.1*sin(T*5)" }]),
     look("wonder", [{ do: "look", target: "up" }, { do: "eyes", state: "wide" }, { do: "mouth", state: "open", v: "0.5" }, { do: "tilt", v: "-0.05 + 0.02*sin((T + 6*k)*1.3)" }]),
   ]) });
   const moodOf = (id) => { const m = MOODS.moment(id) || LOOKS.moment(id); if (!m || !m.ok) throw new Error(`no such mood: ${id}`); return m; };

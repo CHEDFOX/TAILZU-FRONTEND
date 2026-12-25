@@ -5,6 +5,7 @@
  *   render(cues, seconds, { loop }) -> WAV Buffer
  *
  * strings: spic (short, f, v how hard) | str (held: f, dur, a, r)      brass: horn (f, dur) | braam (f, dur)      voices: choir (chord, dur)
+ * tension: arp (a synth, f, cut how open) | growl (the bass) | trem (f, dur) | climb (dur, and never arrives) | bend (f to to, dur)
  * drums: taiko (f) | ka (the rim) | boom | hit (a snare in a hall) | bd (a kick that is felt) | gong
  * air: whoosh (dur, peaks at .6 of it) | rise (dur, f) and nothing after it | drop (dur) | suck (dur, a cymbal backwards)      pulse (a synth bass, f, dur) | tock (a clock)
  *
@@ -44,6 +45,16 @@ const I = {
   rise(dur, f) { const p = many(1, 0.001, { n: 1 }), k = (t) => t / dur; void p; return [-1, 1].map((side) => { const x = filt(noise(dur), "bp", (t) => 300 * 28 ** k(t), 0.9), y = buf(dur); let a = uni(), b = uni(); for (let i = 0; i < y.length; i++) { const t = i / SR, g = f * 2 ** (k(t) * 1.0); a += g * (1 + side * 0.004) / SR; b += g * 1.5 * (1 - side * 0.003) / SR; a -= Math.floor(a); b -= Math.floor(b); y[i] = a + b - 1; } filt(y, "lp", (t) => 300 * 16 ** k(t), 1.2); const gate = (t) => 1 - 0.6 * k(t) * (((t * 16 / 2) % 1) ** 0.7); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = (x[i] * 1.5 + y[i] * 0.55) * k(t) ** 2.1 * gate(t) * end(dur, 0.006)(t); } return x; }); },
   drop(dur) { return [-1, 1].map((side) => { const x = filt(noise(dur), "bp", (t) => 6500 * (0.03 ** (t / dur)), 0.9), y = tone(dur, (t) => 620 * (0.09 ** (t / dur)) * (1 + side * 0.004), () => 0.5); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = (x[i] * 1.1 + y[i] * 0.6) * Math.min(1, t / 0.03) * (1 - t / dur) ** 0.6; } return x; }); },
   suck(dur) { return I.gong(dur * 0.42).map((x) => { const n = Math.min(x.length, Math.floor(dur * SR)), o = buf(dur); for (let i = 0; i < n; i++) o[o.length - 1 - i] = x[i] * Math.min(1, i / 60); return o; }); },
+  /** A synth that is plucked, sixteen to the bar. cut: how far open it is. */
+  arp(f, dur, cut) { return [-1, 1].map((k) => { const x = many(f * (1 + k * 0.0022), dur, { n: 2, cents: 7, late: 0 })[0], out = end(dur, 0.02); filt(x, "lp", (t) => f * 0.8 + cut * Math.exp(-t / 0.075), 2.6); filt(x, "hp", f * 0.7); return shape(x, (t) => Math.min(1, t / 0.002) * Math.exp(-t / 0.13) * out(t)); }); },
+  /** Three saws that quarrel, an octave under everybody. */
+  growl(f, dur, v) { const p = many(f, dur, { n: 5, cents: 19, late: 0, wide: 0.8 }), sub = tone(dur, () => f, () => 0.8), out = end(dur, 0.03); return p.map((x, k) => { filt(x, "lp", (t) => 240 + 1500 * v * (0.5 + 0.5 * Math.sin(TAU * 1.0 * t + k * 0.8 - 1.2)), 1.5); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 2.4) * 0.55; return shape(sum(x, sub, 0.55), (t) => Math.min(1, t / 0.006) * out(t)); }); },
+  /** Bows that tremble. */
+  trem(f, dur, a, r, v) { const p = many(f, dur, { n: 8, cents: 12, late: 0.03, wide: 1 }), out = end(dur, r); return p.map((x, k) => { filt(x, "lp", f * 2 + 3600 * v, 0.7); filt(x, "hp", f * 0.8); return shape(x, (t) => Math.min(1, t / a) ** 1.4 * out(t) * (0.42 + 0.58 * Math.abs(Math.sin(TAU * (6.6 + k * 0.35) * t + k)))); }); },
+  /** Goes up for as long as it lasts and never arrives. */
+  climb(dur, f) { return [-1, 1].map((side) => { const x = buf(dur), ph = Array.from({ length: 7 }, () => uni()); for (let i = 0; i < x.length; i++) { const t = i / SR, k = t / dur; let v = 0; for (let h = 0; h < 7; h++) { const o = (h + k * 2) % 7, g = f * 2 ** (o - 1.5) * (1 + side * 0.002); ph[h] += g / SR; ph[h] -= Math.floor(ph[h]); v += (ph[h] * 2 - 1) * Math.exp(-(((o - 3.2) / 1.5) ** 2)); } x[i] = v; } filt(x, "lp", (t) => 700 + 5200 * (t / dur) ** 1.5, 0.9); return shape(x, (t) => (t / dur) ** 1.6 * end(dur, 0.008)(t)); }); },
+  /** A whole section sliding from one note to another. */
+  bend(f, to, dur) { const o = [buf(dur), buf(dur)]; for (let v = 0; v < 8; v++) { const pan = v / 7 * 2 - 1, l = Math.cos((pan + 1) * Math.PI / 4), r = Math.sin((pan + 1) * Math.PI / 4), c = 2 ** (rnd() * 16 / 1200), e = 1 + 0.25 * rnd(); let ph = uni(); for (let i = 0; i < o[0].length; i++) { const k = (i / o[0].length) ** e; ph += f * c * (to / f) ** k / SR; ph -= Math.floor(ph); const y = (ph * 2 - 1) * 0.35; o[0][i] += y * l; o[1][i] += y * r; } } return both(o, (x) => { filt(x, "lp", 4200, 0.7); filt(x, "hp", 180, 0.7); shape(x, (t) => Math.min(1, t / 0.05) * end(dur, 0.05)(t)); }); },
   pulse(f, dur) { const x = many(f, dur, { n: 1 })[0], y = many(f * 1.006, dur, { n: 1 })[0]; sum(x, y, 0.8); filt(x, "lp", (t) => f * 1.5 + 1500 * Math.exp(-t / 0.05), 2.2); sum(x, tone(dur, () => f, () => 0.9)); const out = end(dur, 0.02); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = Math.tanh(x[i] * 1.3) * Math.min(1, t / 0.003) * (0.35 + 0.65 * Math.exp(-t / 0.12)) * out(t); } return x; },
   tock(f) { const x = filt(shape(noise(0.06), (t) => Math.exp(-t / 0.0035)), "bp", f, 3); sum(x, tone(0.06, () => f * 0.52, (t) => Math.exp(-t / 0.009)), 0.22); return x; },
 };
@@ -51,15 +62,21 @@ const I = {
 // how each is mixed: [bus, gain, how much of it the hall hears, what it is made with]. h is "how hard", from the gain a cue asks for
 const PLAY = {
   spic: ["played", 0.56, 0.24, (c, h) => I.spic(c.f, h, c.dur ?? 0.3)], str: ["played", 0.3, 0.5, (c, h) => I.str(c.f, c.dur ?? 2, c.a ?? 0.4, c.r ?? 0.4, h)], horn: ["played", 0.5, 0.36, (c, h) => I.horn(c.f, c.dur ?? 0.5, h)], braam: ["played", 0.66, 0.28, (c, h) => I.braam(c.f, c.dur ?? 1.4, h)], choir: ["played", 0.44, 0.55, (c) => I.choir(c.f, c.dur ?? 1.5, c.a ?? 0.12, c.r ?? 0.4)], pulse: ["played", 0.42, 0, (c) => I.pulse(c.f, c.dur ?? 0.12)],
+  arp: ["played", 0.3, 0.22, (c) => I.arp(c.f, c.dur ?? 0.26, c.cut ?? 1800)], growl: ["played", 0.34, 0.04, (c, h) => I.growl(c.f, c.dur ?? 0.45, h)], trem: ["played", 0.3, 0.5, (c, h) => I.trem(c.f, c.dur ?? 1, c.a ?? 0.3, c.r ?? 0.2, h)], climb: ["played", 0.3, 0.3, (c) => I.climb(c.dur ?? 2, c.f ?? 146.8)], bend: ["played", 0.34, 0.45, (c) => I.bend(c.f, c.to, c.dur ?? 0.5)],
   taiko: ["struck", 0.56, 0.26, (c, h) => I.taiko(c.f ?? 74, h)], ka: ["struck", 0.75, 0.3, (c, h) => I.ka(h)], boom: ["struck", 0.74, 0.22, () => I.boom()], bd: ["struck", 0.7, 0.03, () => I.bd()], hit: ["struck", 0.58, 0.34, () => I.hit()], gong: ["struck", 0.42, 0.35, (c) => I.gong(c.tau ?? 0.7)],
   whoosh: ["small", 0.7, 0.2, (c) => I.whoosh(c.dur ?? 0.4, c.up ?? true)], rise: ["small", 0.55, 0.25, (c) => I.rise(c.dur ?? 1, c.f ?? 164.8)], drop: ["small", 0.45, 0.25, (c) => I.drop(c.dur ?? 1)], suck: ["small", 0.42, 0.15, (c) => I.suck(c.dur ?? 0.5)], tock: ["small", 0.9, 0.3, (c) => I.tock(c.f ?? 3100)],
 };
-const DUCK = { bd: 0.42, boom: 0.5, taiko: 0.3, hit: 0.18 }, STRUCK = new Set(["kick", "snare", "clap", "snap", "hat", "shaker", "tom", "crash"]);
+const LOOSE = new Set(["spic", "horn", "str", "ka", "choir"]), DUCK = { bd: 0.42, boom: 0.5, taiko: 0.3, hit: 0.18 }, STRUCK = new Set(["kick", "snare", "clap", "snap", "hat", "shaker", "tom", "crash"]);
 
-/** The hall: eight long lines that feed each other, darker every time round. About two seconds. */
-function hall(L, R, rt = 2.1) {
-  const D = [1949, 2281, 2617, 2963, 3307, 3659, 4001, 4397], n = L.length, b = D.map((d) => new Float32Array(d)), p = D.map(() => 0), lp = D.map(() => 0), g = D.map((d) => 10 ** (-3 * d / SR / rt)), oL = new Float32Array(n), oR = new Float32Array(n), pre = Math.floor(0.016 * SR), y = new Float64Array(8);
-  for (let i = 0; i < n; i++) { const inL = i >= pre ? L[i - pre] : 0, inR = i >= pre ? R[i - pre] : 0; let s = 0; for (let k = 0; k < 8; k++) { lp[k] += 0.46 * (b[k][p[k]] - lp[k]); y[k] = lp[k] * g[k]; s += y[k]; } s *= 0.25; for (let k = 0; k < 8; k++) { b[k][p[k]] = (k % 2 ? inR : inL) * 0.5 + y[k] - s; if (++p[k] === D[k]) p[k] = 0; } oL[i] = y[0] - y[2] + y[4] - y[6] + 0.3 * (y[1] - y[5]); oR[i] = y[1] - y[3] + y[5] - y[7] + 0.3 * (y[2] - y[6]); }
+/** The hall: the first few walls, then sixteen long lines that feed each other, darker every time round, half of them a little adrift so that nothing rings. */
+function hall(L, R, rt = 2.3) {
+  const D = [1427, 1637, 1811, 1999, 2203, 2417, 2609, 2801, 3011, 3217, 3433, 3643, 3851, 4057, 4271, 4481], n = L.length, W = 8192, M = W - 1, b = D.map(() => new Float32Array(W)), lp = new Float64Array(16), g = D.map((d) => 10 ** (-3 * d / SR / rt)), oL = new Float32Array(n), oR = new Float32Array(n), pre = Math.floor(0.018 * SR), y = new Float64Array(16), shift = new Float64Array(16), near = [[611, 0.5, 0], [977, 0.42, 1], [1361, 0.36, 0], [1723, 0.3, 1], [2239, 0.24, 0], [2741, 0.2, 1]];
+  for (let i = 0; i < n; i++) {
+    if (i % 24 === 0) for (let k = 1; k < 16; k += 2) shift[k] = 7 * (1 + Math.sin(TAU * (0.31 + 0.053 * k) * i / SR + k));
+    const p = i & M; let a = 0, c = 0; if (i >= pre) { a = L[i - pre]; c = R[i - pre]; } for (let k = 0; k < 16; k++) { const q = D[k] + shift[k], w = Math.floor(q), f = q - w, B = b[k], v = B[(p - w) & M] * (1 - f) + B[(p - w - 1) & M] * f; lp[k] += 0.42 * (v - lp[k]); y[k] = lp[k] * g[k]; }
+    for (let h = 1; h < 16; h <<= 1) for (let k = 0; k < 16; k++) if (!(k & h)) { const u = y[k], v = y[k | h]; y[k] = u + v; y[k | h] = u - v; }
+    for (let k = 0; k < 16; k++) b[k][p] = (k & 1 ? c : a) * 0.36 + y[k] * 0.25; let l = 0, r = 0; for (let k = 0; k < 16; k += 4) { l += lp[k] - lp[k + 2]; r += lp[k + 1] - lp[k + 3]; } for (const [d, v, side] of near) if (i >= d + pre) { l += (side ? R : L)[i - pre - d] * v * 0.8; r += (side ? L : R)[i - pre - d - 37] * v * 0.8 || 0; } oL[i] = l * 0.9; oR[i] = r * 0.9;
+  }
   return [oL, oR];
 }
 
@@ -69,7 +86,7 @@ export function render(cues, seconds, o = {}) {
   for (const c of cues) {
     const g = c.gain ?? 1, k = PLAY[c.kind]; if (!k) { if (!SMALL[c.kind]) throw new Error(`cinema: no kind "${c.kind}"`); on = STRUCK.has(c.kind) ? "struck" : "small"; SMALL[c.kind]({ add: put }, c, g); continue; }
     const [b, gain, send, make] = k; on = b; const h = clamp(Math.round((c.v ?? g) * 8) / 8, 0.25, 1), turn = c.kind === "spic" || c.kind === "taiko" || c.kind === "ka" ? Math.floor(uni() * 4) : 0;
-    for (const f of c.chord ?? [c.f]) { const q = { ...c, f }, id = [c.kind, f?.toFixed(2), h, c.dur, c.a, c.r, c.tau, c.up, turn].join(); let s = made.get(id); if (!s) made.set(id, s = make(q, h)); put(c.at, s, gain * g / Math.sqrt((c.chord ?? [1]).length), c.pan ?? 0, c.send ?? send); }
+    for (const f of c.chord ?? [c.f]) { const q = { ...c, f }, id = [c.kind, f?.toFixed(2), h, c.dur, c.a, c.r, c.tau, c.up, c.cut, c.to, turn].join(); let s = made.get(id); if (!s) made.set(id, s = make(q, h)); put(c.at + (LOOSE.has(c.kind) ? 0.0035 * rnd() : 0), s, gain * g * (LOOSE.has(c.kind) ? 1 + 0.07 * rnd() : 1) / Math.sqrt((c.chord ?? [1]).length), c.pan ?? 0, c.send ?? send); }
     if (DUCK[c.kind]) { const i0 = Math.round(c.at * SR), d = DUCK[c.kind] * Math.min(1, g); for (let i = 0; i < SR * 0.45 && i0 + i < N; i++) { if (i0 + i < 0) continue; const e = 1 - d * Math.min(1, i / 140) * Math.exp(-i / SR / 0.1); if (e < duck[i0 + i]) duck[i0 + i] = e; } }
   }
   const [hl, hr] = hall(wet[0], wet[1]), L = new Float32Array(N), R = new Float32Array(N); for (let i = 0; i < N; i++) { const d = duck[i], w = 0.35 + 0.65 * d; L[i] = bus.struck[0][i] + bus.played[0][i] * d + bus.small[0][i] + hl[i] * w; R[i] = bus.struck[1][i] + bus.played[1][i] * d + bus.small[1][i] + hr[i] * w; }
