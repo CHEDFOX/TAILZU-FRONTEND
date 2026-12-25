@@ -31,9 +31,17 @@
  *   sessionOf(raw, hosts) the server's answer, checked: a cookie for any other site is dropped, never set
  *   storageRowsOf / rowsForOrigin / storageWriteScript / storageReadScript / mergeStorage   localStorage in and out
  *   mayPut(cookies)       never an empty cookie list: it would wipe the account's session
+ *
+ * X0 DOING A THING ON THE SITE (mode "act", a build that declares SiteViewAct): the page is looked at, what it says goes to our own
+ * API, one step comes back and is run, and the page is looked at again, with the person watching. What to do is the server's to say;
+ * here is only what may come and go:
+ *
+ *   actAtOf(v)            where on our API to ask, and the few words sent with every look
+ *   actReplyOf(raw)       the server's answer, checked and held to sensible waits
+ *   actRetryMs(e, n)      whether a failed ask is tried again, and when
  */
 
-export type SiteMode = "signin" | "read";
+export type SiteMode = "signin" | "read" | "act";
 
 export interface SiteScripts { shape: string; findLogin: string; read: string }
 
@@ -50,6 +58,8 @@ export interface SiteViewProps {
   scripts: SiteScripts;
   /** The account's session for this site: a checked path on our API, the same for GET and PUT (see sessionAtOf). */
   session?: { at: string };
+  /** Mode "act": where on our API each look at the page is sent, with these few fields beside it. */
+  act?: { at: string; body: Record<string, string | number | boolean> };
 }
 
 const MAX_SCRIPT = 20_000;
@@ -87,7 +97,7 @@ export function sameSite(h: string, pageHost: string): boolean {
 /** The node's props, or null: a SiteView that cannot say where it is or what it may do draws nothing. */
 export function siteViewOf(p: Record<string, unknown> | null | undefined): SiteViewProps | null {
   if (!p) return null;
-  const mode = p.mode === "read" ? "read" : p.mode === "signin" ? "signin" : null;
+  const mode = p.mode === "read" || p.mode === "signin" || p.mode === "act" ? p.mode : null;
   const url = typeof p.url === "string" && isHttps(p.url) ? p.url : "";
   const site = typeof p.site === "string" ? p.site.trim().toLowerCase() : "";
   const hosts = Array.isArray(p.hosts) ? p.hosts.filter((h): h is string => typeof h === "string" && /^[a-z0-9.-]+$/i.test(h)).map((h) => h.toLowerCase()) : [];
@@ -98,11 +108,14 @@ export function siteViewOf(p: Record<string, unknown> | null | undefined): SiteV
   // Google's, Apple's or Facebook's sign-in, and nothing else. A screen that pairs a site with someone else's host draws nothing.
   const pageHost = hostOfUrl(url);
   if (!sameSite(site, pageHost)) return null;
-  if (!hosts.every((h) => sameSite(h, pageHost) || (mode === "signin" && SIGN_IN_HANDOFFS.includes(h)))) return null;
+  if (!hosts.every((h) => sameSite(h, pageHost) || (mode !== "read" && SIGN_IN_HANDOFFS.includes(h)))) return null;
   if (!hosts.some((h) => sameSite(h, pageHost)) || !hostAllowed(url, hosts)) return null;
   const home = typeof p.home === "string" && isHttps(p.home) && hostAllowed(p.home, hosts) && sameSite(hostOfUrl(p.home), pageHost) ? p.home : undefined;
   const at = sessionAtOf((p as { session?: unknown }).session);
-  return { mode, url, site, hosts, scripts: { shape: s.shape, findLogin: s.findLogin, read: s.read }, ...(home ? { home } : {}), ...(at ? { session: { at } } : {}) };
+  // Doing a thing with nowhere to ask what to do draws nothing.
+  const act = mode === "act" ? actAtOf(p.act) : undefined;
+  if (mode === "act" && !act) return null;
+  return { mode, url, site, hosts, ...(act ? { act } : {}), scripts: { shape: s.shape, findLogin: s.findLogin, read: s.read }, ...(home ? { home } : {}), ...(at ? { session: { at } } : {}) };
 }
 
 /**
@@ -126,7 +139,7 @@ export function hostAllowed(url: string, hosts: string[]): boolean {
  * `{ k, e }` if it threw — so a script that breaks on some site says so rather than going quiet. The trailing
  * `true` is what injectJavaScript on iOS wants as the last value.
  */
-export function wrapScript(kind: "shape" | "login" | "read", script: string): string {
+export function wrapScript(kind: "shape" | "login" | "read" | "look" | "did", script: string): string {
   return `(function(){var k=${JSON.stringify(kind)};try{var v=(${script});window.ReactNativeWebView.postMessage(JSON.stringify({k:k,v:v}));}catch(e){window.ReactNativeWebView.postMessage(JSON.stringify({k:k,e:String(e&&e.message||e).slice(0,200)}));}})();true;`;
 }
 
@@ -143,28 +156,36 @@ export type SiteMessage =
   | { k: "store"; v: { origin: string; rows: Array<[string, string]> } }
   /** How many rows storageWriteScript wrote. */
   | { k: "stored"; n: number }
+  /** The page as the server's own look tells it, passed on whole: the server checks it (mode "act"). */
+  | { k: "look"; v: Record<string, unknown> }
+  /** A step was run. What it did is seen on the next look. */
+  | { k: "did" }
   | { k: "error"; kind: string; message: string };
 
 const MAX_MESSAGE = 120_000;
 /** A page's localStorage dump is far bigger than a read: 200 rows of up to 8192 characters, itself held to STORE_TOTAL. */
 const MAX_STORE_MESSAGE = 1_200_000;
+/** A look carries the page's words and every numbered thing on it. */
+const MAX_LOOK_MESSAGE = 400_000;
 const str = (v: unknown, max: number): string => (typeof v === "string" ? v.slice(0, max) : "");
 
 /** What came back from the page, or null. Untrusted: the page's own scripts can post here too, so it is checked. */
 export function parseSiteMessage(data: unknown): SiteMessage | null {
   if (typeof data !== "string" || !data || data.length > MAX_STORE_MESSAGE) return null;
   // Only a storage dump may be long (our script writes the kind first), so a page cannot spend the room on anything else.
-  if (data.length > MAX_MESSAGE && !data.startsWith('{"k":"store"')) return null;
+  if (data.length > MAX_MESSAGE && !data.startsWith('{"k":"store"') && !(data.length <= MAX_LOOK_MESSAGE && data.startsWith('{"k":"look"'))) return null;
   let m: Record<string, unknown>;
   try { m = JSON.parse(data) as Record<string, unknown>; } catch { return null; }
   if (!m || typeof m !== "object") return null;
   const k = m.k;
-  if (typeof m.e === "string" && (k === "shape" || k === "login" || k === "read")) return { k: "error", kind: k, message: m.e.slice(0, 200) };
+  if (typeof m.e === "string" && (k === "shape" || k === "login" || k === "read" || k === "look" || k === "did")) return { k: "error", kind: k, message: m.e.slice(0, 200) };
   const v = (m.v ?? {}) as Record<string, unknown>;
   if (k === "shape") return { k, v: { url: str(v.url, 2000), title: str(v.title, 200), signIn: v.signIn === true, loginLink: v.loginLink === true } };
   if (k === "login") return { k, v: { clicked: typeof v.clicked === "string" ? v.clicked.slice(0, 80) : null } };
   if (k === "store") return { k, v: { origin: str(v.origin, 300), rows: storeRowsOf(v.rows) } };
   if (k === "stored") return { k, n: typeof v.n === "number" && v.n >= 0 && v.n <= STORE_MAX_ROWS ? Math.floor(v.n) : 0 };
+  if (k === "look") return typeof v.url === "string" && typeof v.text === "string" ? { k, v } : null;
+  if (k === "did") return { k };
   if (k === "read") return v.wait === true ? { k: "wait" } : { k, v: readOf(v) };
   return null;
 }
@@ -497,3 +518,55 @@ export function holdSource(os: string): { html: string } | { uri: string } {
 
 /** May this be sent? Never without a cookie: an empty list would replace the account's session with nothing. */
 export const mayPut = (cookies: SiteCookie[]): boolean => cookies.length > 0;
+
+// ------------------------------------------------------------------ doing a thing on the site (mode "act")
+
+/** Where each look goes: a path on our own API, held as the session's is, and a few plain fields sent with it (never `page`, which is the look). */
+export function actAtOf(v: unknown): { at: string; body: Record<string, string | number | boolean> } | undefined {
+  const at = sessionAtOf(v);
+  if (!at) return undefined;
+  const raw = (v as { body?: unknown }).body;
+  const body: Record<string, string | number | boolean> = {};
+  for (const [k, x] of Object.entries(raw && typeof raw === "object" ? raw as Record<string, unknown> : {}).slice(0, 8)) {
+    if (k === "page") continue;
+    if (typeof x === "string" ? x.length <= 8000 : typeof x === "number" || typeof x === "boolean") body[k] = x as string | number | boolean;
+  }
+  return { at, body };
+}
+
+export interface ActReply {
+  /** What the screen is told, as the server wrote it: handed to on.onResult. */
+  view: unknown;
+  /** The one step to run on the page now. */
+  run?: string;
+  /** How long until the page is looked at again. */
+  wait: number;
+  over: boolean;
+  /** Over, and what was wanted is on the site: on.onComplete runs. */
+  complete: boolean;
+}
+
+/** The server's answer to a look. One that is not an answer is a wait, never a step. */
+export function actReplyOf(raw: unknown): ActReply {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const run = typeof r.run === "string" && r.run.length > 0 && r.run.length <= MAX_SCRIPT ? r.run : undefined;
+  const wait = typeof r.wait === "number" && Number.isFinite(r.wait) ? Math.min(15_000, Math.max(200, r.wait)) : 2000;
+  const over = r.over === true;
+  return { view: r.view, wait, over, complete: over && r.complete === true, ...(run && !over ? { run } : {}) };
+}
+
+/** A look that says nothing by now went with the page it was asked of: the page has moved on, and is looked at again. */
+export const LOOK_WAIT_MS = 4000;
+/** How often in a row an ask may fail before the screen is told. */
+export const ACT_TRIES = 6;
+
+/**
+ * An ask that failed for the `n`th time in a row: how long until it is tried again, or null to give up. A refusal (the task has run
+ * out, not signed in) is final; a busy server, or no connection for a moment, is not.
+ */
+export function actRetryMs(e: unknown, n: number): number | null {
+  const status = (e as { status?: unknown } | null)?.status;
+  if (typeof status === "number" && status < 500 && status !== 429 && status !== 408) return null;
+  if (n >= ACT_TRIES) return null;
+  return Math.min(10_000, 1000 * 2 ** (n - 1));
+}

@@ -177,6 +177,11 @@ export const CORE_COMPONENTS = [
    */
   "SiteViewSocial",
   /**
+   * NOT A COMPONENT: a SiteView that does a thing on the site while they watch (mode "act", SiteView.tsx): the page is looked at, our
+   * API says the one next step, it is run, and the page is looked at again. JavaScript alone, so an update brings it.
+   */
+  "SiteViewAct",
+  /**
    * NOT A COMPONENT — pull to refresh with a bot in it (types.ts PULL_BOT_CAPABILITY): a screen's `pullBot` turns it on
    * for the top, the bottom or both of its Screen (PullBot.tsx, pullBotCore.ts). The server sends it only to a bundle
    * that says this.
