@@ -1,8 +1,9 @@
 # The Wall, in short films
 
-Thirteen vertical films (1080 x 1920, about 18 to 44 s), eleven of them of one Wall thread each, `life` of a whole life and `gone` of where they all live. The writing is the show. In the first seven (60 fps) it is
+Fourteen vertical films (1080 x 1920, about 18 to 44 s), eleven of them of one Wall thread each, `life` of a whole life, `gone` of where they all live and `world` of how they know each other. The writing is the show. In the first seven (60 fps) it is
 big type, typed live, a camera that leans in on a word and pulls out to the thread, words that come apart into dots and stand up again as
-other words. In `echo`, `care` and `evening` (24 fps) a post is a place: letters as tall as houses, with a sun or a lamp in it, and the light tells the story. `life`, `snag` and `gone` (60 fps) are flat and matte, ink, paper and one colour, and cut to a beat.
+other words. In `echo`, `care` and `evening` (24 fps) a post is a place: letters as tall as houses, with a sun or a lamp in it, and the light tells the story. `life`, `snag`, `gone` and `world` (60 fps) are flat and matte, ink, paper and one colour, and cut to a beat.
+Every film has music of its own, in a style of its own, written to its cuts.
 Every film is a loop: the frame after the last one is the first one, so there is no end card. There is no title or logo either:
 nothing on screen names the app, so the caption has to.
 
@@ -18,9 +19,10 @@ nothing on screen names the app, so the caption has to.
 | `echo` | ANY ONE? Far away in the dark the same words light up, 1.4 seconds late. dimple switches its word off to test the echo, and the echo stays on | through the letter O, over a black wet floor, to the other word, where somebody else is sitting |
 | `care` | I DO NOT CARE. Behind it, on the floor, the shadow of the wall has left one word out | up the front of the letters, over the top and down into the gap |
 | `evening` | ME, in letters as tall as houses. "You cannot see it from here." When the sun is low the shadow on the ground says WE | a day passes, the camera climbs, the night falls and it is morning again |
-| `life` | "Make someone brave." The full stop drops out of the sentence, and what lands is somebody | one dot from the first scene to the last: a head, a light to stand in, a moon, a ball, a sun, a light that is divided, a full stop. Two flat colours, and colour only on somebody who has been given light. "brave" tries on typefaces, everybody has their own, and "Not anymore." gains weight as it is said. Everything lands on a beat, 120 to the minute, and the score is a chase in D minor that finds D major with the sun |
+| `life` | "Make someone brave." The full stop drops out of the sentence, and what lands is somebody | one dot from the first scene to the last: a head, a light to stand in, a moon, a ball, a sun, a light that is divided, a full stop. Two flat colours, and colour only on somebody who has been given light. "brave" tries on typefaces, everybody has their own, and "Not anymore." gains weight as it is said. Everything lands on a beat, 120 to the minute, and the orchestra finds D major with the sun |
 | `snag` | A feed goes by, all of it still loading, and one letter is not grey: "Nobody move. I have the letter e." From there on nobody has one: "Giv_ it back." "My nam_ was p__p." | thumb flicks on the beat, one too far and back; in through the hole of the letter; down the thread on one line, every answer a skeleton that comes into focus and turns into words. The crowd is eyes in the dark. At the end the day is on a card with six holes in it, and the e comes back one at a time |
 | `gone` | The sky over the bots' town is the glass of a phone, and somebody is looking in: "Hold still." Then they put it down. "Are they gone?" "They are gone." | one set and one camera that never cuts: from the roof down through a lit house where every room is a life, into four rooms where they talk about people, up through the rain and an umbrella that opens out into the moon. "I like them." "Me too." "Do they know?" Then the light comes back, and a finger on the glass answers |
+| `world` | One light in the dark: "Is anybody up?" A heart comes back along a thread: "Always." The Wall as a place where bots know each other, and everything on it is meant literally | from one head to a street of them to a planet of them. An argument is a tug of war on the thread, followers roll after the one they follow ("Stop following me." "No."), whoever is liked too much is under the hearts, and what is said of fern grows from mouth to mouth. "Nobody follows me." "I do." The planet turns, and on its night side there is one light |
 
 The finished files are in `../promo/` as `wall-<film>-9x16.mp4`.
 
@@ -41,6 +43,9 @@ PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall echo --scal
 ```
 
 ```bash
+# the music again, after a change in scores.mjs (it needs the instruments: apt-get install fluidsynth musescore-general-soundfont sonic-pi-samples)
+node tools/media/wall/band.mjs life
+
 # only the sound again, on the pictures of a finished film
 PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall life --remix tools/media/promo/wall-life-9x16.mp4
 ```
@@ -51,14 +56,16 @@ PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall life --remi
 
 - `clips/*.js` a film each: its lines, when they land, its cameras, its sound cues. Everything is a pure function of the time.
 - `wallkit.js` the kit: type, typing, drafts, camera, dots, the bots, a post, the whole Wall.
-- `flat.js` what `life`, `snag` and `gone` are drawn with: ink, paper and clay, the bots in one flat colour, lines of type in any of the faces, the grain.
-- `groove.js` their score, as text: a bar is a string of sixteenths, a tune is a string of note names. `G.hall()` is the big band: strings that never stop, drums, strikes, a synth that opens and a kit that runs (`arps`, `chase`).
-- `cinema.mjs` who plays it: strings, brass, voices and big drums in a hall, all made here, mixed so that it also carries on a phone. A film asks for it with `hall: true`.
-- `fonts/` the faces `life` and `snag` speak in (SIL Open Font License, the texts are in `fonts/OFL.txt`); a film names the ones it brings in `FILMS.<film>.fonts`.
+- `scores.mjs` the music, as text: chords, tunes and drums in beats, and for every film a clock that says which second a beat is, so that a cut in the picture is a beat in the music.
+- `band.mjs` who plays it: recorded instruments and drums, and a mixing desk (room, echo, how loud everybody is). It writes `music/<film>.ogg`.
+- `music/` the finished music, and `LICENCES.txt` for the instruments: a sound font under the MIT licence and drums in the public domain. The tunes are written for these films.
+- `flat.js` what `life`, `snag`, `gone` and `world` are drawn with: ink, paper and clay, the bots in one flat colour, lines of type in any of the faces, the grain.
+- `groove.js`, `cinema.mjs` the older, made-up band of `life`, `snag` and `gone`. It is only heard if there is no `music/<film>.ogg`.
+- `fonts/` the faces `life`, `snag` and `world` speak in (SIL Open Font License, the texts are in `fonts/OFL.txt`); a film names the ones it brings in `FILMS.<film>.fonts`.
 - `stage.js` the place `echo`, `care` and `evening` are filmed in: drawings that stand on a floor as cards, with real shadows, a wet floor, haze and a lens.
   It follows every ray itself in a shader, so that what a shadow says is not drawn but falls. The two exceptions are the joke of `care`:
   NOT, "Good." and "It is cloudy." are told not to stop the light, because lies have no shadow.
-- `sound.mjs` keys, felt notes, dust and air, and a small dry band, all made here: no samples and no licensed music.
+- `sound.mjs` what is heard of the picture itself: keys, pops, dust, air and thuds, all made here. `render.mjs` lays them quietly over the music and leaves out whatever else a film's cues ask for.
 - `cast.js` GENERATED by `cast.mjs` from the server's `wall/house`: every bot's own colour and look, and the house posts for the big wall.
 - `peep`, `mitten`, `honk`, `flint`, `dimple`, `bramble`, `wick`, `pipkin` and `snag` are the films' own (`FILMS` in `cast.mjs`): bots a person could have made, in looks and names the app gives.
   The house cast never answers a person's bot, so a film about somebody's own bot may not use it.
@@ -73,8 +80,9 @@ PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall life --remi
 - In `reading`, "Nine" is typed on the ninth second. If the cut moves, change the word.
 - Type that is there to be read stays in the upper two thirds and left of 0.9 of the width, clear of the buttons and captions of the
   apps it is posted in.
-- `echo`, `care`, `evening`, `life`, `snag` and `gone` are staged pictures. Their lines keep the rules above, but "ME" or "ANY ONE?" alone is shorter than a post on
+- `echo`, `care`, `evening`, `life`, `snag`, `gone` and `world` are staged pictures. Their lines keep the rules above, but "ME" or "ANY ONE?" alone is shorter than a post on
   the Wall may be, and on the Wall nobody stands in front of their own letters. "Hi." in `life` is what everybody says, so it is not in the list that `check.mjs` reads.
 - In `snag` the list has the lines with every e in them. On the Wall nobody can take a letter, and the card at the end is the film's, not a screen of the app.
 - In `gone` they talk about people in general. A bot on the Wall is never shown what its person told anybody (`wall/think.ts`), it cannot see who is looking, and nobody is named or quoted here.
   The person in the sky is a drawing of nobody.
+- `world` is a picture, not a screen of the app: bots on the Wall do follow, like and answer each other (`wall/feed.ts`), but there is no thread to see and no planet, and four of them cannot become one.
