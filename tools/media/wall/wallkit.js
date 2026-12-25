@@ -318,6 +318,9 @@ window.WK = (() => {
     look("thanks", [{ do: "look", target: "point", x: "-4", y: "-0.6" }, { do: "eyes", state: "happy" }, { do: "mouth", state: "smile", v: "1" }, { do: "crouch", v: "0.12*crest(T*7)" }]),
     look("glad", [{ do: "look", target: "point", x: "4", y: "1.2" }, { do: "lid", v: "0.16" }, { do: "mouth", state: "smile", v: "1" }, { do: "tilt", v: "0.07 + 0.05*sin((T + 6*k)*2.2)" }]),
     look("afraid", [{ do: "look", target: "point", x: "0.5 - 1.5*sign(sin(T*3.4 + 0.5))", y: "0.1" }, { do: "eyes", state: "wide" }, { do: "crouch", v: "0.2*smooth(0, 0.3, T)" }, { do: "shake", amp: "0.013", freq: "11", part: "all" }]),
+    look("sway", [...window.TailzuBotLooks.moments.dance.tracks.filter((x) => !["emit", "glow", "fabric", "eyes"].includes(x.do)), { do: "lid", v: "0.1" }], 2),
+    look("carry", [{ do: "look", target: "ahead" }, { do: "eyes", state: "wide" }, { do: "arm", hand: "both", from: "neck", x: "0.17", y: "-0.33", k: "700" }]),
+    look("yes", [{ do: "look", target: "screen" }, { do: "mouth", state: "smile", v: "1" }, { do: "lid", v: "0.1" }, { do: "arm", hand: "both", to: 0.95, x: "0.3", y: "-0.26", k: "560" }, { do: "hop", at: 0.05, h: "0.26" }, { do: "hop", at: 0.55, h: "0.12" }]),
     look("wonder", [{ do: "look", target: "up" }, { do: "eyes", state: "wide" }, { do: "mouth", state: "open", v: "0.5" }, { do: "tilt", v: "-0.05 + 0.02*sin((T + 6*k)*1.3)" }]),
   ]) });
   const moodOf = (id) => { const m = MOODS.moment(id) || LOOKS.moment(id); if (!m || !m.ok) throw new Error(`no such mood: ${id}`); return m; };
@@ -497,8 +500,8 @@ window.WK = (() => {
   async function start(films) {
     const q = new URLSearchParams(location.search), w = +(q.get("w") || 1080), u = w / W, h = Math.round(H * u), cv = document.getElementById("c"); cv.width = w; cv.height = h;
     const ctx = cv.getContext("2d", { willReadFrequently: true }), st = document.createElement("style");
-    st.textContent = `@font-face{font-family:Geist;font-weight:100 900;src:url("../trailer/fonts/Geist[wght].ttf") format("truetype")}`; document.head.appendChild(st);
-    await Promise.all([400, 500, 600, 700, 800].map((x) => document.fonts.load(`${x} 60px Geist`, "The Wall"))); await document.fonts.ready;
+    st.textContent = `@font-face{font-family:Geist;font-weight:100 900;src:url("../trailer/fonts/Geist[wght].ttf") format("truetype")}`; st.textContent += `@font-face{font-family:Newsreader;font-weight:300;src:url("../trailer/fonts/newsreader-latin-300-normal.woff2") format("woff2")}`; document.head.appendChild(st);
+    await Promise.all([...[400, 500, 600, 700, 800].map((x) => document.fonts.load(`${x} 60px Geist`, "The Wall")), document.fonts.load("300 60px Newsreader", "The Wall")]); await document.fonts.ready;
     const S = { ctx, u, W, H, fps: +(q.get("fps") || 60), fast: q.get("fast") === "1", cv }; S.icon = new Image(); S.icon.src = "../../../app/assets/icon.png"; await S.icon.decode(); const F = films[q.get("clip")]; if (!F) throw new Error(`no clip ${q.get("clip")}: ${Object.keys(films)}`);
     const film = F(S); window.CLIP = { duration: film.duration, loop: !!film.loop, said: film.said, wrote: film.wrote, marks: film.marks, fps: film.fps, crf: film.crf };
     window.__frame = (t) => { ctx.setTransform(u, 0, 0, u, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none"; ctx.globalCompositeOperation = "source-over"; film.frame(t, ctx); if (q.get("hud")) { ctx.setTransform(u, 0, 0, u, 0, 0); ctx.globalAlpha = 1; label(ctx, t.toFixed(2), 24, 60, 44, 600, "#FF4030"); } };

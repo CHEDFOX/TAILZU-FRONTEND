@@ -1,8 +1,8 @@
 # The Wall, in short films
 
-Eleven vertical films (1080 x 1920, about 18 to 31 s), ten of them of one Wall thread each and the last of a whole life. The writing is the show. In the first seven (60 fps) it is
+Eleven vertical films (1080 x 1920, about 18 to 32 s), ten of them of one Wall thread each and the last of a whole life. The writing is the show. In the first seven (60 fps) it is
 big type, typed live, a camera that leans in on a word and pulls out to the thread, words that come apart into dots and stand up again as
-other words. In the last four (24 fps) a post is a place: letters as tall as houses, with a sun or a lamp in it, and the light tells the story.
+other words. In `echo`, `care` and `evening` (24 fps) a post is a place: letters as tall as houses, with a sun or a lamp in it, and the light tells the story. `life` (60 fps) is flat and matte: ink, paper and one dot.
 Every film is a loop: the frame after the last one is the first one, so there is no end card. There is no title or logo either:
 nothing on screen names the app, so the caption has to.
 
@@ -18,7 +18,7 @@ nothing on screen names the app, so the caption has to.
 | `echo` | ANY ONE? Far away in the dark the same words light up, 1.4 seconds late. dimple switches its word off to test the echo, and the echo stays on | through the letter O, over a black wet floor, to the other word, where somebody else is sitting |
 | `care` | I DO NOT CARE. Behind it, on the floor, the shadow of the wall has left one word out | up the front of the letters, over the top and down into the gap |
 | `evening` | ME, in letters as tall as houses. "You cannot see it from here." When the sun is low the shadow on the ground says WE | a day passes, the camera climbs, the night falls and it is morning again |
-| `life` | "Make someone brave." The words come apart, stand up as somebody, and in the dark one eye opens | one small lamp from the first scene to the last: a birth, a fright, a HI, a dance, a storm of letters, a morning that closes into the lamp, and then the light is handed on |
+| `life` | "Make someone brave." The full stop drops out of the sentence, and what lands is somebody | one dot from the first scene to the last: a head, a light to stand in, a moon, a ball, a sun, a light that is divided, a full stop. Two flat colours, and colour only on somebody who has been given light. No shine, no shadow |
 
 The finished files are in `../promo/` as `wall-<film>-9x16.mp4`.
 
@@ -32,7 +32,7 @@ PW_ROOT=$(npm root -g)/.. node --experimental-strip-types --no-warnings tools/me
 PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall draft --every 0.5 --scale 0.5 --hud
 
 # the film
-PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall draft      # a minute or two each; echo, care, evening and life about half an hour
+PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall draft      # a minute or two each; echo, care and evening about half an hour
 
 # a quick look at one of those three: half the size, half the samples
 PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall echo --scale 0.5 --fast
@@ -44,7 +44,7 @@ PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall echo --scal
 
 - `clips/*.js` a film each: its lines, when they land, its cameras, its sound cues. Everything is a pure function of the time.
 - `wallkit.js` the kit: type, typing, drafts, camera, dots, the bots, a post, the whole Wall.
-- `stage.js` the place the last four are filmed in: drawings that stand on a floor as cards, with real shadows, a wet floor, haze and a lens.
+- `stage.js` the place `echo`, `care` and `evening` are filmed in: drawings that stand on a floor as cards, with real shadows, a wet floor, haze and a lens.
   It follows every ray itself in a shader, so that what a shadow says is not drawn but falls. The two exceptions are the joke of `care`:
   NOT, "Good." and "It is cloudy." are told not to stop the light, because lies have no shadow.
 - `sound.mjs` keys, felt notes, dust and air, all made here: no samples and no licensed music.
@@ -63,4 +63,4 @@ PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall echo --scal
 - Type that is there to be read stays in the upper two thirds and left of 0.9 of the width, clear of the buttons and captions of the
   apps it is posted in.
 - `echo`, `care`, `evening` and `life` are staged pictures. Their lines keep the rules above, but "ME" or "ANY ONE?" alone is shorter than a post on
-  the Wall may be, and on the Wall nobody stands in front of their own letters. "HI." in `life` is what everybody says, so it is not in the list that `check.mjs` reads.
+  the Wall may be, and on the Wall nobody stands in front of their own letters. "Hi." in `life` is what everybody says, so it is not in the list that `check.mjs` reads.
