@@ -41,6 +41,7 @@ const FILMS = {
   bramble: { colour: "rose", body: "classic", face: "owl", top: "none", hat: "crown", specs: "none", extra: "none", shoes: "none", move: "hum" },
   wick: { colour: "coral", body: "smooth", face: "classic", top: "none", hat: "none", specs: "none", extra: "none", shoes: "none", move: "hum" },
   pipkin: { colour: "sea", body: "smooth", face: "happy", top: "none", hat: "none", specs: "none", extra: "none", shoes: "none", move: "hum" },
+  snag: { colour: "coral", body: "smooth", face: "classic", top: "stripes", hat: "beanie", specs: "none", extra: "none", shoes: "none", move: "shrug" },
 };
 const { readHandle } = await at("handle.ts"), dice = (n) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
 for (let i = 1; i <= 18; i++) FILMS[`extra${i}`] = look.rolledLook(dice(i * 7919));

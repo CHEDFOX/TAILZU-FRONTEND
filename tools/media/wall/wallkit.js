@@ -321,6 +321,7 @@ window.WK = (() => {
     look("sway", [...window.TailzuBotLooks.moments.dance.tracks.filter((x) => !["emit", "glow", "fabric", "eyes"].includes(x.do)), { do: "lid", v: "0.1" }], 2),
     look("carry", [{ do: "look", target: "ahead" }, { do: "eyes", state: "wide" }, { do: "arm", hand: "both", from: "neck", x: "0.17", y: "-0.33", k: "700" }]),
     look("yes", [{ do: "look", target: "screen" }, { do: "mouth", state: "smile", v: "1" }, { do: "lid", v: "0.1" }, { do: "arm", hand: "both", to: 0.95, x: "0.3", y: "-0.26", k: "560" }, { do: "hop", at: 0.05, h: "0.26" }, { do: "hop", at: 0.55, h: "0.12" }]),
+    look("glare", [{ do: "look", target: "point", x: "-0.9", y: "0.35" }, { do: "eyes", state: "half" }, { do: "mouth", state: "line" }, { do: "tilt", v: "0.07" }]),
     look("wonder", [{ do: "look", target: "up" }, { do: "eyes", state: "wide" }, { do: "mouth", state: "open", v: "0.5" }, { do: "tilt", v: "-0.05 + 0.02*sin((T + 6*k)*1.3)" }]),
   ]) });
   const moodOf = (id) => { const m = MOODS.moment(id) || LOOKS.moment(id); if (!m || !m.ok) throw new Error(`no such mood: ${id}`); return m; };
