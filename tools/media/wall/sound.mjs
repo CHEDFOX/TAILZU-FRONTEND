@@ -43,7 +43,7 @@ function bar(f) { const s = .9, o = buf(s), q = Math.pow(330 / f, .5); let p = 0
 function slide(f, g, s) { const o = buf(s); let p = 0; for (let i = 0; i < o.length; i++) { const k = i / o.length; p += TAU * f * Math.pow(g / f, k) * (1 + .012 * Math.sin(k * s * TAU * 9)) / SR; o[i] = (Math.sin(p) + .22 * Math.sin(2 * p)) * Math.min(1, k * 14) * Math.min(1, (1 - k) * 9); } return o; }
 function scratch(s) { const o = buf(s); let p = 0, a = 0; for (let i = 0; i < o.length; i++) { const k = i / o.length, v = Math.pow(1 - k, 1.6) * (k < .3 ? Math.abs(Math.cos(k * 21)) : 1); p += (60 + 720 * v) / SR; a += (.05 + .5 * v) * (rnd() - a); o[i] = ((p % 1) * 1.1 - .55 + a * .9) * Math.min(1, i / 200) * Math.min(1, (1 - k) * 5) * (.35 + .65 * v); } return o; }
 
-const K = {
+export const K = {
   kick(m, c, g) { m.add(c.at, kick(), .72 * g); m.add(c.at, click(.02, .2, .85, .0028), .55 * g); },
   snare(m, c, g) { m.add(c.at, hiss(.2, .3, .055), .55 * g, c.pan ?? .12, .12); m.add(c.at, sine(196, .14, .001, .035, .8), .34 * g, 0, .06); },
   clap(m, c, g) { m.add(c.at, clap(), 1.15 * g, -.35, .12); m.add(c.at + .004, clap(), 1.15 * g, .35, .12); },

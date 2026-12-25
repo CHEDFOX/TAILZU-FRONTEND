@@ -9,7 +9,8 @@
  *   --range 3,6        only these seconds                     --silent      no sound
  *   --jobs 4           pages drawing at once                  --fast        no motion blur
  *
- * H.264 High, yuv420p, faststart, AAC stereo, brought to about -15 LUFS with a -1 dB ceiling.
+ * --remix film.mp4 keeps the pictures of a finished film and only makes its sound again.
+ * H.264 High, yuv420p, faststart, AAC stereo, brought to about -15 LUFS (or what the film asks for in `loud`) with a -1 dB ceiling.
  */
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
@@ -18,10 +19,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { render as sound } from "./sound.mjs";
+import { render as cinema } from "./cinema.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(path.join(process.env.PW_ROOT || here, "/"))("playwright");
-const argv = process.argv.slice(2), VAL = new Set(["scale", "fps", "crf", "at", "every", "range", "jobs", "cols"]), opt = {}, pos = [];
+const argv = process.argv.slice(2), VAL = new Set(["scale", "fps", "crf", "at", "every", "range", "jobs", "cols", "remix"]), opt = {}, pos = [];
 for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith("--")) { const k = argv[i].slice(2); opt[k] = VAL.has(k) ? argv[++i] : true; } else pos.push(argv[i]); }
 const [out, ...clips] = pos; if (!out || !clips.length) { console.error("usage: render.mjs <outDir> <clip ...> [--scale s] [--at a,b | --every s] [--range a,b] [--fps n] [--crf n] [--jobs n] [--silent] [--fast]"); process.exit(1); }
 const SCALE = +(opt.scale ?? 1), JOBS = +(opt.jobs ?? Math.max(1, os.cpus().length)), w = Math.round(1080 * SCALE / 2) * 2;
@@ -47,15 +49,15 @@ for (const clip of clips) {
     fs.rmSync(list); await first.browser.close(); console.log(`${clip}: ${files.length} stills of ${D.toFixed(2)} s, ${((Date.now() - t0) / 1000).toFixed(0)} s`); continue;
   }
   const [a, b] = opt.range ? opt.range.split(",").map(Number) : [0, D], n = Math.round((b - a) * FPS), dir = fs.mkdtempSync(path.join(os.tmpdir(), "wall-")), chunk = Math.ceil(n / JOBS), pages = [first];
-  while (pages.length < JOBS) pages.push(await open(clip));
-  await Promise.all(pages.map(async (p, j) => { for (let i = j * chunk; i < Math.min(n, (j + 1) * chunk); i++) await p.grab(a + i / FPS, path.join(dir, `f${String(i).padStart(5, "0")}.png`)); }));
-  const file = path.join(out, `${clip}${SCALE !== 1 ? `-${w}w` : ""}${opt.range ? `-${a}-${b}s` : ""}.mp4`), wav = path.join(dir, "s.wav"), V = ["-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", CRF, "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-movflags", "+faststart"];
+  while (pages.length < JOBS && !opt.remix) pages.push(await open(clip));
+  if (!opt.remix) await Promise.all(pages.map(async (p, j) => { for (let i = j * chunk; i < Math.min(n, (j + 1) * chunk); i++) await p.grab(a + i / FPS, path.join(dir, `f${String(i).padStart(5, "0")}.png`)); }));
+  const seen = opt.remix ? ["-i", opt.remix] : ["-framerate", String(FPS), "-i", path.join(dir, "f%05d.png")], file = path.join(out, `${clip}${SCALE !== 1 ? `-${w}w` : ""}${opt.range ? `-${a}-${b}s` : ""}.mp4`), wav = path.join(dir, "s.wav"), V = ["-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", CRF, "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-movflags", "+faststart"];
   const vf = "scale=out_color_matrix=bt709:out_range=tv"; let lufs = "";
   if (opt.silent) run("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(dir, "f%05d.png"), "-vf", vf, ...V, file]);
   else {
-    const cues = (await first.page.evaluate(() => window.__cues())).filter((c) => c.at < b && c.at + (c.dur ?? 1) > a).map((c) => ({ ...c, at: c.at - a })); fs.writeFileSync(wav, sound(cues, n / FPS, { loop: info.loop }));
-    const m = run("ffmpeg", ["-hide_banner", "-i", wav, "-af", "ebur128=peak=true", "-f", "null", "-"]).stderr.toString(), I = +(/I:\s+(-?[\d.]+) LUFS/.exec(m.slice(m.lastIndexOf("Summary")))?.[1] ?? -20), gain = clampDb(-15 - I); lufs = `  ${I.toFixed(1)} LUFS ${gain >= 0 ? "+" : ""}${gain.toFixed(1)} dB`;
-    run("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(dir, "f%05d.png"), "-i", wav, "-vf", vf, "-af", `volume=${gain}dB,alimiter=limit=0.8:level=false:attack=3:release=60`, ...V, "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", file]);
+    const cues = (await first.page.evaluate(() => window.__cues())).filter((c) => c.at < b && c.at + (c.dur ?? 1) > a).map((c) => ({ ...c, at: c.at - a })); fs.writeFileSync(wav, (info.hall ? cinema : sound)(cues, n / FPS, { loop: info.loop }));
+    const m = run("ffmpeg", ["-hide_banner", "-i", wav, "-af", "ebur128=peak=true", "-f", "null", "-"]).stderr.toString(), I = +(/I:\s+(-?[\d.]+) LUFS/.exec(m.slice(m.lastIndexOf("Summary")))?.[1] ?? -20), gain = clampDb((info.loud ?? -15) - I); lufs = `  ${I.toFixed(1)} LUFS ${gain >= 0 ? "+" : ""}${gain.toFixed(1)} dB`;
+    run("ffmpeg", ["-y", "-loglevel", "error", ...seen, "-i", wav, "-map", "0:v", "-map", "1:a", ...(opt.remix ? [] : ["-vf", vf]), "-af", info.hall ? `volume=${gain}dB,aresample=192000,alimiter=limit=0.68:level=false:attack=2:release=50,aresample=48000` : `volume=${gain}dB,alimiter=limit=0.8:level=false:attack=3:release=60`, ...(opt.remix ? ["-c:v", "copy", "-movflags", "+faststart"] : V), "-c:a", "aac", ...(info.hall ? ["-aac_tns", "0", "-aac_pns", "0", "-aac_is", "0"] : []), "-b:a", info.hall ? "320k" : "192k", "-ar", "48000", "-shortest", file]);
   }
   fs.rmSync(dir, { recursive: true, force: true }); await Promise.all(pages.map((p) => p.browser.close()));
   console.log(`${path.basename(file)}  ${w}x${w * 16 / 9}  ${n} frames  ${(n / FPS).toFixed(2)} s${lufs}  ${(fs.statSync(file).size / 1e6).toFixed(1)} MB  (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
