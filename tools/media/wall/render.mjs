@@ -10,7 +10,7 @@
  *   --jobs 4           pages drawing at once                  --fast        no motion blur
  *
  * --remix film.mp4 keeps the pictures of a finished film and only makes its sound again.
- * The music is music/<film>.ogg (scores.mjs, played by band.mjs); over it, quietly, goes what is typed and dropped in the picture. H.264 High,
+ * The music is music/<film>.ogg (score.py); over it, quietly, goes what is typed and dropped in the picture. H.264 High,
  * yuv420p, faststart, AAC stereo, brought to about -14 LUFS with a -1 dB ceiling. A film that has no music there gets the sound of sound.mjs alone.
  */
 import { createRequire } from "node:module";

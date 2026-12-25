@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""
+The music of the Wall's films: what was asked for, and how it is cut to the picture.
+
+  python3 score.py takes <dir> [name ...]   record the takes that are missing (the model has to be there, see TAKES)
+  python3 score.py cut   <dir> [film ...]   cut them to the films: music/<film>.ogg
+
+The takes are played by ACE-Step 1.5 (MIT; its makers say it is trained on licensed, royalty-free and synthetic music, and that what it makes may be
+used commercially), from the words in TAKES and a number, so the same take can be had again. It keeps exactly to the tempo it is given and starts on
+the one: at 120 a bar is two seconds, and a cut in a film is a bar in the music. No voice, no tune and no artist was asked for or named.
+A film is laid out in CUTS like in a cutting room: which take, from where, how long, and when it is heard. Times are seconds of the film.
+"""
+import json, os, subprocess, sys
+import numpy as np
+
+HERE, SR = os.path.dirname(os.path.abspath(__file__)), 48000
+
+
+# ---------------------------------------------------------------------------------------------------------------- the desk
+def db(v): return 10 ** (v / 20)
+def cos(n): return 0.5 - 0.5 * np.cos(np.pi * np.arange(n) / max(1, n))[:, None]
+
+
+def hall(sec=3.2, seed=3, dark=2600):
+    """An empty hall: noise that dies away, the high end of it sooner."""
+    r, n = np.random.default_rng(seed), int(sec * SR); t = np.arange(n) / SR
+    low, high = (r.standard_normal((n, 2)) for _ in range(2)); f = np.fft.rfftfreq(n, 1 / SR)
+    low = np.fft.irfft(np.fft.rfft(low, axis=0) * (1 / (1 + (f / 700) ** 2) * (f > 90))[:, None], n, axis=0); high = np.fft.irfft(np.fft.rfft(high, axis=0) * (f / 700 / (1 + (f / 700) ** 2) / (1 + (f / dark) ** 2))[:, None], n, axis=0)
+    h = low / low.std() * np.exp(-6.9 * t / sec)[:, None] + 0.5 * high / high.std() * np.exp(-6.9 * t / (0.55 * sec))[:, None]; k = int(0.012 * SR); h[:k] *= cos(k); return h / np.sqrt((h ** 2).sum(0))
+
+
+def conv(x, h):
+    n = 1 << int(np.ceil(np.log2(len(x) + len(h)))); return np.fft.irfft(np.fft.rfft(x, n, axis=0) * np.fft.rfft(h, n, axis=0), n, axis=0)[: len(x) + len(h) - 1]
+
+
+def tone(x, lo=None, hi=None):
+    f = np.fft.rfftfreq(len(x), 1 / SR); g = np.ones(len(f))
+    if lo: g /= np.sqrt(1 + (lo / np.maximum(f, 1)) ** 4)
+    if hi: g /= np.sqrt(1 + (f / hi) ** 4)
+    return np.fft.irfft(np.fft.rfft(x, axis=0) * g[:, None], len(x), axis=0)
+
+
+class Desk:
+    def __init__(self, takes, seconds):
+        self.takes, self.n, self.have = takes, round(seconds * SR), {}; self.out = np.zeros((self.n + 12 * SR, 2)); self.H = hall()
+
+    def take(self, name):
+        if name not in self.have:
+            import soundfile as sf
+            x, sr = sf.read(os.path.join(self.takes, name + ".wav"), dtype="float64", always_2d=True); assert sr == SR; self.have[name] = x / np.sqrt((x[np.abs(x).max(1) > 0.02] ** 2).mean()) * 0.1  # all of them about as loud
+        return self.have[name]
+
+    def put(self, x, at):
+        i = round(at * SR)
+        if i < 0: x, i = x[-i:], 0
+        x = x[: len(self.out) - i]; self.out[i: i + len(x)] += x
+
+    def cut(self, name, at, to, src, gain=0, fade=(0.004, 0.02), lo=None, hi=None, ring=0, ride=None, rate=1, room=0):
+        """The take from `src` on, heard from `at` to `to`. ring: how loud the hall is that answers when it stops; ride: [(second, dB), ...]."""
+        n = round((to - at) * SR); x = self.take(name)
+        if rate != 1: x = stretch(x, rate)
+        i = round(src * SR); x = x[max(0, i): i + n].copy() if i >= 0 else np.vstack([np.zeros((-i, 2)), x[: n + i]]); a, b = (min(len(x) // 2, round(f * SR)) for f in fade)
+        if lo or hi: x = tone(x, lo, hi)
+        if ride: x *= db(np.interp(at + np.arange(len(x)) / SR, *zip(*ride)))[:, None]
+        if a: x[:a] *= cos(a)
+        if b: x[len(x) - b:] *= cos(b)[::-1]
+        x *= db(gain); self.put(x, at)
+        if ring: e = x[-round(1.1 * SR):].copy(); m = min(len(e), round(0.25 * SR)); e[:m] *= cos(m); self.put(tone(conv(e, self.H), 90) * db(ring), at + len(x) / SR - len(e) / SR)
+        if room: self.put(conv(x, self.H) * db(room), at)
+
+    def into(self, name, at, src, sec=1.6, gain=-4, lo=120):
+        """The chord that comes at `at`, heard backwards before it is there."""
+        x = conv(self.take(name)[round(src * SR): round((src + 0.7) * SR)], self.H)[: round((sec + 0.4) * SR)][::-1].copy(); x = x[-round(sec * SR):]; m = round(sec * 0.7 * SR); x[:m] *= cos(m) ** 2; k = round(0.03 * SR); x[-k:] *= cos(k)[::-1]; self.put(tone(x, lo) * db(gain), at - sec)
+
+    def boom(self, at, gain=0, hz=34, sec=2.6):
+        """Something very large, a long way down."""
+        t = np.arange(round(sec * SR)) / SR; f = hz * (1 + 1.6 * np.exp(-t * 16)); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 3.4 / sec) * np.minimum(1, t / 0.004); x = np.tanh(1.7 * x) / np.tanh(1.7)
+        k = np.random.default_rng(5).standard_normal((len(t), 2)) * np.exp(-t * 26)[:, None]; k = tone(k, 60, 900); x = np.stack([x, x], 1) * np.minimum(1, (sec - t) / 0.3)[:, None] + 0.5 * k; self.put(0.17 * x * db(gain), at)
+
+    def tick(self, at, gain=0, hz=2100, pan=0):
+        """A clock in the room."""
+        t = np.arange(round(0.05 * SR)) / SR; x = (np.sin(2 * np.pi * hz * t) + 0.6 * np.sin(2 * np.pi * hz * 1.51 * t)) * np.exp(-t * 190); x = np.stack([x * (1 - pan) ** 0.5, x * (1 + pan) ** 0.5], 1) * 0.12 * db(gain); self.put(x, at); self.put(conv(x, self.H) * 0.5, at)
+
+    def done(self):
+        """What still rings after the end is heard under the beginning: the film goes round. Then a little glue, and the very top and bottom tidied."""
+        x = self.out[: self.n].copy(); rest = self.out[self.n:]; x[: len(rest)] += rest[: self.n]; y = np.vstack([x, x]); y = tone(y, 28, 17500)[self.n // 2: self.n // 2 + self.n]; x = np.roll(y, self.n // 2, axis=0)
+        w = round(0.05 * SR); e = np.convolve(np.pad((x ** 2).mean(1), w, mode="wrap"), np.ones(w) / w, "same")[w:-w]; lv = 10 * np.log10(e + 1e-9); g = -np.maximum(0, lv + 15) * 0.35; k = round(0.12 * SR); g = np.convolve(np.pad(g, k, mode="wrap"), np.hanning(k) / np.hanning(k).sum(), "same")[k:-k]
+        x *= db(g)[:, None]; x *= 0.7 / np.abs(x).max(); return x
+
+
+def stretch(x, rate):
+    """Faster (over 1) or slower, at the same pitch."""
+    import soundfile as sf, tempfile
+    with tempfile.TemporaryDirectory() as d: sf.write(d + "/a.wav", x * 0.5, SR, subtype="FLOAT"); subprocess.run(["ffmpeg", "-loglevel", "error", "-i", d + "/a.wav", "-af", f"rubberband=tempo={rate:.6f}:pitchq=quality:transients=mixed", "-c:a", "pcm_f32le", d + "/b.wav"], check=True); return sf.read(d + "/b.wav", dtype="float64")[0] * 2
+
+
+# ---------------------------------------------------------------------------------------------------------------- what was asked for
+# name: (seconds, beats a minute, key, how it goes, what it is). "life-1" is the take of `life` with the number 1
+LIKE = "Real recorded instruments, deep warm low end, wide natural space, restrained and elegant, high-end film mix. Instrumental, no vocals."
+TAKES = {
+    "quietA": (40, 60, "D minor", "[Intro - one distant piano note] / [Verse - low strings, slow pulse] / [Build - tension rising, more and more strings] / [Climax - enormous swell]",
+        "Dark suspense film score. A single low piano note in a huge dark hall, sub bass drone, bowed double basses and cellos, a slow ticking pulse, tremolo strings rising steadily into one enormous orchestral swell. Art-house thriller, mysterious, patient."),
+    "quietB": (40, 60, "D major", "[Intro - solo cello and felt piano] / [Verse - strings join] / [Climax - full strings, soaring] / [Outro - piano alone]",
+        "Deeply moving cinematic film ending. Felt piano and solo cello, slow, tender, then a wide string orchestra blooms and soars, sense of awe and dawn, modern classical, spacious."),
+    "life": (44, 120, "D minor", "[Intro - quiet, dark strings] / [Build - driving string ostinato, drums] / [Drop - huge brass and drums] / [Climax - soaring theme] / [Outro - calm strings]",
+        "Epic cinematic hybrid orchestral score, driving cello ostinato, deep taiko drums, massive low brass, soaring strings, dark to triumphant, modern blockbuster film trailer, powerful and serious."),
+    "gone": (56, 120, "A minor", "[Intro - sparse dark synth] / [Verse - pulsing analog bass] / [Drop - full nocturnal groove] / [Breakdown - lonely electric piano and pads] / [Climax - full groove returns] / [Outro]",
+        "Nocturnal cinematic synthwave, dark analog synth bass pulse, tight dry drums, lush melancholic pads, neon city at night, moody neo-noir film soundtrack, sleek and mature."),
+    "world": (46, 120, "F# minor", "[Intro - lonely synth tone] / [Build - pulse begins] / [Drop - deep driving beat and strings] / [Climax - huge, choir and strings] / [Outro - fades to one tone]",
+        "Cinematic electronica, deep pulsing synth bass, driving understated drums, emotional string section, wordless distant choir, vast sense of awe and scale, melancholic and beautiful, modern film score meets melodic techno."),
+    "snag": (36, 120, "E minor", "[Intro - tense pulse] / [Drop - driving bass and drums] / [Break - tense silence] / [Climax - full force] / [Outro]",
+        "Dark heist thriller score, gritty distorted analog bass riff, relentless tight drums, ticking percussion, muted brass stabs, adrenaline chase, cool, dangerous, modern crime film soundtrack."),
+    "noyou": (32, 96, "F minor", "[Drop] / [Verse] / [Break] / [Drop]",
+        "Hard cinematic hip hop instrumental, huge distorted 808 bass, heavy punchy drums, dark orchestral brass stabs, menacing swagger, sparse, aggressive, modern trailer."),
+    "reading": (32, 100, "D minor", "[Intro] / [Verse] / [Build] / [Climax]",
+        "Tense espionage thriller underscore, pulsing muted electric bass, ticking clock percussion, brushed drums, low tremolo strings, shadowy, paranoid, sleek, sophisticated spy film score."),
+    "human": (34, 72, "C minor", "[Intro] / [Verse] / [Solo] / [Outro]",
+        "Film noir jazz, smoky muted trumpet, slow upright bass, brushed drums, dark piano chords, rain at night, late bar, melancholic, dangerous, intimate vintage analog recording."),
+    "dejavu": (30, 84, "E minor", "[Verse] / [Verse]",
+        "Dark trip hop, heavy slow dusty drums, deep dub bass, haunting strings, eerie minor electric guitar, smoky, hypnotic, brooding, cinematic."),
+    "draft": (34, 78, "C minor", "[Intro - felt piano alone] / [Verse - beat enters] / [Break] / [Outro]",
+        "Melancholic late night neoclassical electronica, close felt piano, deep sub bass, sparse broken beat, soft analog synth, lonely, intimate, cinematic, minimal."),
+    "loveyou": (34, 66, "E minor", "[Intro - solo guitar] / [Verse - piano joins] / [Climax - strings bloom] / [Outro]",
+        "Slow intimate cinematic ballad, clean reverberant electric guitar, felt piano, warm upright bass, strings bloom late, aching and tender, end credits of an independent film."),
+    "peep": (38, 70, "A minor", "[Intro - felt piano] / [Verse - cello melody] / [Climax - full strings] / [Outro - quiet piano]",
+        "Modern classical film score, solo cello melody over soft felt piano, intimate and fragile, grows into sweeping string orchestra, then quiet night, emotional, profound, spacious."),
+    "echo": (34, 60, "D minor", "[Intro - vast empty space] / [Verse - distant horn calls] / [Climax - deep strings and brass bloom] / [Outro]",
+        "Vast lonely ambient film score, distant solo French horn calling in an enormous empty valley, deep cold drones, slow low strings, long natural reverb, science fiction loneliness, sublime."),
+    "care": (30, 112, "A minor", "[Intro - cello and double bass] / [Verse - brushed drums enter] / [Climax - full string section] / [Outro]",
+        "Dark sly chamber noir, low cello ostinato, deep upright double bass, brushed drums and low toms, long bowed strings, Scandinavian crime film score, dry wit, tense, patient, close warm microphones."),
+    "evening": (34, 74, "E major", "[Intro - solo electric guitar] / [Verse - pads and bass] / [Climax - wide post-rock swell] / [Outro]",
+        "Cinematic post-rock at sunset, reverberant clean electric guitar, warm analog synth pads, slow deep drums, bowed guitar swells, nostalgic, wide open landscape, golden and melancholic."),
+    "goneS": (32, 120, "A minor", "[Intro - ambient] / [Verse - electric piano alone] / [Outro]",
+        "Lonely nocturnal ambient, sparse Rhodes electric piano in a huge dark space, warm analog synth pads, tape warmth, no drums, city rooftop at night, melancholic neo-noir film soundtrack, very quiet and intimate."),
+    "worldS": (34, 120, "F# minor", "[Intro - silence and one tone] / [Verse - soft pads] / [Outro]",
+        "Quiet cosmic ambient, a single soft analog synth tone in a vast dark void, slow warm strings, distant wordless choir, no drums, loneliness and wonder, modern science fiction film score."),
+    "snagS": (26, 120, "E minor", "[Intro - low tension] / [Verse - ticking] / [Outro]",
+        "Low suspense underscore, muted palm-muted bass pulse, quiet ticking hi-hat, dark drone, tiptoe, heist about to begin, restrained, crime film soundtrack, dry and close."),
+    "lifeS": (34, 120, "D major", "[Intro - solo cello] / [Climax - full orchestra, soaring] / [Outro - calm]",
+        "Triumphant and deeply emotional orchestral film score, soaring strings and noble French horns, sunrise, broad legato melody, warm, serious, awe, end of a great journey."),
+    "noyouS": (26, 72, "F minor", "[Intro - piano alone] / [Verse - low strings] / [Outro]",
+        "Sparse regretful late night piano, felt hammers, sub bass, low cello, long silences, three in the morning, intimate, cinematic, modern classical."),
+}
+CUTS = {}
+
+
+def record(where, names):
+    """A minute or two for each on four cores, and 16 GB of memory. pip install torch diffusers transformers accelerate soundfile"""
+    import soundfile as sf, torch
+    from diffusers import AceStepPipeline
+    p = AceStepPipeline.from_pretrained(os.environ.get("ACE_MODEL", "ACE-Step/acestep-v15-xl-turbo-diffusers"), torch_dtype=torch.bfloat16); p.vae.to(torch.float32)
+    for name in names:
+        what, n = name.rsplit("-", 1); sec, bpm, key, form, words = TAKES[what]
+        with torch.inference_mode():
+            x = p(prompt=f"{words} {LIKE}", lyrics="[Instrumental]\n" + form.replace(" / ", "\n"), audio_duration=float(sec), bpm=bpm, keyscale=key, timesignature="4", num_inference_steps=8, shift=3.0, generator=torch.Generator().manual_seed(int(n)), output_type="latent").audios.float()
+            T, W, M, out = x.shape[1], 75, 14, []  # three seconds at a time, each with a margin that is thrown away: it needs far less memory
+            for i in range(0, T, W): a, b = max(0, i - M), min(T, i + W + M); y = p.vae.decode(x[:, a:b].transpose(1, 2)).sample[0].T.numpy(); out.append(y[(i - a) * 1920: (i - a) * 1920 + (min(T, i + W) - i) * 1920])
+        x = np.concatenate(out); sf.write(os.path.join(where, name + ".wav"), x / np.abs(x).max() * 0.89, SR); print(name, flush=True)
+
+
+def film(name, seconds): return lambda plan: CUTS.__setitem__(name, (seconds, plan))
+
+
+@film("quiet", 40)
+def _(d):
+    d.cut("quietA-1", 0, 11.5, 0, fade=(0.3, 0.05), ride=[(0, 2), (5, 3), (11, 6)])  # one note at a time
+    for i, t in enumerate((5.5, 7, 8.5, 10)): d.boom(t, -13 + 2.5 * i, sec=1.4)
+    d.into("quietA-1", 11.5, 16.0, 1.4, -8); d.cut("quietA-1", 11.5, 16.5, 16.0, gain=0, fade=(0.01, 0.03), ring=-7, ride=[(11.5, -2), (16.4, 3)]); d.boom(11.5, -3)  # they come
+    for t, g in ((17.25, -14), (17.75, -17), (18.25, -12), (18.625, -14)): d.boom(t, g, 38, 0.7)
+    d.into("quietA-1", 19, 24.06, 0.7, -6); d.cut("quietA-1", 19, 22, 22.5, gain=4, fade=(0.02, 0.01), ring=-16, ride=[(19, -5), (20.5, 1), (22, 2)]); d.boom(20.56, 3); d.cut("quietA-1", 22.2, 26.5, 8.1, gain=-13, fade=(1, 0.01), hi=260)  # the door
+    d.boom(26.5, 1); d.cut("quietA-1", 26.5, 27.3, 24.06, gain=3, fade=(0.002, 0.4), ring=-9)  # And?
+    d.into("quietB-1", 28, 12.06, 0.9, -9); d.cut("quietB-1", 28, 31.52, 12.5, gain=0, fade=(0.25, 0.04)); d.boom(31.5, -5); d.cut("quietB-1", 31.48, 35.5, 15.98, gain=2, fade=(0.04, 0.04)); d.cut("quietB-1", 35.46, 42, 30.96, gain=2, fade=(0.04, 2), ride=[(35, 0), (37, 1), (41, -8)])
+
+
+
+@film("life", 32)
+def _(d):
+    d.cut("life-1", 0, 2, 14, gain=-3, fade=(0.02, 0.02), hi=420, ride=[(0, -8), (2, 2)], ring=-12); d.boom(2.5, 0)  # the word tries on faces, and it drops
+    d.cut("quietA-1", 2.5, 7.5, 0, gain=5, fade=(0.02, 0.1)); d.boom(5, -9)
+    d.cut("life-1", 7.5, 12, 11.5, gain=0, fade=(0.05, 0.02), hi=900, ride=[(7.5, -9), (9, -5), (11.9, 0)]); d.cut("life-1", 10, 12, 14, gain=-4, fade=(1.6, 0.02), lo=500); d.into("life-1", 12, 16.02, 1.2, -9)
+    d.boom(12, 2); d.cut("life-1", 12, 18, 16, gain=7, ring=-16)  # everybody has it
+    for i, t in enumerate((18, 18.5, 19, 19.5)): d.boom(t, -2 + i, 36 + 3 * i, 1.0); d.cut("life-1", t, t + 0.42, 24 + 2 * i, gain=3 + 0.7 * i, fade=(0.002, 0.12), ring=-13)
+    d.into("lifeS-1", 21, 24.02, 1.4, -5); d.boom(21, 0); d.cut("lifeS-1", 21, 23.02, 24, gain=4, fade=(0.02, 0.05), ring=-5)  # day
+    d.cut("quietB-1", 23, 29, 0, gain=3, fade=(0.3, 0.1)); d.into("lifeS-1", 29, 12.02, 1.4, -8); d.cut("lifeS-1", 29, 32, 12, gain=4, fade=(0.03, 0.05), ring=-6); d.boom(29, -6)
+
+
+@film("gone", 44)
+def _(d):
+    d.cut("goneS-1", 0, 6, 0, gain=-1, fade=(0.4, 0.2)); d.cut("gone-1", 2.5, 6, 12.5, gain=-2, fade=(0.6, 0.02), hi=190, ride=[(2.5, -10), (6, 1)]); d.into("gone-1", 6, 0.02, 1.3, -7)
+    d.boom(6, 0); d.cut("gone-1", 6, 21.5, 4, gain=5, ring=-10, ride=[(6, 0), (11.5, 0), (12, -2), (21, -1.5)])  # they are gone
+    d.cut("goneS-1", 22, 32.4, 4, gain=0, fade=(0.01, 0.2), room=-14); d.cut("gone-1", 30, 32.5, 14, gain=-3, fade=(1.5, 0.01), hi=160)
+    d.into("gone-1", 32.5, 16.02, 0.6, -6); d.boom(32.5, 1); d.cut("gone-1", 32.5, 35, 16.5, gain=6, ring=-7)  # they are back
+    d.cut("goneS-1", 36, 46, 16, gain=-1, fade=(0.01, 2.5), room=-14); d.boom(40, -8, 38)
+
+
+@film("world", 34)
+def _(d):
+    d.cut("worldS-1", 0, 4, 0, gain=-3, fade=(0.3, 0.1)); d.boom(3, -7, 40); d.into("world-1", 4, 8.02, 0.9, -7)
+    d.boom(4, 0); d.cut("world-1", 4, 8.5, 8, gain=3, ring=-9); d.boom(8.5, -1)  # it is day, and a thread snaps
+    d.cut("world-1", 9, 10.5, 13, gain=2, ring=-12); d.boom(11, -6, 40, 1.2); d.cut("world-1", 11.5, 17, 15.5, gain=2.5, ride=[(11.5, -3), (13, 0), (14.95, 0), (15, 1)]); d.boom(15, -2)
+    d.cut("world-1", 17, 20, 21, gain=2.5, ring=-8, ride=[(17, -2), (20, 2)]); [d.boom(t, -5 + 2 * i, 36 + 4 * i, 1.2) for i, t in enumerate((17, 18, 19))]  # what fern has
+    d.cut("worldS-1", 20.6, 24, 12.6, gain=-4, fade=(0.5, 0.05)); d.into("world-1", 24, 28.02, 1.5, -5)
+    d.boom(24, 2); d.cut("world-1", 24, 36, 28, gain=5, fade=(0.004, 2)); d.boom(28, 0)  # and from far enough away
+
+
+@film("snag", 25)
+def _(d):
+    d.cut("snag-1", 0, 2.5, 0, gain=2, ring=-10); d.boom(2.5, -2); d.cut("snagS-1", 2.5, 7, 2.5, gain=3, fade=(0.02, 0.02)); [d.tick(t, -4, 1500) for t in (3, 3.5, 4)]; d.into("snag-1", 7, 16.02, 0.9, -5)  # nobody move
+    d.boom(7, 1); d.cut("snag-1", 7, 15, 16, gain=4, ring=-6); d.boom(15, 1)  # the getaway, and caught
+    d.cut("snagS-1", 15.5, 19, 7.5, gain=1, fade=(0.3, 0.1)); d.boom(17, -2); d.cut("snagS-1", 19, 22, 12, gain=3, fade=(0.1, 0.02)); d.into("snag-1", 22, 24.02, 0.8, -6)
+    d.boom(22, 0); d.cut("snag-1", 22, 25, 24, gain=4, fade=(0.004, 0.01))
+
+
+@film("noyou", 21.833333)
+def _(d):
+    d.cut("noyou-1", 0, 5.02, 0, gain=5, ring=-6, rate=5 / 5.02); [d.boom(t, -5 + i, 40, 0.9) for i, t in enumerate((0.9, 1.95, 2.86, 3.62))]; d.boom(5.02, 3, 30, 3)  # thrown, and it falls over
+    d.cut("noyouS-1", 6.35, 14.2, 0, gain=-2, fade=(0.05, 0.3), room=-12); d.into("noyou-1", 14.01, 10.02, 0.9, -7)
+    d.cut("noyou-1", 14.01, 21.8333, 10 * 7.82333 / 7.5, gain=5, rate=7.5 / 7.82333, fade=(0.01, 0.004), ride=[(14, -4), (19, -1), (21.8, 0)]); d.boom(14.01, -3)
+
+
+@film("reading", 22.299796)
+def _(d):
+    d.cut("reading-1", 0, 13.2, 0, gain=0, ring=-9, ride=[(0, -3), (6, -1), (13, 1.5)]); [d.tick(13.9 + 0.6 * i, -2 - 0.5 * i, pan=0.3 * (-1) ** i) for i in range(5)]; d.into("reading-1", 17.1, 0.02, 1.3, -6)  # nobody types
+    d.boom(17.1, 3); d.cut("reading-1", 17.1, 22.2998, 19.2 * 5.2 / 4.8, gain=1.5, rate=4.8 / 5.2, fade=(0.004, 0.01))
+
+
+
+@film("dejavu", 18.333333)
+def _(d):
+    pages = [(0, 2.25, 0), (2.25, 5.39, 0), (5.39, 8.87, 5.714), (8.87, 11, 0), (11, 14.26, 5.714), (14.26, 17.66, 17.143), (17.66, 18.3333, 5.04)]  # a page falls, and it is the same bar again
+    for i, (a, b, src) in enumerate(pages): d.cut("dejavu-1", a, b, src, gain=2, fade=(0.003, 0.012), ring=-15); i and (d.boom(a, -3, 36, 1.4), d.into("dejavu-1", a, src + 0.01, 0.45, -11))
+
+
+@film("draft", 22.122684)
+def _(d):
+    d.cut("draft-2", 0, 23.4, 3.6146, gain=1, fade=(0.02, 1.3), ride=[(0, 3), (2.4, 1), (11.7, 1), (23, 0)]); d.boom(11.77, -5)  # the word that is sent
+
+
+
+@film("loveyou", 21.17597)
+def _(d): d.cut("loveyou-1", 0, 22.3, 0, gain=1, fade=(0.01, 1.8), ride=[(0, 3), (14.4, 3), (15.6, 0), (21, 0)]); d.boom(15.4, -9, 32)  # and somebody says it back
+
+
+@film("peep", 25.933333)
+def _(d):
+    d.cut("peep-1", 0, 6.22, 0, gain=6, fade=(0.02, 0.1)); d.into("peep-1", 6.22, 13.72, 1.2, -9); d.cut("peep-1", 6.22, 11.72, 13.714, gain=0, ring=-9, ride=[(6.2, 0), (9, -4), (11.7, -3)]); d.boom(11.72, 4, 32, 3)  # somebody shouts
+    d.cut("peep-1", 13.45, 15.25, 27.43, gain=1, fade=(0.03, 0.02), ring=-10); d.boom(15.25, -6)  # and it is dark
+    d.cut("peep-1", 15.6, 26.6, 6.857, gain=4, fade=(0.02, 0.9), ride=[(15.6, 3), (19, 2), (22.4, -1), (25, -2)], ring=-14)
+
+
+@film("echo", 21.291667)
+def _(d):
+    d.cut("echo-1", 0, 7.05, 0, gain=0, fade=(0.02, 0.03), ring=-7); d.boom(1.4, -7, 40); d.boom(7.05, -4, 30)  # a light is put out, and the other one is not
+    d.cut("echo-1", 7.6, 13.58, 9, gain=-3, fade=(1.5, 0.02), hi=420, ride=[(7.6, -4), (13.5, 2)]); d.into("echo-1", 13.58, 20.02, 1.5, -6)
+    d.boom(13.58, -1); d.cut("echo-1", 13.58, 20.6, 20, gain=1, fade=(0.01, 0.03), ring=-6); d.boom(17.58, -4, 40)
+
+
+
+@film("care", 19)
+def _(d):
+    d.cut("care-1", 0, 11.95, 3.221, gain=2, fade=(0.004, 0.02), ring=-8); d.boom(5.35, -6)  # up the wall and over it
+    d.into("care-1", 14.2, 17.15, 0.6, -9); d.cut("care-1", 14.2, 19, 17.143, gain=2, fade=(0.004, 0.03), ring=-14)  # "It is cloudy." and nobody plays
+
+
+
+@film("evening", 22)
+def _(d):
+    d.cut("evening-1", 0, 23.2, 3.243, gain=1, fade=(0.02, 1.2), ride=[(0, -4), (8, -2), (12.9, 1), (16.1, 1), (16.9, -5), (20.6, -5), (21.6, -2)]); d.boom(12.97, -6); d.boom(16.22, -8, 30)  # the sun is low, and it goes
+
+
+@film("human", 22.75292)
+def _(d):
+    d.cut("human-2", 0, 1.95, 0.02, gain=-1, fade=(0.004, 0.02), ring=-8); d.boom(2.5, -8, 38, 1.2)  # the lamp
+    d.cut("human-2", 2.5, 16.25, 6.6667, gain=1, fade=(0.01, 0.02), ring=-9); d.cut("human-1", 16.9, 20.5, 1.2, gain=-7, fade=(0.02, 0.1), room=-10)  # "Good, you?"
+    d.boom(20.57, -3); d.cut("human-2", 20.57, 27, 26.6667, gain=3, fade=(0.004, 1))  # found
+
+
+def main():
+    if len(sys.argv) < 3: sys.exit(__doc__)
+    what, where, *only = sys.argv[1:]; os.makedirs(where, exist_ok=True)
+    if what == "takes":
+        import re
+        need = only or sorted(set(re.findall(r'"([a-zA-Z]+-\d)"', open(__file__).read()))); need = [n for n in need if n.rsplit("-", 1)[0] in TAKES and not os.path.exists(os.path.join(where, n + ".wav"))]; print(len(need), "to record:", *need); need and record(where, need)
+    if what == "cut":
+        import soundfile as sf
+        for film in only or CUTS:
+            sec, plan = CUTS[film]; d = Desk(where, sec); plan(d); x = d.done(); wav = os.path.join(where, f"cut-{film}.wav"); sf.write(wav, x, SR, subtype="PCM_24"); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libvorbis", "-q:a", "7", os.path.join(HERE, "music", film + ".ogg")], check=True); print(f"{film}  {sec:.2f} s")
+
+
+if __name__ == "__main__": main()

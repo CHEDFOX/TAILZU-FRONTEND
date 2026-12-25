@@ -97,7 +97,7 @@ window.FILMS.world = (S) => {
     const n = S.fast ? 1 : clamp(Math.ceil(far / 10), 1, 14); if (n === 1) paint(c, t); else for (let i = 0; i < n; i++) { paint(pc, t + ((i + 0.5) / n - 0.5) * 0.9 / 60); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1 / (i + 1); c.drawImage(plate, 0, 0); }
     c.setTransform(S.u, 0, 0, S.u, 0, 0); c.globalAlpha = 1; c.drawImage(grain, 0, 0, 1080, 1920);
   }
-  /** What is typed, sent, bumped and broken. The music is in scores.mjs. */
+  /** What is typed, sent, bumped and broken. The music is in score.py. */
   function cues() {
     const q = [], add = (at, kind, o = {}) => q.push({ at, kind, ...o }), type = (at, s, step, pan = 0, gain = 0.5) => [...s].forEach((ch, i) => { if (ch !== " ") add(at + i * step, "key", { gain, pan }); });
     type(ASK, "Is anybody up?", 0.05); add(LIT, "pop", { gain: 0.7, pan: 0.4 }); add(HEART, "air", { gain: 0.6, dur: 0.7 }); add(HIT, "pop", { gain: 1 }); type(HIT + 0.05, "Always.", 0.05, 0.3); add(DAY, "air", { gain: 0.8, dur: 0.6 }); crowd.filter((_, i) => i % 6 === 0).forEach((p) => add(p.at, "pop", { gain: 0.3, pan: clamp(p.x / 5000, -0.8, 0.8) })); add(SOUP - 0.4, "air", { gain: 0.8, dur: 0.5 });
