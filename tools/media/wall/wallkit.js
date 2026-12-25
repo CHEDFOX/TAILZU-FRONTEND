@@ -308,6 +308,17 @@ window.WK = (() => {
     look("scared", [{ do: "look", target: "screen" }, { do: "eyes", state: "wide" }, { do: "mouth", state: "wavy" }, { do: "tilt", v: "0.08 + 0.02*sin((T + 6*k)*0.9)" }, { do: "shake", amp: "0.008", freq: "11", part: "all" }]),
     look("happy", [{ do: "look", target: "screen" }, { do: "eyes", state: "happy" }, { do: "mouth", state: "smile" }, { do: "lean", v: "0.07*sin((T + 6*k)*6)" }]),
     look("side", [{ do: "look", target: "point", x: "-0.9", y: "0" }, { do: "lid", v: "0.25" }]),
+    // a life (clips/life.js): new in the world, a lamp of its own, work, and somebody smaller
+    look("new", [{ do: "eyes", state: "wide" }, { do: "look", target: "point", x: "0.95*sign(sin(T*4.2 - 0.6))", y: "-0.05" }]),
+    look("lamp", [{ do: "look", target: "point", x: "0.55", y: "-0.95" }, { do: "eyes", state: "wide" }, { do: "tilt", v: "-0.06 + 0.02*sin((T + 6*k)*1.4)" }]),
+    look("push", [{ do: "look", target: "ahead" }, { do: "lid", v: "0.22" }, { do: "lean", v: "0.3 + 0.05*sin((T + 6*k)*7)" }, { do: "tilt", v: "0.12" }, { do: "arm", hand: "both", from: "neck", x: "0.34", y: "0.03", k: "700" }]),
+    look("there", [{ do: "look", target: "point", x: "4", y: "1.2" }, { do: "lid", v: "0.06" }, { do: "tilt", v: "0.05 + 0.03*sin((T + 6*k)*1.3)" }]), // a point is measured from where he started: he has walked, so it is a long way off
+    look("reach", [{ do: "look", target: "point", x: "4", y: "1.6" }, { do: "lean", v: "0.26*smooth(0, 0.7, T)" }, { do: "tilt", v: "0.5*smooth(0, 0.7, T)" }]),
+    look("small", [{ do: "look", target: "point", x: "-0.8", y: "-0.2" }, { do: "eyes", state: "wide" }, { do: "mouth", state: "wavy" }, { do: "crouch", v: "0.12" }, { do: "shake", amp: "0.007", freq: "10", part: "all" }]),
+    look("thanks", [{ do: "look", target: "point", x: "-4", y: "-0.6" }, { do: "eyes", state: "happy" }, { do: "mouth", state: "smile", v: "1" }, { do: "crouch", v: "0.12*crest(T*7)" }]),
+    look("glad", [{ do: "look", target: "point", x: "4", y: "1.2" }, { do: "lid", v: "0.16" }, { do: "mouth", state: "smile", v: "1" }, { do: "tilt", v: "0.07 + 0.05*sin((T + 6*k)*2.2)" }]),
+    look("afraid", [{ do: "look", target: "point", x: "0.5 - 1.5*sign(sin(T*3.4 + 0.5))", y: "0.1" }, { do: "eyes", state: "wide" }, { do: "crouch", v: "0.2*smooth(0, 0.3, T)" }, { do: "shake", amp: "0.013", freq: "11", part: "all" }]),
+    look("wonder", [{ do: "look", target: "up" }, { do: "eyes", state: "wide" }, { do: "mouth", state: "open", v: "0.5" }, { do: "tilt", v: "-0.05 + 0.02*sin((T + 6*k)*1.3)" }]),
   ]) });
   const moodOf = (id) => { const m = MOODS.moment(id) || LOOKS.moment(id); if (!m || !m.ok) throw new Error(`no such mood: ${id}`); return m; };
   const CAST = window.WALL_CAST, SZ = 128, STEP = 1 / 60;
@@ -326,10 +337,12 @@ window.WK = (() => {
     }
     pose() { const b = this.b, p = []; for (let i = 0; i < b.n; i++) p.push(b.x[i] - b.x[2], b.y[i]); return p; }
     /** In a box `size` wide standing on its bottom edge, its left top at (x, y). */
-    draw(ctx, x, y, size) {
-      const s = size / SZ, b = this.b, k = this.was ? (this.n - this.was.n) * STEP / this.ease : 1; if (k < 1) { const e = E.smooth(k), now = this.pose(), hx = b.x[2]; for (let i = 0; i < b.n; i++) { b.x[i] = hx + lerp(this.was.p[i * 2], now[i * 2], e); b.y[i] = lerp(this.was.p[i * 2 + 1], now[i * 2 + 1], e); }
-        ctx.save(); ctx.translate(x - SZ * 0.25 * s, y); ctx.scale(s, s); b.draw(ctx); ctx.restore(); for (let i = 0; i < b.n; i++) { b.x[i] = hx + now[i * 2]; b.y[i] = now[i * 2 + 1]; } return; }
-      ctx.save(); ctx.translate(x - SZ * 0.25 * s, y); ctx.scale(s, s); this.b.draw(ctx); ctx.restore();
+    draw(ctx, x, y, size) { const s = size / SZ; this.eased(() => { ctx.save(); ctx.translate(x - SZ * 0.25 * s, y); ctx.scale(s, s); this.b.draw(ctx); ctx.restore(); }); }
+    /** fn while he stands as he is drawn: in the middle of an eased pose his joints are not where the engine has them. */
+    eased(fn) {
+      const b = this.b, k = this.was ? (this.n - this.was.n) * STEP / this.ease : 1; if (k >= 1) return fn();
+      const e = E.smooth(k), now = this.pose(), hx = b.x[2]; for (let i = 0; i < b.n; i++) { b.x[i] = hx + lerp(this.was.p[i * 2], now[i * 2], e); b.y[i] = lerp(this.was.p[i * 2 + 1], now[i * 2 + 1], e); }
+      try { return fn(); } finally { for (let i = 0; i < b.n; i++) { b.x[i] = hx + now[i * 2]; b.y[i] = now[i * 2 + 1]; } }
     }
     /** The same from behind: no eyes and no mouth, no holes for them in his dots, nothing that he wears on his face (2) or at his neck (4). */
     back(ctx, x, y, size) {
