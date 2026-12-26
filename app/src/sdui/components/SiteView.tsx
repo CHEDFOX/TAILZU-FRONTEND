@@ -1,12 +1,15 @@
 /**
  * SiteView: a real site, signed in on this phone (the server's shared/types/sdui.ts SITE_VIEW; decisions in siteViewCore.ts).
  *
- * Two modes:
+ * Three modes:
  *   signin  the site's own sign-in page, full size, in a WebView that KEEPS what the site sets — so the person signs in once,
  *           with their own keyboard and the SMS code filling itself in, and stays signed in here as any browser would. When
  *           the sign-in has given way to a signed-in page it fires onComplete { site, url }: a host name, never a session.
  *   read    unseen: opens a page of that site with the session already here, reads it by the server's own walk, and fires
  *           onResult with the words. The server makes the card. Without a `session` prop nothing of the session leaves the phone.
+ *   act     X0 doing a thing on the site while they watch: the page is looked at, our own API says the ONE next step, it is run, and
+ *           the page is looked at again, until the server says it is over. Every change in how it is going fires onResult; an order
+ *           the site confirmed fires onComplete; a refusal or no connection fires onError. They can touch the page the whole time.
  *
  * Unlike LiveView this WebView is NOT incognito, and that is the point: a sign-in nobody keeps is a sign-in every time. It
  * is still held to the site — the page itself may go only to the site's hosts and the sign-in pages it hands off to — and
@@ -27,11 +30,12 @@ import { ActivityIndicator, Platform, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import type { CompProps } from "./props";
 import {
-  freshSignIn, holdSource, hostAllowed, mergeStorage, parseSiteMessage, pressed, rowsForOrigin, signInStep, siteHostsOf, siteViewOf,
+  LOOK_WAIT_MS, actReplyOf, actRetryMs, freshSignIn, holdSource, hostAllowed, mergeStorage, parseSiteMessage, pressed, rowsForOrigin, signInStep, siteHostsOf, siteViewOf,
   storageReadScript, storageWriteScript, wrapScript, type SignInState, type StorageRow,
 } from "./siteViewCore";
 import { siteSessionAvailable } from "./siteCookies";
 import { openSession, saveSession } from "./siteSession";
+import { callEndpoint } from "../client/endpoint";
 import * as K from "../knobs";
 
 /** How often a sign-in page is looked at: drawers animate in, and single-page sites change without a load. */
@@ -76,7 +80,7 @@ export function SiteView({ props, style, fire }: CompProps) {
   const ink = K.color("ui.SiteView.text", "#0A0A0A");
   const meta = K.color("ui.SiteView.meta", "#5C5C5C");
 
-  const run = useCallback((kind: "shape" | "login" | "read") => {
+  const run = useCallback((kind: "shape" | "login" | "read" | "look") => {
     if (!p) return;
     const js = kind === "shape" ? p.scripts.shape : kind === "login" ? p.scripts.findLogin : p.scripts.read;
     ref.current?.injectJavaScript(wrapScript(kind, js));
@@ -125,17 +129,81 @@ export function SiteView({ props, style, fire }: CompProps) {
     return () => clearTimeout(t);
   }, [p, fire, held]);
 
+  // ACT: look, ask our API, run the one step it answers with, look again. One thing at a time: `phase` says which is going on.
+  const turn = useRef<{ phase: "idle" | "look" | "ask" | "over"; timer: ReturnType<typeof setTimeout> | null; fails: number; told: string; signIn: boolean; clear: number }>({ phase: "idle", timer: null, fails: 0, told: "", signIn: false, clear: 0 });
+  const lookIn = useCallback((ms: number) => {
+    const a = turn.current;
+    if (a.phase === "over") return;
+    if (a.timer) clearTimeout(a.timer);
+    a.phase = "idle";
+    a.timer = setTimeout(() => {
+      a.phase = "look";
+      run("look");
+      // The page may be gone by the time it would answer (a press that opened another one).
+      a.timer = setTimeout(() => lookIn(0), LOOK_WAIT_MS);
+    }, ms);
+  }, [run]);
+  const onLook = useCallback(async (page: Record<string, unknown>) => {
+    const a = turn.current;
+    if (!p?.act || a.phase !== "look") return;
+    if (a.timer) clearTimeout(a.timer);
+    a.timer = null; a.phase = "ask";
+    // Signed in on the way, seen gone on two looks running: the account is given the session now, whatever comes of the rest.
+    if (page.signIn === true) { a.signIn = true; a.clear = 0; }
+    else if (a.signIn) { a.clear += 1; if (a.clear === 2) { signedOut.current = false; void upload(); } }
+    try {
+      const r = actReplyOf(await callEndpoint("POST", p.act.at, { ...p.act.body, page }));
+      if (turn.current.phase !== "ask") return;            // the screen went away while it was asked
+      a.fails = 0;
+      const said = JSON.stringify(r.view ?? null);
+      if (said !== a.told) { a.told = said; if (r.view) fire("onResult", r.view); }
+      if (r.over) {
+        a.phase = "over";
+        // The site may have renewed the session while it was used; the account keeps the renewed one (unless it had none to renew).
+        if (!signedOut.current) void upload();
+        if (r.complete) fire("onComplete", { site: p.site, url: hereRef.current || p.url });
+        return;
+      }
+      if (r.run) ref.current?.injectJavaScript(wrapScript("did", r.run));
+      lookIn(r.wait);
+    } catch (e) {
+      if (turn.current.phase !== "ask") return;
+      a.fails += 1;
+      const again = actRetryMs(e, a.fails);
+      if (again === null) { a.phase = "over"; fire("onError", (e as { server?: { message?: string } })?.server?.message ?? (e as Error)?.message ?? "failed"); return; }
+      lookIn(again);
+    }
+  }, [p, fire, lookIn, upload]);
+  // Told something new to do (what goes with each look changed: "Try again"), it starts over from the page as it stands.
+  const doing = p?.act ? JSON.stringify(p.act.body) : "";
+  const lookRef = useRef(lookIn);
+  lookRef.current = lookIn;
+  useEffect(() => {
+    const a = turn.current;
+    const again = a.phase === "over";
+    a.phase = "idle"; a.told = ""; a.fails = 0;
+    if (again && doing) lookRef.current(300);
+    return () => { if (a.timer) clearTimeout(a.timer); a.timer = null; a.phase = "over"; };
+  }, [doing]);
+
   // What a finished load does: the sign-in looks at the page, a read waits for it to settle.
   const afterLoad = useCallback(() => {
     setLoading(false);
+    // A step's wait goes on across a page load; only a look that was lost with the old page, or none yet, starts one.
+    if (p?.mode === "act") { if (turn.current.phase === "look" || (turn.current.phase === "idle" && !turn.current.timer)) lookIn(400); return; }
     if (p?.mode === "read") setTimeout(() => { if (!sent.current) run("read"); }, READ_SETTLE_MS);
     else run("shape");
-  }, [p, run]);
+  }, [p, run, lookIn]);
 
   const onMessage = useCallback((data: string) => {
     if (!p) return;
     const m = parseSiteMessage(data);
     if (!m) return;
+    if (p.mode === "act") {
+      if (m.k === "look") void onLook(m.v);
+      else if (m.k === "error" && m.kind === "look" && turn.current.phase === "look") lookIn(1500);
+      if (m.k !== "store" && m.k !== "stored") return;
+    }
     if (m.k === "error") {
       if (m.kind === "read" && !sent.current) { sent.current = true; fire("onError", m.message); }
       return;
@@ -178,7 +246,7 @@ export function SiteView({ props, style, fire }: CompProps) {
       sign.current = r.st;
       if (r.next === "goHome" && p.home) setUri(p.home);
     }
-  }, [p, run, fire, here, upload, wants, afterLoad]);
+  }, [p, run, fire, here, upload, wants, afterLoad, onLook, lookIn]);
 
   if (!p) return null;
   const read = p.mode === "read";
