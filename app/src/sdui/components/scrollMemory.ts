@@ -34,10 +34,6 @@ export function scrolledTo(key: string | undefined): number {
   return (key && left.get(key)) || 0;
 }
 
-/** Tests, and a sign-out: nothing here should outlive the person. */
-export function forgetScrolled(): void {
-  left.clear();
-}
 
 /**
  * WHERE TO LAND, AND WHETHER THE PAGE CAN HOLD IT YET.

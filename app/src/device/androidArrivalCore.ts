@@ -3,7 +3,7 @@
  * (perms2/SPEC.md 7, 9.1; Android half, build 8.9.1).
  *
  * Pure: no react-native, no native module, so every rule is tested in Node
- * (androidArrivalCore.test.ts). `src/device/arrival.ts` calls `arrivalGrants` and
+ *. `src/device/arrival.ts` calls `arrivalGrants` and
  * `arrivalBackground` below in its `Platform.OS === "android"` branch, and `arrivalOutcome` on what
  * the native `arrivalArm(items)` resolved — on Android
  * `modules/tulmi-perms/android/.../TulmiArrivalGeofences.kt`. The item checks, the armed set and the
@@ -46,8 +46,6 @@ import {
 
 export { ACCESS_BACKGROUND_LOCATION, ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION };
 
-/** Every geofence id the phone arms starts with this, so a sync replaces OUR set and nothing else. */
-export const ARRIVAL_PREFIX = "x0.arrive.";
 
 /** The most reminders armed at once, the same cap as the iPhone's (SPEC 7.1). */
 export const MAX_ARRIVALS = 10;

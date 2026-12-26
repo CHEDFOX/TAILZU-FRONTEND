@@ -1,5 +1,5 @@
 /**
- * How a navigate changes the stack — pure, so it is tested (navStack.test.ts) and imports nothing.
+ * How a navigate changes the stack — pure, so it is tested and imports nothing.
  *
  * A push used to append, always. That made Back a replay of every tap rather than a way up:
  *

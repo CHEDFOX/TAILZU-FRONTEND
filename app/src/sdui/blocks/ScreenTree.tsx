@@ -18,7 +18,6 @@
 import React, { useEffect, useMemo } from "react";
 import { RenderNode } from "../Renderer";
 import type { Ctx } from "../actions";
-import { runAction } from "../actions";
 import type { Node, ScreenResponse } from "../types";
 import { txt } from "../knobs";
 import { noteBadNode, rulesOn } from "../safety";
@@ -214,9 +213,4 @@ export function ScreenTree({ screen, ctx }: { screen: ScreenResponse; ctx: Ctx }
 
 /** The shell's host for the screen on show, for the trees the bootstrap draws outside this component. */
 const shellHostRef: { current: ReturnType<typeof makeShellHost> | null } = { current: null };
-export const currentShellHost = (): ReturnType<typeof makeShellHost> | null => shellHostRef.current;
 
-/** Run one action in a screen's ctx. Exported for the shell trees, which have no node to fire from. */
-export function runScreenAction(action: unknown, ctx: Ctx): void {
-  void runAction(action as never, ctx);
-}

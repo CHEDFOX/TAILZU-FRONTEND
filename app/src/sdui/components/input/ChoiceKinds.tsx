@@ -5,7 +5,7 @@
  * Every one of them writes through inputCore, so a picker can only ever store a value it actually offers, a rating
  * can only be a whole number of the stars that exist, and a chip is one sanitized line.
  */
-import React, { useState } from "react";
+import { useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import * as K from "../../knobs";
 import { useTheme } from "../../theme/ThemeContext";

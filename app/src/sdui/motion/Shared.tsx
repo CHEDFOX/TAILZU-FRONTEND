@@ -62,10 +62,6 @@ function fly(from: Box, to: Box, copy: Copy, release: () => void): boolean {
   return took;
 }
 
-/** Forget every pending box and flight: a sign-out, safe mode, a test. */
-export function clearShared(): void {
-  book.clear();
-}
 
 // ===================================================================== the node half
 

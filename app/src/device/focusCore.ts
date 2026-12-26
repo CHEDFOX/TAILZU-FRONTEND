@@ -1,6 +1,6 @@
 /**
  * FOCUS AND DO NOT DISTURB: THE RULES (docs: perms2 4). Pure: no react-native, no native module, so each rule is tested in Node
- * (focusCore.test.ts); focus.ts reads the module and posts to the server.
+ *; focus.ts reads the module and posts to the server.
  *
  * Only ON OR OFF, and the choice the person made in the filter ("hold calls", or "calls and other pings"). NEVER which Focus,
  * never its name or mode: iOS does not offer it to a Focus Filter and we would not send it if it did. On the iPhone this is what

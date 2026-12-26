@@ -7,11 +7,6 @@ import { normalizePresentation, PRESENTATIONS, TRANSITIONS } from "./presentatio
 import { DETENT_NAMES, MAX_DETENTS } from "./sheetMath";
 import { HeaderTree, ModalTree, SheetTree, TabBarTree, ToastTree } from "./trees";
 
-export { normalizePresentation } from "./presentation";
-export type { PresentSpec, Presentation, Transition } from "./presentation";
-export { detentHeights, normalizeDetents, settle, clampDrag } from "./sheetMath";
-export type { TreeHost } from "./trees";
-
 /** What V1 hands the shell, so it can read state and run actions without importing the renderer. */
 export interface ShellHost {
   read(path: string): unknown;

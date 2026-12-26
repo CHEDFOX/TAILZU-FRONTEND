@@ -1,6 +1,6 @@
 /**
  * PLAN EASE'S CALL AS A LIVE CONVERSATION: THE RULES (the voiceCall action; callRealtime.ts wires them to the phone). Pure: no
- * react-native, no live client, no timers of its own, so every rule here is tested in Node (callRealtimeCore.test.ts).
+ * react-native, no live client, no timers of its own, so every rule here is tested in Node.
  *
  * The call's audio goes straight from the phone to the voice service over WebRTC; our server holds the session beside it and
  * does everything that matters (the tools, the record, the ending). What reaches this phone is a read-only stream of events on

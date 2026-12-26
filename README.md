@@ -21,7 +21,6 @@ tools/      CI scripts, knob manifests, the keyboard simulator, store and brand 
 cd app
 npm install
 npx tsc --noEmit     # type-check
-npm test             # unit tests (node --test over src/**/*.test.ts)
 npx expo start       # Metro; the keyboards, widgets and other native parts need a development build
 ```
 

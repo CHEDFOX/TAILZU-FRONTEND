@@ -1,6 +1,6 @@
 /**
  * ABUSE AND FRAUD PREVENTION, THE RULES (docs: perms2 8.5). Pure: no react-native, no native module, so each rule is tested in
- * Node (trustCore.test.ts); trust.ts calls the module and the server.
+ * Node; trust.ts calls the module and the server.
  *
  * What this is and is not. The phone asks APPLE or GOOGLE one question — "is this the real X0 Bot on a real device?" — and posts
  * their answer. It builds no identity: nothing here reads the phone's name, model, boot time, disk, keyboards, locale, time zone

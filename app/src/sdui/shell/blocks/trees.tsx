@@ -19,7 +19,6 @@ const col = (v: unknown, d: string): string => {
 /** The default panel colour for the current theme. */
 const useSurface = (): string => (useColorScheme() === "dark" ? "#1c1c25" : "#ffffff");
 
-export interface TreeHost { dispatch?(actionRef: unknown): void }
 
 /** The tab bar: a row that holds the server's tab items (each a child tree). */
 export function TabBarTree({ children, height, background, borderColor, bottomInset }: { children?: ReactNode; height?: number; background?: string; borderColor?: string; bottomInset?: number }) {

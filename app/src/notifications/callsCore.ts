@@ -1,6 +1,6 @@
 /**
  * "X0 IS CALLING", THE RULES (calls.ts and ringtone.ios.ts do the work; the backend's docs/plan-ease.md "Calls" is the whole
- * story). Free of react-native, expo-notifications and expo-file-system, so each rule is tested on its own (callsCore.test.ts).
+ * story). Free of react-native, expo-notifications and expo-file-system, so each rule is tested on its own.
  *
  * A leave-by or a bill due today can ring the phone instead of arriving as a plain push: an ordinary notification titled
  * "<Name> is calling", with Answer and Not now (the server's categories x0_call and x0_call_missed), our own ringtone on an

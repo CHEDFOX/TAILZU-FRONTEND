@@ -15,16 +15,12 @@
  */
 import React from "react";
 import type { ViewStyle } from "react-native";
-import { GestureView, usesGesture, compiledGestures, type GestureHost } from "./GestureView";
+import { GestureView, compiledGestures, type GestureHost } from "./GestureView";
 import { GESTURE_SPEC } from "./spec";
 import type { BlockRegistry } from "../blockRegistry";
 
-export {
-  GestureView, usesGesture, compiledGestures, springValueTo, liveGestureCount, resetGestureCount,
-  type GestureHost,
-} from "./GestureView";
-export { gestureLib, gesturesAvailable, type GestureLib } from "./lib";
-export { GESTURE_SPEC, type GestureSpec } from "./spec";
+export { usesGesture, type GestureHost } from "./GestureView";
+export { gesturesAvailable } from "./lib";
 export * from "./gestureCore";
 
 /**

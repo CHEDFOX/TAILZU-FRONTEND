@@ -1,6 +1,6 @@
 /**
  * THE X0 WIDGET, THE RULES (glance.ts wires them to the app). Free of react-native, so each is tested on its own
- * (glanceCore.test.ts). The contract is the backend's docs/widget-glance-v2.md.
+ *. The contract is the backend's docs/widget-glance-v2.md.
  *
  *   cleanGlance      what GET /v1/shell/glance?v=2 answered, checked before it reaches a widget: version 2 only; every field
  *                    typed, cut to its length at a word ("…" only when cut), every link one this app opens (a PR's only on
@@ -294,24 +294,7 @@ export function cleanSteps(v: unknown, bots: readonly GlanceBot[], at: number, n
   return [...begun.filter((s) => keep.has(s)), ...all.filter((s) => s.at > now)].slice(0, STEPS_MAX);
 }
 
-/** The glance as it reads at `t`: each idle row's line and the lock words from the latest of their steps begun by then. */
-export function glanceAt(g: Glance, t: number): Glance {
-  const due = g.steps.filter((s) => s.at <= t);
-  if (due.length === 0) return g;
-  const lineOf = (slug: string) => [...due].reverse().find((s) => s.bot === slug && s.line)?.line;
-  const bots = g.bots.map((b) => {
-    if (b.state !== "idle" || b.working) return b;
-    const line = lineOf(b.slug);
-    return line ? { ...b, line } : b;
-  });
-  const lock = g.case === "needs" ? null : [...due].reverse().find((s) => s.lock)?.lock ?? null;
-  return { ...g, bots, ...(lock ? { lock } : {}) };
-}
 
-/** When the glance next reads differently on its own, or null. */
-export function nextStepAt(g: Pick<Glance, "steps">, t: number): number | null {
-  return g.steps.find((s) => s.at > t)?.at ?? null;
-}
 
 /** The case the contract's order picks: needs (count > 0) → done (lastDone) → working (a bot working or a job) → quiet. */
 export function pickCase(g: Pick<Glance, "needs" | "lastDone" | "job" | "bots" | "counts">): GlanceCase {

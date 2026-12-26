@@ -16,7 +16,7 @@
  *     found, and stopped.
  *
  * VoiceButton owns the recorder; this owns the order of events, and is tested
- * on its own (holdToSpeak.test.ts), free of react-native.
+ * on its own, free of react-native.
  */
 export interface HoldIO {
   /** Ask for the mic and get the recorder ready. False: not allowed, or failed (the caller has said why). */

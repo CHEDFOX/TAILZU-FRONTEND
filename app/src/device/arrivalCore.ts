@@ -1,6 +1,6 @@
 /**
  * ARRIVAL REMINDERS: THE RULES (docs: perms2 7). Pure: no react-native, no native module, so each rule is tested in Node
- * (arrivalCore.test.ts); arrival.ts hands the set to the module.
+ *; arrival.ts hands the set to the module.
  *
  * The phone watches the place ITSELF. iOS's own location notification trigger needs only Location While Using: the system
  * monitors the region and shows the notification on arrival, the app is not even woken, and X0 Bot is never told where the person
@@ -25,8 +25,6 @@ export const TITLE_MAX = 60;
 export const BODY_MAX = 140;
 export const SCREEN_MAX = 120;
 
-/** The phone's own prefix for every request it schedules, so a sync replaces exactly its own set and nothing else. */
-export const ARRIVE_PREFIX = "x0.arrive.";
 
 const ID = /^[a-z0-9_-]{1,64}$/;
 

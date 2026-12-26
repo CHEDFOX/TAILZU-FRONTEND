@@ -99,7 +99,6 @@ export const MOTION_KEYS = Object.freeze([
   "opacity", "translateX", "translateY", "scale", "scaleX", "scaleY", "rotate", "skewX", "skewY",
 ] as const);
 
-export type MotionKey = (typeof MOTION_KEYS)[number];
 
 /** Each key's index, so a worklet switches on a number and never compares strings. */
 export const K_OPACITY = 0, K_TX = 1, K_TY = 2, K_SCALE = 3, K_SX = 4, K_SY = 5, K_ROT = 6, K_SKX = 7, K_SKY = 8;
@@ -195,29 +194,7 @@ export function springDamping(k: number, damp: number): number {
   return 2 * damp * Math.sqrt(k > 0 ? k : 0);
 }
 
-/** The physics step springs are stepped at, whatever the frame rate. core.ts's, and scene.ts's. */
-export const SSTEP = 1 / 120;
-const SMAX_FRAME = 1 / 20;
 
-/**
- * Step a damped spring for `dt` seconds. `state` is [position, velocity], changed in place, so a frame allocates
- * nothing. Returns the position. A frame longer than 1/20 s is treated as 1/20 s: a spring that is asked to catch
- * up over a stall overshoots wildly, and a stall is exactly when nobody is looking.
- */
-export function stepSpring(state: number[], target: number, k: number, damp: number, dt: number): number {
-  "worklet";
-  const h = dt > SMAX_FRAME ? SMAX_FRAME : dt > 0 ? dt : 0;
-  const steps = Math.min(16, Math.round(h / SSTEP));
-  const c = 2 * damp * Math.sqrt(k > 0 ? k : 0);
-  let p = state[0], v = state[1];
-  for (let q = 0; q < steps; q++) {
-    v += (k * (target - p) - c * v) * SSTEP;
-    p += v * SSTEP;
-  }
-  if (!(p === p && v === v && p !== Infinity && p !== -Infinity)) { p = target; v = 0; }
-  state[0] = p; state[1] = v;
-  return p;
-}
 
 // ===================================================================== the compiled shape
 

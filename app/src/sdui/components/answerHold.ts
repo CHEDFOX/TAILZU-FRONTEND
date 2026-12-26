@@ -10,7 +10,7 @@
  * there for a moment while the turn settles (pictures, measured text). An answer short enough to fit just sits at the end. If the
  * person took hold of the page while the answer came and is not down at the end, their place is kept.
  *
- * Pure: the clock and the sizes come in, and nothing here touches a view, so it is tested on its own (answerHold.test.ts).
+ * Pure: the clock and the sizes come in, and nothing here touches a view, so it is tested on its own.
  */
 
 export interface AnswerHold {

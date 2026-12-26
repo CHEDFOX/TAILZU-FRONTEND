@@ -36,7 +36,7 @@ import type { ActionRef, ActionSpec, Condition, ScreenResponse } from "./types";
 import { Store } from "./state";
 import { callEndpoint, invalidateScreens, settleAfterWrite, QuotaExceededError, expireBootstrap } from "./client";
 import { HttpError } from "./client/errors";
-import { signOutHere, supabase } from "../auth/supabaseClient";
+import { signOutHere } from "../auth/supabaseClient";
 import { trackEvent, identifyUser, resetAnalytics } from "../telemetry/analytics";
 import { buyPackage, subscribeToProduct, restorePurchases, hasEntitlement } from "../billing/purchases";
 import { registerForPushToken, unregisterPushToken } from "../notifications/push";

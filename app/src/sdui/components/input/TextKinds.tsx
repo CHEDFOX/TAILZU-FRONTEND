@@ -6,7 +6,7 @@
  * shape the kind promises (a number is a number, a code is upper-case letters and digits). It is then stored as
  * data. Nothing typed here is ever filled, evaluated or read as a template (pure/SPEC.md 2.2, principle 4).
  */
-import React, { useContext, useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import * as K from "../../knobs";
 import { useTheme } from "../../theme/ThemeContext";

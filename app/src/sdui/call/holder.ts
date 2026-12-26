@@ -15,7 +15,6 @@
 import type { CallSession } from "./session.ts";
 
 let session: CallSession | null = null;
-let heldBy = "";
 const watchers = new Set<() => void>();
 
 /** Tell every Caller node to look again. */
@@ -28,19 +27,15 @@ export function callChanged(): void {
 export function startCall(next: CallSession, screenId: string): void {
   if (session) session.finish("ended");
   session = next;
-  heldBy = screenId;
   callChanged();
 }
 
 export const currentCall = (): CallSession | null => session;
 
-/** The screen holding the call, for the renderer's check when a screen goes. */
-export const callHeldBy = (): string => heldBy;
 
 export function endCall(): void {
   const s = session;
   session = null;
-  heldBy = "";
   if (s) s.finish("ended");
   callChanged();
 }

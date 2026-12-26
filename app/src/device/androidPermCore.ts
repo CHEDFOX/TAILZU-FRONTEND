@@ -2,7 +2,7 @@
  * ASKING FOR AN ANDROID RUNTIME PERMISSION: THE ONE DECISION, WRITTEN ONCE
  * (perms2/SPEC.md 2.3, 5.1, 7.2, 9.1; Android half, build 8.9.1).
  *
- * Pure: no react-native import, so every rule is tested in Node (androidPermCore.test.ts). The
+ * Pure: no react-native import, so every rule is tested in Node. The
  * caller passes `PermissionsAndroid.check`, `.request`, `.requestMultiple` and `Platform.Version`
  * in, exactly as `src/device/locate.ts` already calls them for coarse location.
  *
@@ -76,23 +76,3 @@ export async function held(perm: string, deps: AndroidAsk, sinceApi?: number): P
   }
 }
 
-/**
- * Check, then ask once if we may.
- *
- * `ask: false` NEVER prompts — a page-appear sync must not put a system sheet in front of someone
- * who tapped nothing (SPEC 2.3) — and answers "undetermined", which the caller reads as "not now".
- */
-export async function hold(
-  perm: string,
-  ask: boolean,
-  deps: AndroidAsk,
-  sinceApi?: number,
-): Promise<AndroidPerm> {
-  const now = await held(perm, deps, sinceApi);
-  if (now === "granted" || !ask) return now;
-  try {
-    return answer(await deps.request(perm));
-  } catch {
-    return "denied";
-  }
-}

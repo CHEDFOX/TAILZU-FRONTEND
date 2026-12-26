@@ -1,5 +1,5 @@
 /**
- * THE SCREEN CACHE'S RULES, with nothing of React Native in them (screens.ts applies them; cacheCore.test.ts holds them).
+ * THE SCREEN CACHE'S RULES, with nothing of React Native in them (screens.ts applies them).
  */
 
 /**

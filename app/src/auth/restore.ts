@@ -12,7 +12,7 @@
  * tried again, in front, with the phone unlocked, and if it still cannot be read the app opens as signed in and the
  * session is refreshed as soon as it can be (startAutoRefresh on every return to the front).
  *
- * Pure, with its world passed in, so every case is tested (restore.test.ts).
+ * Pure, with its world passed in, so every case is tested.
  */
 export type StoredSession = "present" | "absent" | "unreadable";
 

@@ -80,4 +80,3 @@ export const MOTION_SPEC = Object.freeze({
   off: "nothing moves",
 } as const);
 
-export type MotionSpec = typeof MOTION_SPEC;

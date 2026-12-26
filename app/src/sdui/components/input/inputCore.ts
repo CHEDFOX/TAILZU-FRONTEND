@@ -239,14 +239,6 @@ export function chipRemoved(held: readonly string[], value: string): string[] {
   return chipList(held).filter((c) => c !== value);
 }
 
-/**
- * DATES AND TIMES ARE WRITTEN ONE WAY.
- *
- * `date` is `YYYY-MM-DD`, `time` is `HH:MM` on a 24-hour clock. Both are what the person chose where they are
- * standing — no zone, no instant, because "the 3rd" does not change when a plane lands. A screen that needs an instant
- * sends the zone itself.
- */
-export type DateMode = "date" | "time";
 
 /** `YYYY-MM-DD` for a year, month (1-12) and day. Days past the month's end are pulled back to it. */
 export function dateValue(year: number, month: number, day: number): string {
@@ -369,60 +361,5 @@ export function columnOffset(index: unknown, rowHeight: unknown, viewHeight: unk
   return Math.max(0, Math.round(i * row - middle));
 }
 
-/**
- * THE VALUE THAT GOES INTO THE STORE, by kind.
- *
- * One place, so every kind's written format is visible at once and the server can rely on it. Text kinds give text,
- * number kinds give a number or null, switch gives a boolean, chips gives an array of strings, date and time give
- * their written forms.
- */
-export function valueForStore(kind: InputKind, raw: unknown, shape: Record<string, unknown> = {}): unknown {
-  switch (kind) {
-    case "text":
-      return sanitizeLine(raw, numberProp(shape.maxLength, INPUT_LIMITS.lineMax));
-    case "multiline":
-      return sanitizeText(raw, numberProp(shape.maxLength, INPUT_LIMITS.textMax));
-    case "search":
-      return sanitizeSearch(raw, numberProp(shape.maxLength, INPUT_LIMITS.searchMax));
-    case "code":
-      return sanitizeCode(raw, numberProp(shape.length, 6), shape.digitsOnly === true);
-    case "number":
-      return sanitizeNumber(raw, {
-        min: optionalNumber(shape.min),
-        max: optionalNumber(shape.max),
-        decimals: optionalNumber(shape.decimals),
-      }).value;
-    case "switch":
-    case "toggle":
-      return asSwitch(raw);
-    case "slider":
-      return clampStep(raw, numberProp(shape.min, 0), numberProp(shape.max, 1), numberProp(shape.step, 0));
-    case "stepper":
-      return clampStep(raw, numberProp(shape.min, 0), numberProp(shape.max, 100), numberProp(shape.step, 1));
-    case "rating":
-      return clampRating(raw, numberProp(shape.stars, 5));
-    case "segmented":
-    case "picker":
-      return chosen(options(shape.options), raw)?.value ?? null;
-    case "chips":
-      return chipList(raw, numberProp(shape.max, INPUT_LIMITS.chipsMax));
-    case "date":
-      return parseDate(raw) ? String(raw).trim() : null;
-    case "time":
-      return parseTime(raw) ? timeValue(parseTime(raw)!.hour, parseTime(raw)!.minute) : null;
-    case "slideToConfirm":
-      return asSwitch(raw);
-    default:
-      return null;
-  }
-}
 
-function numberProp(raw: unknown, fallback: number): number {
-  const n = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
-  return Number.isFinite(n) ? n : fallback;
-}
 
-function optionalNumber(raw: unknown): number | undefined {
-  const n = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
-  return Number.isFinite(n) ? n : undefined;
-}

@@ -9,7 +9,7 @@
  * lifts, which is also the rule B5 sets for gestures (pure/SPEC.md 2.5: "store written on end only"). A node that
  * really wants the live value asks for `live: true` and gets it at most ten times a second.
  */
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Text, View, type LayoutChangeEvent } from "react-native";
 import * as K from "../../knobs";
 import { useTheme } from "../../theme/ThemeContext";

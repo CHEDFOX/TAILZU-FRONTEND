@@ -161,10 +161,6 @@ export function tapOn(pending: number | null, now: number, hasDouble: boolean, m
   return { run: "wait", pending: now };
 }
 
-/** A waiting tap whose time has come is a press. */
-export function tapDue(pending: number | null, now: number, ms = STAGE.doubleTapMs): boolean {
-  return pending != null && now - pending > ms;
-}
 
 /**
  * A tap, in the STAGE's own pixels. React Native gives a Pressable the point in the touched view's coordinates, and

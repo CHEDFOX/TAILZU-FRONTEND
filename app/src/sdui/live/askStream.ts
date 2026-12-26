@@ -1,6 +1,6 @@
 /**
  * AN ANSWER AS IT IS WRITTEN, ON THE PHONE (types.ts callEndpoint `stream`, backend shared/types/sdui.ts section 3f). Free of
- * react-native, so it is tested on its own (askStream.test.ts).
+ * react-native, so it is tested on its own.
  *
  * A call with `stream: "reply"` makes a stream id, writes `{ id, text: "", step: "" }` at `reply`, sends the id as the body's
  * `streamId`, and while the call is out listens on the live socket (live.ts) for the topic `ask:<id>`: each piece's words are
@@ -82,5 +82,3 @@ export function streamEvent(topic: string, data: unknown): boolean {
   return true;
 }
 
-/** How many streams are listened for (tests). */
-export const listening = (): number => taps.size;

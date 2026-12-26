@@ -1,6 +1,6 @@
 /**
  * SHEET DETENTS, THE MATH (pure SPEC 2.10): the heights a sheet rests at, where a drag lands, when it closes. Free of react-native,
- * tested on its own (sheetMath.test.ts).
+ * tested on its own.
  *
  *   detents   up to 4 of: "small" (25% of the screen), "medium" (50%), "large" (90%), or a fraction 0.1..1. Sorted, no repeats.
  *             Nothing usable means ["large"].

@@ -1,5 +1,5 @@
 /**
- * "USE MY LOCATION", THE RULES (perms/SPEC.md 2). Pure: no react-native, so each rule is tested in Node (locateCore.test.ts).
+ * "USE MY LOCATION", THE RULES (perms/SPEC.md 2). Pure: no react-native, so each rule is tested in Node.
  *
  * One fix, named by the phone's own geocoder. The native function returns address PARTS (never a coordinate), and only the
  * area's words, like "HSR Layout, Bengaluru", ever reach state. Nothing is stored until the person taps Save on the card.

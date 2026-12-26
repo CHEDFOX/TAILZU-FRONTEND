@@ -21,19 +21,9 @@ import { movesAnything } from "./motionCore";
 import { MOTION_SPEC } from "./spec";
 import type { BlockRegistry } from "../blockRegistry";
 
-export {
-  MotionView, compiledFor, forModeCached, useMotionMode, liveMotionNodes, resetMotionCount, type MotionHost,
-} from "./MotionView";
-export { SharedNode, SharedOverlay, clearShared } from "./Shared";
-export { MOTION_SPEC, type MotionSpec } from "./spec";
+export { type MotionHost } from "./MotionView";
+export { SharedOverlay } from "./Shared";
 export * from "./motionCore";
-export { flightOf, okBox, worthFlying, SharedBook, SHARED_MS, SHARED_WINDOW_MS, type Box, type Flight } from "./sharedCore";
-export {
-  valueFor, holdValue, releaseValue, resetValue, peekValue, readValue, valueCount, holdsOf, clearValues,
-  bareName, MAX_VALUES,
-} from "./values";
-export { ValueBus } from "./valuesCore";
-export { scrollIntoName, publishScroll, useScrollInto } from "./scroll";
 
 /** True when this node asks for the motion block at all. V1 skips the wrap entirely when it does not. */
 export function usesMotion(node: unknown): boolean {

@@ -1,6 +1,6 @@
 /**
  * ONE REMINDERS LIST: THE RULES (docs: perms2 3). Pure: no react-native, no native module, so each rule is tested in Node
- * (remindersCore.test.ts); reminders.ts calls the module and the server.
+ *; reminders.ts calls the module and the server.
  *
  * X0 Bot keeps ONE list, called "X0 Bot", in step with Nudj's to-dos. iOS has no write-only grant, so the person gives full
  * access — and the module still fetches only that one list, by its own identifier. Only a title, a due date and whether it is

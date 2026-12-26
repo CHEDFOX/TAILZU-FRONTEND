@@ -1,6 +1,6 @@
 /**
  * THE RULES BEHIND SENDING A FILE, SPEAKING AND PLAYING A SOUND (media.ts), free of react-native so each is tested
- * on its own (mediaCore.test.ts): what the screen is told while a file goes and a sound plays, how a size and a time
+ * on its own: what the screen is told while a file goes and a sound plays, how a size and a time
  * are written, which refusals are said in the server's own words, which addresses a sound may come from, and how loud
  * a voice is. media.ts is the only caller.
  */
@@ -61,10 +61,6 @@ export function nameFor(kind: PickKind, given: unknown, uri: string, mime?: stri
   return ext ? `${stem}.${ext}` : stem;
 }
 
-/** "That file is over 50 MB, the most Tailzu takes." */
-export function tooBigWords(max: number): string {
-  return `That file is over ${Math.round(max / 1024 / 1024)} MB, the most X0 Bot takes.`;
-}
 
 export interface RefusalWords {
   /** A refusal we have no words for. */

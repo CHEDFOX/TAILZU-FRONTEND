@@ -1,6 +1,6 @@
 /**
  * THE PHONE'S CALENDAR: THE RULES (docs: perms2 2). Pure: no react-native, no native module, so each rule is tested in Node
- * (calendarCore.test.ts); calendar.ts calls the module and the server.
+ *; calendar.ts calls the module and the server.
  *
  * Two things, and nothing else. (A) *Add to my calendar* opens the phone's OWN event editor, already filled in: no permission,
  * nothing read, and the event is made by the phone's calendar app, not by us. (B) *Plan around my calendar* reads BUSY TIMES —

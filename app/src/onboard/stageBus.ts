@@ -11,7 +11,7 @@
  *
  * This file is the board they write on and the overlay reads. It holds no
  * pixels and imports nothing from React Native, so every rule below is tested
- * on its own (stageBus.test.ts) and the same file is what Metro bundles.
+ * on its own and the same file is what Metro bundles.
  *
  * Nothing here decides what is drawn. It only keeps the facts straight:
  *   - which stage is on screen, and which step it is on;

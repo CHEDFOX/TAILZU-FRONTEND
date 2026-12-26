@@ -8,8 +8,7 @@
  * THE NATIVE CLIENT IS LOADED LAZILY AND NEVER TRUSTED. `react-native-webrtc` is in the store build only, and this JavaScript
  * also reaches binaries made before it, so the one `require` sits behind the binary's own feature ("realtimeCall") and inside
  * try/catch. Anything that throws — a missing module, a refused microphone, a server that says no — runs the action's
- * `onFallback`, and the call carries on turn by turn exactly as it does today. No other file in the app mentions the client
- * (callRealtime.imports.test.ts holds that).
+ * `onFallback`, and the call carries on turn by turn exactly as it does today. No other file in the app mentions the client.
  *
  * One call per phone, and one microphone open at a time. It ends on voiceCallSet end, when the screen goes (the shell's
  * ScreenHost → callRealtimeCore leaveCall), when the app goes to the background or something interrupts the audio (then

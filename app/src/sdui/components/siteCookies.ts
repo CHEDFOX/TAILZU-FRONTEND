@@ -18,7 +18,7 @@
 import { Platform } from "react-native";
 import { siteCookieModule } from "../../device/natives";
 import {
-  MAX_COOKIES, bareDomain, cookieBelongs, cookieUrl, dedupeCookies, expiryHeaders, fromLibCookie, probeHosts, toLibCookie,
+  MAX_COOKIES, cookieBelongs, cookieUrl, dedupeCookies, expiryHeaders, fromLibCookie, probeHosts, toLibCookie,
   type LibCookie, type SiteCookie,
 } from "./siteViewCore";
 
@@ -112,5 +112,3 @@ export async function setSiteCookies(cookies: SiteCookie[]): Promise<void> {
   }
 }
 
-/** Host of a page's address, for the "hosts the page has been on" list. */
-export const hostOfPage = (u: string): string => { try { return bareDomain(new URL(u).hostname); } catch { return ""; } };

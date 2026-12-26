@@ -1,6 +1,6 @@
 /**
  * MOTION & FITNESS: THE RULES (docs: perms2 5). Pure: no react-native, no native module, so each rule is tested in Node
- * (motionCore.test.ts); motion.ts reads CoreMotion through the module.
+ *; motion.ts reads CoreMotion through the module.
  *
  * Two uses, both narrow. (A) STEPS for a fitness bot when Apple Health is not used: the phone's own step counter, plus walks,
  * runs and rides of ten minutes or more, turned into exactly the summary Health sends — a day, a step total and a few

@@ -7,7 +7,7 @@
  * style does nothing and the row comes out as a column. That is why this is a capability and not merely a style — a build without it
  * would draw the week down the screen.
  */
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ScrollView, StyleSheet, type ViewStyle } from "react-native";
 import type { CompProps } from "./props";
 import { publishScroll, useScrollInto } from "../motion/scroll";

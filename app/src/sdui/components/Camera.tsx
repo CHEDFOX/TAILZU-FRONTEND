@@ -20,7 +20,7 @@
  * (mediaCore.ShotGate). On the iPhone that raises an exception nothing can catch and the app is gone; the video call,
  * which takes a picture every few seconds by itself, met it when the camera was flipped (TestFlight 8.9.3 (91)).
  */
-import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import type { CompProps } from "./props";

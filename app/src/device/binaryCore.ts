@@ -1,6 +1,6 @@
 /**
  * WHAT THIS BINARY CAN DO THAT A JAVASCRIPT UPDATE CANNOT ADD, AND WHAT THE SERVER IS TOLD OF IT. Free of react-native, so each
- * rule is tested on its own (binaryCore.test.ts); binary.ts reads the bridge.
+ * rule is tested on its own; binary.ts reads the bridge.
  *
  * An over-the-air update reaches every binary on the same runtime, including ones built before an entitlement or a widget's
  * native code. So a capability that needs the binary is never a constant in the JavaScript (registry.ts): it is said only when

@@ -15,7 +15,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { BlockRegistry } from "./blockRegistry";
 import { LOCAL_SPEC, LocalStore, memoryKV, type KV, type LocalResult } from "./localCore";
 
-export { LOCAL_SPEC as SPEC } from "./localCore";
 export function registerLocal(registry: BlockRegistry): void {
   registry.addBlock("local", LOCAL_SPEC);
 }

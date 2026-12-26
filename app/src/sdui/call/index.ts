@@ -15,7 +15,6 @@ import { CALL_SPEC } from "./callCore.ts";
 import { callChanged, currentCall, endCall, startCall } from "./holder.ts";
 import { CallSession, callAvailable, loadWebrtc, type SessionApi } from "./session.ts";
 
-export { CALL_SPEC as SPEC } from "./callCore.ts";
 export { callAvailable, currentCall, endCall };
 
 /** The block, and the node that draws one person. A binary without the live client never gets here (registry.ts asks first). */

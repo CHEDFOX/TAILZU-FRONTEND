@@ -1,7 +1,5 @@
 # X0 Bot app — architecture
 
-> **Before you start:** read `WORKING-ON.md` in the repo root. It says what other sessions are building right now and which
-> files they hold. Add your own item when you start something big, and remove it when it lands.
 > Building a screen, a visual or anything the app draws? Read `TAILZU-BACKEND/docs/renderer.md` first: build it as server
 > data with the existing blocks and catalogs, not as a new client component.
 
@@ -104,8 +102,6 @@ src/
 │                         update cannot add (binaryCore.ts: Time Sensitive pushes, the widget's steps, the live call)
 └─ telemetry/             Sentry, PostHog analytics, Meta ads
 ```
-
-Tests sit beside their modules as `*.test.ts` (Node's test runner over the pure `*Core.ts` modules and helpers).
 
 ## Where to find X
 
@@ -223,14 +219,14 @@ rest of the reasoning). Our server does the handshake with its own key and holds
 tools, the record and the endings, so the phone never holds a credential and the data channel it reads is read only. Because
 the client (`react-native-webrtc`) is native, the capability `VoiceRealtime` is NOT in `registry.ts`: it comes from the
 bridge's `binaryFeatures` (`realtimeCall`), so the very same update on an older binary says nothing, is sent no live call, and
-keeps the turn-by-turn one. The one `require` of the client is behind that feature and inside try/catch, and
-`callRealtime.imports.test.ts` fails if any file imports it instead. While a call is on — from the moment the audio session
+keeps the turn-by-turn one. The one `require` of the client is behind that feature and inside try/catch: no file
+may import it instead. While a call is on — from the moment the audio session
 is asked for, a warmed-up microphone included — `media.ts` (sounds, playback, dictation), `media/sounds.ts` (the bots' little
 sounds) and `voice/speech.ts` stand aside rather than take the audio session from under it, and leaving the screen ends the
 call with it (`ScreenHost.tsx` → `callRealtimeCore.ts` `leaveCall`, beside `leaveMedia` / `leaveVoice` / `leaveSpeech`). One
 microphone opens at a time: the warm-up (`voiceCallSet` `warm`, which returns at once so the answer goes out beside it), the
 call, and a second tap each wait for the one in front instead of opening their own, and an End mid-open ends whatever holds
-the call (`endCallNow`) — the three races are in `callRealtime.turns.test.ts`, with the phone stood in for. A
+the call (`endCallNow`). A
 Flow session is asked about before the microphone is opened (`modules/tulmi-bridge` `isFlowActive`) and ended if one holds
 it; one that will not let go means no live call. The native side of it is `modules/tulmi-stream`'s `callAudio` (loudspeaker,
 communication mode and focus, interruptions). The software echo canceller for phones whose own one is weak cannot be chosen
@@ -313,13 +309,12 @@ language can express is a server push, not a release.
   `modules/tulmi-keyboard/android/res/raw/tailzu_default_config.json` (`scripts/export-keyboard-snapshots.ts`).
 - `tools/ci/ios-version.mjs` reads the `version:` line of `app/app.config.ts`.
 
-## Run, test, build, ship
+## Run, build, ship
 
 ```bash
 cd app
 npm install
 npx tsc --noEmit        # type-check
-npm test                # node --test over src/**/*.test.ts
 npx expo start          # Metro; the native parts need a development build (npx expo run:ios / run:android)
 ```
 

@@ -1,6 +1,6 @@
 /**
  * What the box's own Paste hands over (modules/tulmi-paste; components/pasteKey.tsx), free of react-native so it is tested on its
- * own (pasteCore.test.ts): the native side's list kept to files in our cache, and each sent through the box's on.onPasteFiles in
+ * own: the native side's list kept to files in our cache, and each sent through the box's on.onPasteFiles in
  * turn.
  */
 /** A file the box's own Paste made: in our cache, under the name it is sent with. */

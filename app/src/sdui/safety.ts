@@ -133,10 +133,6 @@ export function rulesOn(): boolean {
   return coreRulesOn(floor());
 }
 
-/** Safe mode, however it got turned on. */
-export function safeMode(): boolean {
-  return floor().safe;
-}
 
 /**
  * A screen is about to draw. Written to disk on the spot, because its whole job is to outlive what happens next.

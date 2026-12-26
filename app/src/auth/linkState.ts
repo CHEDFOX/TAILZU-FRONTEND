@@ -21,7 +21,7 @@
  * says {{ .ConfirmationURL }} instead of {{ .Token }} — a safety net for a
  * dashboard setting, not the design.
  *
- * Free of react-native so every rule is tested on its own (linkState.test.ts);
+ * Free of react-native so every rule is tested on its own;
  * the phone's side — storage, randomness, Supabase — is ./linkSignIn.ts.
  */
 

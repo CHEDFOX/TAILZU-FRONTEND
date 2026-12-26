@@ -1,7 +1,7 @@
 /**
  * LIVE UPDATES, THE RULES (live.ts wires them to the app). The server says "this changed" over WS /v1/live (backend
  * routes/live.ts); a screen whose `liveTopics` hear that topic reloads itself quietly. Free of react-native: the socket, the
- * clock and the timers are handed in, so every rule is tested on its own (liveCore.test.ts). The window's live.js keeps the same
+ * clock and the timers are handed in, so every rule is tested on its own. The window's live.js keeps the same
  * rules.
  *
  *   LiveClient       one socket while the app is in front: signs in with its first message (never a token in the URL), answers

@@ -119,11 +119,7 @@ function namesOf(into: string): string[] {
  */
 const liveGestures = new LiveCount(GESTURE_LIMITS.perScreen);
 
-/** How many gestures are live. For the handshake and for the tests. */
-export function liveGestureCount(): number { return liveGestures.live; }
 
-/** Forget the count: a sign-out, safe mode, a test. */
-export function resetGestureCount(): void { liveGestures.reset(); }
 
 export interface GestureViewProps {
   /** The node's `gestures`, as the server sent it. Compiled here, once. */

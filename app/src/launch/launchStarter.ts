@@ -1,6 +1,5 @@
 // THE COPY OF THE LAUNCH THIS BUILD CARRIES: TAILZU-BACKEND shared/launch/face.json (look format 3, the launch that ends on the bot's
-// face) as it was at release, played on a first start, offline, and whenever the server's will not compile. launchCore.test.ts holds
-// the two together when the repos sit side by side. Edit the server's file, then copy it here: the app plays what the server sends.
+// face) as it was at release, played on a first start, offline, and whenever the server's will not compile. Edit the server's file, then copy it here: the app plays what the server sends.
 // (The server's glasses.json, format 2, is what builds without LaunchFace are sent; this build plays it too, as launchCore compiles both.)
 export const LAUNCH_STARTER: unknown = {
   "v": 3,

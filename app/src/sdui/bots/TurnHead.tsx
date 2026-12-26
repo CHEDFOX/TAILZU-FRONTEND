@@ -9,7 +9,7 @@
  *   - let go, it springs home to face you (`k`, `damp`), as the server's turn does.
  * The drag and the sums run on the UI thread. Without the gesture library, or in safe mode, it is the still face.
  */
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import type { CompProps } from "../components/props";

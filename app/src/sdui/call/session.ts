@@ -51,7 +51,7 @@ interface Webrtc {
 }
 
 /**
- * THE ONE PLACE THE CALL BLOCK NAMES THE LIVE CLIENT, in one require, inside try/catch (callRealtime.imports.test.ts holds the rule).
+ * THE ONE PLACE THE CALL BLOCK NAMES THE LIVE CLIENT, in one require, inside try/catch.
  * The same JavaScript reaches binaries made before the client was linked, where a static import would stop the app starting at all, so
  * it is asked for here and nowhere else; a binary without it gets null, and the block is never registered (blocks/registry.ts).
  */

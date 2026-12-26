@@ -31,7 +31,7 @@
  * (app.config.ts, expo-splash-screen) is the binary's, so it is plain black on both platforms and commits the launch to
  * nothing: `enterMs` is the picture fading in from that black; `off` is no launch.
  *
- * Nothing here imports React Native, so it is tested on its own (launchCore.test.ts).
+ * Nothing here imports React Native, so it is tested on its own.
  */
 import { compileWith } from "../botTiles/core.ts";
 import { cmpVersion } from "../sdui/shell/cmpVersion.ts";

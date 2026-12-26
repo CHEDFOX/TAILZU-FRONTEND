@@ -1,7 +1,7 @@
 /**
  * HOW A SCREEN COMES UP (pure SPEC 2.10): `navigate` takes `presentation: push | sheet | modal | overlay | fade`, sheet `detents`, and a
  * `transition`. Today's navigate (a plain push) is the default and stays so: every value here that is missing or wrong gives "push".
- * Tested in presentation.test.ts. V1's navigate action passes these to the shell.
+ * V1's navigate action passes these to the shell.
  */
 import { normalizeDetents } from "./sheetMath.ts";
 
@@ -27,5 +27,3 @@ export function normalizePresentation(a: unknown): PresentSpec {
   };
 }
 
-/** Whether the shell must draw it over the screen below (anything but a push). */
-export const isOverlayLike = (p: Presentation): boolean => p !== "push";

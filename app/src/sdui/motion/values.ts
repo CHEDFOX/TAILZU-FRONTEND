@@ -18,7 +18,7 @@
  * tested in Node. This file is only what it takes to make a Reanimated value and set one.
  */
 import { makeMutable, type SharedValue } from "react-native-reanimated";
-import { bareName as bare, ValueBus } from "./valuesCore";
+import { ValueBus } from "./valuesCore";
 
 /**
  * How many names may exist at once. A screen has a handful; the cap is here so a server that invents a name per
@@ -28,7 +28,6 @@ export const MAX_VALUES = 64;
 
 const bus = new ValueBus<SharedValue<number>>(MAX_VALUES, () => makeMutable(0));
 
-export { bareName } from "./valuesCore";
 
 /**
  * The value under this name, made at 0 if nobody has made it yet.
@@ -66,31 +65,7 @@ export function resetValue(name: string, to: number): void {
   if (sv && Number.isFinite(to)) sv.value = to;
 }
 
-/** The value under this name, or null — without making one. For a reader that must not create names. */
-export function peekValue(name: string): SharedValue<number> | null {
-  return bus.peek(name);
-}
 
-/** What a name reads right now, on the JS thread. 0 when there is no such name. */
-export function readValue(name: string): number {
-  const sv = bus.peek(name);
-  return sv ? sv.value : 0;
-}
 
-/** How many names exist. For the handshake, and for the tests. */
-export function valueCount(): number {
-  return bus.size;
-}
 
-/** How many views are holding this name. For the tests. */
-export function holdsOf(name: string): number {
-  return bus.holds(bare(name));
-}
 
-/**
- * Forget every name. Leaving a screen does NOT do this — a name may outlive one screen on purpose (the shell's
- * own scroll) — but signing out, safe mode and the tests do.
- */
-export function clearValues(): void {
-  bus.clear();
-}

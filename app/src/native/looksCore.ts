@@ -1,6 +1,6 @@
 /**
  * THE SERVER-DRAWN LOOKS, THE RULES (looks.ts wires them to the phone; botArt.ts draws the stills). Free of react-native, so each rule
- * is tested on its own (looksCore.test.ts) against the SAME shared fixtures the server, iOS and Android read.
+ * is tested on its own against the SAME shared fixtures the server, iOS and Android read.
  *
  * The contract is the backend's shared/types/nlook.ts (mirrored as data in looksTable.ts) and native/SPEC.md. Three checks guard a
  * design: the server cleans it on publish, THIS file cleans it again before anything native is written, and native code clamps a

@@ -10,7 +10,7 @@
  * plain http URL would be an unencrypted request made by the app, and a `file://` from a server would be the server
  * reading this phone's disk.
  */
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import type { CompProps } from "./props";
