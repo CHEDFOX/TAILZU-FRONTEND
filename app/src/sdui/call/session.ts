@@ -146,11 +146,13 @@ export class CallSession {
     try {
       this.mine = await this.rtc.mediaDevices.getUserMedia({ audio: true, video: this.camOn ? { facingMode: "user" } : false });
     } catch {
-      this.phase = "failed";
-      this.push();
+      if (this.stopped) return;
+      this.finish("failed");
       this.api.onBlocked?.();
       return;
     }
+    // Hung up, or the screen went, while they opened: finish() had nothing to stop yet, so it is done here.
+    if (this.stopped) { this.stopTracks(); return; }
     try {
       const pc = new this.rtc.RTCPeerConnection({ iceServers: ICE, bundlePolicy: "max-bundle" });
       this.pc = pc;
@@ -168,6 +170,7 @@ export class CallSession {
 
       await pc.setLocalDescription(await pc.createOffer({}));
       await this.gathered(pc);
+      if (this.stopped) return;
 
       const out = await this.api.post<SeatAnswer>(o.join, {
         sdp: pc.localDescription?.sdp ?? "",
@@ -175,7 +178,9 @@ export class CallSession {
         ...(vT?.mid ? { videoMid: vT.mid } : {}),
         ...(o.knock ? { knock: o.knock } : {}),
       });
+      if (this.stopped) return;
       await pc.setRemoteDescription(new this.rtc.RTCSessionDescription({ type: "answer", sdp: out.answer }));
+      if (this.stopped) return;
 
       this.seat = out.seat;
       this.me = { identity: out.identity, name: out.name };
@@ -189,9 +194,8 @@ export class CallSession {
       this.appSub = AppState.addEventListener("change", (s) => { void this.onAppState(String(s)); });
       this.loop();
     } catch {
-      this.phase = "failed";
-      this.push();
-      this.stopTracks();
+      if (this.stopped) return;
+      this.finish("failed");
       this.api.onError?.();
     }
   }
@@ -322,6 +326,7 @@ export class CallSession {
       this.api.onBlocked?.();
       return false;
     }
+    if (this.stopped) { for (const t of got.getTracks()) t.stop(); return false; }
     const track = (op === "mic" ? got.getAudioTracks() : got.getVideoTracks())[0];
     if (!track) return false;
     // One stream holds whatever this person is sending, so their own tile has it all in one place.
@@ -349,7 +354,7 @@ export class CallSession {
       return true;
     } catch {
       try { track.stop(); } catch { /* already stopped */ }
-      this.api.onError?.();
+      if (!this.stopped) this.api.onError?.();
       return false;
     }
   }
@@ -410,6 +415,9 @@ export class CallSession {
     for (const t of this.mine?.getTracks() ?? []) { try { t.stop(); } catch { /* already stopped */ } }
     this.mine = null;
   }
+
+  /** Nothing is held any more: it never came up, or it is over. */
+  get over(): boolean { return this.stopped; }
 
   // --------------------------------------------------------------------- what the screen and the tiles read
 

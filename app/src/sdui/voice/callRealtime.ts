@@ -25,6 +25,7 @@ import { hasBinaryFeature } from "../../device/binary";
 import { callEndpoint, errorDetail } from "../client";
 import { stopAudio } from "../../media/media";
 import type { ActionRef } from "../types";
+import { hasGone } from "../goneScreens";
 import { setVoiceLevel, setVoiceWords } from "./voiceBus";
 import { voiceStop } from "./voiceLive";
 import {
@@ -54,7 +55,10 @@ export interface CallSpec {
 export interface CallIO {
   owner: object;
   set(path: string, value: unknown): void;
-  run(ref: ActionRef | undefined, event?: unknown): Promise<void>;
+  /** `lasted`: how long (ms) what it follows really went on. */
+  run(ref: ActionRef | undefined, event?: unknown, lasted?: number): Promise<void>;
+  /** The wake listener lets go of the microphone first (media/wake.ts). */
+  yieldMic?(): Promise<void>;
 }
 
 const warn = (what: string, e: unknown) => console.warn(`[Tailzu][call] ${what}: ${errorDetail(e)}`);
@@ -215,6 +219,13 @@ async function openMic(owner: object): Promise<Ready | null> {
   }
 }
 
+/**
+ * How many times an End was asked for. A call or a warm-up is in the registry only from the moment it takes the microphone, so one
+ * still waiting before that (`before`: the count when it was asked for) looks here, and at its screen, before it goes on.
+ */
+let ends = 0;
+const unwanted = (owner: object, before: number): boolean => ends !== before || hasGone(owner);
+
 /** Is the microphone already ours to open? A call never asks for the permission itself: the screen does that first. */
 async function micGranted(): Promise<boolean> {
   try {
@@ -273,9 +284,11 @@ async function warm(io: CallIO): Promise<void> {
   if (!hasBinaryFeature("realtimeCall")) return;
   // Nothing to warm if one is warm already, a call is on, or a call is taking the microphone this moment. Asked again after
   // the permission, because that is an await and the call's own first steps may run inside it.
-  if (warmed || live || starting) return;
+  if (warmed || live || starting || hasGone(io.owner)) return;
+  const before = ends;
+  await io.yieldMic?.();
   if (!(await micGranted())) return;
-  if (warmed || live || starting) return;
+  if (warmed || live || starting || unwanted(io.owner, before)) return;
   let opened = () => {};
   const w: Warm = {
     owner: io.owner, held: { owner: io.owner, end: () => dropWarm() }, ready: null,
@@ -332,8 +345,8 @@ interface Live {
   over: boolean;
   /** We closed it ourselves, so a closing connection is not a failure. */
   closing: boolean;
-  /** `ready` was sent: the server starts the opening on the first one only. */
-  told: boolean;
+  /** When `ready` was sent (0: not yet): the server starts the opening on the first one only. */
+  told: number;
   held: HeldCall;
   lastWrite: number;
   writeTimer: ReturnType<typeof setTimeout> | null;
@@ -362,15 +375,20 @@ interface Start {
 let starting: Start | null = null;
 
 /** The reason, written where the screen asked, then its fallback. */
-async function fallBack(a: CallSpec, io: CallIO, w?: string): Promise<void> {
+async function fallBack(a: CallSpec, io: CallIO, w?: string, lasted = 0): Promise<void> {
   if (a.whyPath) io.set(a.whyPath, w || why || "it couldn't start");
-  await io.run(a.onFallback);
+  await io.run(a.onFallback, undefined, lasted);
 }
 
 export async function voiceCall(a: CallSpec, io: CallIO): Promise<void> {
+  if (hasGone(io.owner)) return;
+  const before = ends;
   why = "";
   if (!hasBinaryFeature("realtimeCall")) { await fallBack(a, io, "this version of X0 can't hold a live call"); return; }
-  if (!(await micGranted())) { await io.run(a.onBlocked); return; }
+  await io.yieldMic?.();
+  const granted = await micGranted();
+  if (unwanted(io.owner, before)) return;
+  if (!granted) { await io.run(a.onBlocked); return; }
   // A second tap, while the first call is still opening its microphone: the one in front is told to let go and waited for, so
   // only ever one microphone is open and no call is left orphaned with it. Asked here, after the permission, because that is
   // an await of its own and the one in front may have claimed the microphone inside it.
@@ -378,6 +396,7 @@ export async function voiceCall(a: CallSpec, io: CallIO): Promise<void> {
     const first = starting;
     first.slot.end("set");
     await first.done;
+    if (unwanted(io.owner, before)) return;
   }
   // One call per phone: a second one takes over rather than fight for the microphone.
   if (live) endLive(live, "set");
@@ -421,7 +440,7 @@ export async function voiceCall(a: CallSpec, io: CallIO): Promise<void> {
   keepAwake(true);
 
   const c: Live = {
-    a, io, ready, state: callStart(), over: false, closing: false, told: false,
+    a, io, ready, state: callStart(), over: false, closing: false, told: 0,
     held: { owner: io.owner, end: () => {} },
     lastWrite: 0, writeTimer: null, timers: [], level: null, appSub: null, offInterrupt: null, maxSec: 0, iceLost: false,
   };
@@ -480,6 +499,7 @@ export async function voiceCall(a: CallSpec, io: CallIO): Promise<void> {
  */
 export function voiceCallSet(op: "warm" | "end", io: CallIO): void {
   if (op === "warm") { void warm(io).catch((e) => warn("warm", e)); return; }
+  ends++;
   // Whatever holds the call ends with it: a warmed microphone, a call still opening one, or the live call.
   endCallNow();
 }
@@ -534,7 +554,7 @@ function tellReady(c: Live): void {
   if (c.over || c.told || !up(c)) return;
   // The app went behind something while the call was coming up: park it rather than let the bot speak to an empty room.
   if (away()) { idle(c); return; }
-  c.told = true;
+  c.told = Date.now();
   // The phone's own backstop, armed from here because that is where the SERVER starts its hard length: it says goodbye at the
   // lead and hangs up at the length, and the phone only closes ten seconds after that.
   const overrun = overrunMsOf(c.maxSec);
@@ -642,17 +662,21 @@ function fall(c: Live, reason: string): void {
   void fallBack(c.a, c.io, reason === "refused" ? why : WHY_WORDS[reason] ?? reason);
 }
 
+/** How long the call was up, for what follows it; 0 for one that never was. */
+const upFor = (c: Live): number => (c.told ? Date.now() - c.told : 0);
+
 /** The media closed and we did not close it: the call's own view says whether it is over or carries on turn by turn. */
 function closed(c: Live): void {
   if (!finish(c)) return;
+  const lasted = upFor(c);
   void (async () => {
     let view: unknown = null;
     try { view = await callEndpoint("GET", c.a.viewPath); } catch (e) { warn("view", e); }
     if (afterClose(view) === "ended") {
       c.io.set(c.a.phasePath, "ended");
-      await c.io.run(c.a.onEnded);
+      await c.io.run(c.a.onEnded, undefined, lasted);
     } else {
-      await fallBack(c.a, c.io, WHY_WORDS.dropped);
+      await fallBack(c.a, c.io, WHY_WORDS.dropped, lasted);
     }
   })();
 }
@@ -662,7 +686,7 @@ function idle(c: Live): void {
   if (!finish(c)) return;
   void callEndpoint("POST", `${c.a.path}/stop`, {}).catch((e) => warn("stop", e));
   c.io.set(c.a.phasePath, "idle");
-  void c.io.run(c.a.onIdle);
+  void c.io.run(c.a.onIdle, undefined, upFor(c));
 }
 
 /** The screen asked (voiceCallSet end, or its own hangup), or the screen went. Nothing is run after: the screen knows. */

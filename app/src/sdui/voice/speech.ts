@@ -8,11 +8,12 @@
  *   onDone   run once when the words have been said, stopped or failed, so the call can listen next. A watchdog runs it if the
  *            voice never says it is done (a silent synthesiser must not strand the call).
  * Such a speech belongs to the screen that started it (`owner`, its Store): leaving the screen (ScreenHost) stops it, and a newer
- * one takes over; neither runs onDone.
+ * one takes over; neither runs onDone. For a screen that has gone nothing is said at all (goneScreens.ts).
  */
 import * as Speech from "expo-speech";
 import { setAudioModeAsync } from "expo-audio";
 import type { ActionRef } from "../types";
+import { hasGone } from "../goneScreens";
 // A live call (callRealtime.ts) holds the microphone and the speaker together; only its rules file is imported, never the call.
 import { callOn } from "./callRealtimeCore";
 
@@ -28,10 +29,15 @@ export interface SpeakLine {
 /** What the action needs of the screen that ran it. */
 export interface SpeakIO {
   owner: object;
-  run(ref?: ActionRef): Promise<void>;
+  /** `lasted`: how long (ms) the line was spoken for. */
+  run(ref?: ActionRef, event?: unknown, lasted?: number): Promise<void>;
 }
 
-interface Speaking { owner: object; dropped: boolean; done: boolean; watchdog?: ReturnType<typeof setTimeout> }
+interface Speaking {
+  owner: object; dropped: boolean; done: boolean; watchdog?: ReturnType<typeof setTimeout>;
+  /** While the audio session is being set, before a word is said: ends it there. */
+  waiting?: () => void;
+}
 /** The speech with loud or onDone this module started and has not heard the end of. */
 let current: Speaking | null = null;
 
@@ -43,6 +49,12 @@ function drop(s: Speaking): void {
   try { Speech.stop(); } catch { /* nothing to stop */ }
 }
 
+/** stopMedia: the voice stops, and a line still waiting for the audio session is never said (its onDone runs, as for one cut short). */
+export function stopSpeech(): void {
+  current?.waiting?.();
+  try { Speech.stop(); } catch { /* nothing to stop */ }
+}
+
 /** How long the words could take, and then some: past this, the speech is taken as done. */
 const watchdogMs = (text: string) => Math.max(4000, 90 * text.length + 3000);
 
@@ -50,6 +62,7 @@ const watchdogMs = (text: string) => Math.max(4000, 90 * text.length + 3000);
 export function speechOn(): boolean { return !!current; }
 
 export async function speakLine(a: SpeakLine, io: SpeakIO): Promise<void> {
+  if (hasGone(io.owner)) return;
   const text = typeof a.text === "string" ? a.text : String(a.text ?? "");
   // NOT WHILE A LIVE CALL IS ON. The bot is already talking, live, and this voice would set the audio session under the call's
   // own. `onDone` still runs, so a screen waiting to listen next is never stranded.
@@ -62,19 +75,23 @@ export async function speakLine(a: SpeakLine, io: SpeakIO): Promise<void> {
   if (current) drop(current);
   const me: Speaking = { owner: io.owner, dropped: false, done: false };
   current = me;
-  if (a.loud) await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
-  if (me.dropped) return; // the screen went, or another speech, while the session was set
-  const finish = () => {
+  const finish = (lasted = 0) => {
     if (me.done) return;
     me.done = true;
     if (me.watchdog) clearTimeout(me.watchdog);
     if (current === me) current = null;
-    if (!me.dropped) void io.run(a.onDone);
+    if (!me.dropped) void io.run(a.onDone, undefined, lasted);
   };
+  me.waiting = finish;
+  if (a.loud) await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+  if (me.dropped || me.done) return; // the screen went, another speech, or a stop, while the session was set
+  me.waiting = undefined;
   if (!text.trim()) { finish(); return; }
-  me.watchdog = setTimeout(finish, watchdogMs(text));
+  me.watchdog = setTimeout(() => finish(), watchdogMs(text));
+  const from = Date.now();
+  const spoken = () => finish(Date.now() - from);
   try {
-    Speech.speak(text, { voice: a.voice, ...(a.language ? { language: a.language } : {}), onDone: finish, onStopped: finish, onError: finish });
+    Speech.speak(text, { voice: a.voice, ...(a.language ? { language: a.language } : {}), onDone: spoken, onStopped: spoken, onError: () => finish() });
   } catch {
     finish();
   }

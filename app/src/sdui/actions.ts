@@ -30,7 +30,6 @@ import * as Notifications from "expo-notifications";
 // app never asks for, and a linked EventKit or Contacts API without its
 // purpose string fails the upload (ITMS-90683). See app.config.ts.
 import * as Camera from "expo-camera";
-import * as Speech from "expo-speech";
 import * as StoreReview from "expo-store-review";
 import type { ActionRef, ActionSpec, Condition, ScreenResponse } from "./types";
 import { Store } from "./state";
@@ -52,7 +51,8 @@ import { setSoundsOn } from "../media/sounds";
 import { listenStream, makeStreamId, StreamTap } from "./live/askStream";
 import { voiceLive, voiceStop } from "./voice/voiceLive";
 import { voiceCall, voiceCallSet } from "./voice/callRealtime";
-import { speakLine } from "./voice/speech";
+import { speakLine, stopSpeech } from "./voice/speech";
+import { hasGone } from "./goneScreens";
 import { locationGranted, locationRequest, runLocateArea } from "../device/locate";
 // The phone's own things, build 8.9.1 (docs: perms2): each one action, each reaching the native module only through
 // device/natives.ts, so an older binary finds nothing and says "unavailable".
@@ -449,7 +449,22 @@ function primedCard(permission: string): Promise<boolean> {
   });
 }
 
-/** What a media action needs of the screen that ran it; a follow-up runs with `event` as its $event. */
+/**
+ * What runs the follow-ups of a take, a sound, a listen, a spoken line or a live call: `event` is what $event means in one, and
+ * `lasted` how long (ms) the thing it follows really went on, 0 for one that never started.
+ *
+ * WHAT REALLY WENT ON STARTS A NEW COUNT of how deep it is (LIMITS.actionDepth). A meeting is part after part and a talk turn after
+ * turn, each started by the one before: counted as one chain, they went quiet by themselves after a few. What was over at once (an
+ * empty line, a microphone that would not open) keeps the count, so an onError that starts again still ends; and none that starts
+ * itself again for ever goes round faster than a screen's own timer may.
+ */
+const followUp = (ctx: Ctx) => (ref: ActionRef | undefined, event?: unknown, lasted = 0): Promise<void> => runAction(ref, {
+  ...ctx,
+  ...(event === undefined ? null : { event }),
+  ...(lasted >= LIMITS.everyVisibleMs ? { depth: 0 } : null),
+});
+
+/** What a media action needs of the screen that ran it. */
 function mediaIO(ctx: Ctx): MediaIO {
   return {
     // What the action was run with: a Paste key hands the picture it took ({ data }) to uploadFile's pick "clipboard".
@@ -457,7 +472,8 @@ function mediaIO(ctx: Ctx): MediaIO {
     owner: ctx.store,
     get: (path) => ctx.store.get(path),
     set: (path, value) => ctx.store.set(path, value),
-    run: (ref, event) => runAction(ref, event === undefined ? ctx : { ...ctx, event }),
+    run: followUp(ctx),
+    yieldMic: wakeYield,
   };
 }
 
@@ -742,10 +758,10 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
     // The phone's own voice (voice/speech.ts). "$state.x" in the words is filled in (a call's opening line is an answer's); loud
     // and onDone (BOT_CALL_CAPABILITY) set the speaker first and run what comes next once it has been said.
     case "speak":
-      await speakLine({ ...action, text: fillText(action.text, ctx) }, { owner: ctx.store, run: (r) => runAction(r, ctx) });
+      await speakLine({ ...action, text: fillText(action.text, ctx) }, { owner: ctx.store, run: followUp(ctx) });
       break;
     case "stopMedia":
-      try { Speech.stop(); } catch { /* no-op */ }
+      stopSpeech();
       break;
     case "confetti":
       // Confetti component is authored on-screen and triggered by toggling
@@ -878,36 +894,37 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
     case "uploadFile": await uploadFile(action, mediaIO(ctx)); break;
     case "playAudio": await playAudio(action, mediaIO(ctx)); break;
     case "stopAudio": stopAudio(); break;
-    // The wake listener (media/wake.ts) lets go of the microphone first, each time something else is about to take it.
-    case "recordVoice": await wakeYield(); await recordVoice(action, mediaIO(ctx)); break;
+    // The wake listener (media/wake.ts) lets go of the microphone first, each time something else is about to take it (yieldMic):
+    // asked for by what takes it, so that a stop, or the screen going, meanwhile is seen.
+    case "recordVoice": await recordVoice(action, mediaIO(ctx)); break;
     // Live words, turn by turn (voice/voiceLive.ts): it returns once listening has started, not when the session ends.
     case "voiceLive":
-      await wakeYield();
       await voiceLive(action, {
         owner: ctx.store,
         set: (path, value) => ctx.store.set(path, value),
-        run: (r, event) => runAction(r, event === undefined ? ctx : { ...ctx, event }),
+        run: followUp(ctx),
         cond: (c) => evalCondition(c, ctx),
+        yieldMic: wakeYield,
       });
       break;
     case "voiceStop": voiceStop(ctx.store); break;
     // A live voice call (voice/callRealtime.ts): it returns once the call is up or has fallen back, not when the call ends.
     // Only a binary that has the live client is ever sent it (VoiceRealtime); on any other it falls back to the turn call.
     case "voiceCall":
-      await wakeYield();
       await voiceCall(action, {
         owner: ctx.store,
         set: (path, value) => ctx.store.set(path, value),
-        run: (r, event) => runAction(r, event === undefined ? ctx : { ...ctx, event }),
+        run: followUp(ctx),
+        yieldMic: wakeYield,
       });
       break;
     // Warm or end: it returns at once, so the answer that follows a warm in a sequence is not held up by the microphone.
     case "voiceCallSet":
-      if (action.op === "warm") await wakeYield();
       voiceCallSet(action.op, {
         owner: ctx.store,
         set: (path, value) => ctx.store.set(path, value),
-        run: (r, event) => runAction(r, event === undefined ? ctx : { ...ctx, event }),
+        run: followUp(ctx),
+        yieldMic: wakeYield,
       });
       break;
     // Keep an ask to send once the phone is online, take one out, try one again (offline.tsx).
@@ -942,6 +959,7 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
     // bearer and never reaches the state. Leaving the screen hangs up (ScreenHost), so a microphone is never left open behind a screen.
     case "call.join": {
       if (!ctx.blocks?.includes("call")) { await refuseBlock("call", action, ctx); break; }
+      if (hasGone(ctx.store)) break;
       const a = action as unknown as import("./call").JoinAction;
       await runCallJoin(a, {
         post: (path, body) => callEndpoint("POST", path, body),

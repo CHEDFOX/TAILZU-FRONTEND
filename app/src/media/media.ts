@@ -13,7 +13,8 @@
  *                address played as it is; how far it is goes into state.
  *
  * Each belongs to the screen that started it (`owner`, its store): leaving that screen (the shell's ScreenHost) stops
- * the sound, throws the recording away and stops the upload. The words a person reads are knobs (media.*).
+ * the sound, throws the recording away and stops the upload, and nothing plays or records for it after that
+ * (sdui/goneScreens.ts). The words a person reads are knobs (media.*).
  */
 import { Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -25,6 +26,7 @@ import type { ActionRef, ActionSpec } from "../sdui/types";
 import { getBaseUrl } from "../storage";
 import { commonHeaders, errorDetail, userErrorMessage } from "../sdui/client";
 import { num, txt } from "../sdui/knobs";
+import { hasGone } from "../sdui/goneScreens";
 import { yieldSoundsTo } from "./sounds";
 import * as api from "../api";
 import {
@@ -43,8 +45,10 @@ export interface MediaIO {
   owner: unknown;
   get(path: string): unknown;
   set(path: string, value: unknown): void;
-  /** Run one of the action's follow-ups; `event` is what $event means in it. */
-  run(ref: ActionRef | undefined, event?: unknown): Promise<void>;
+  /** Run one of the action's follow-ups; `event` is what $event means in it, `lasted` how long (ms) what it follows went on. */
+  run(ref: ActionRef | undefined, event?: unknown, lasted?: number): Promise<void>;
+  /** The wake listener lets go of the microphone first (wake.ts). */
+  yieldMic?(): Promise<void>;
 }
 
 type UploadSpec = Extract<ActionSpec, { kind: "uploadFile" }>;
@@ -285,8 +289,8 @@ export async function sendFile(a: { uri?: unknown; path?: unknown; field?: unkno
   }
 }
 
-/** Whether this module holds the microphone or the speaker now (a recording, a sound playing or on its way): the wake listener waits. */
-export function mediaBusy(): boolean { return !!heard || !!pending || !!playing; }
+/** Whether this module holds the microphone or the speaker now (a recording or a sound, going or on its way): the wake listener waits. */
+export function mediaBusy(): boolean { return !!heard || !!starting || !!pending || !!playing; }
 
 export function stopAudio(): void {
   const w = pending;
@@ -306,6 +310,7 @@ export function stopAudio(): void {
 }
 
 export async function playAudio(a: PlaySpec, io: MediaIO): Promise<void> {
+  if (hasGone(io.owner)) return;
   stopAudio();
   const id = String(a.id ?? a.url);
   const url = fillPath(String(a.url ?? ""), (path) => io.get(path));
@@ -321,18 +326,20 @@ export async function playAudio(a: PlaySpec, io: MediaIO): Promise<void> {
   pending = claim;
   try {
     const uri = "path" in src ? await soundFile(src.path) : src.web;
+    if (claim.dropped) return; // the session is not touched: something else may hold it by now
     await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
     if (claim.dropped) return; // stopped, another sound, or the screen went, meanwhile
     pending = null;
     const player = createAudioPlayer({ uri }, { updateInterval: num("media.playTickMs", 250) });
     const me: Playing = { owner: io.owner, id, statePath: a.statePath, io, player, sub: null };
     playing = me;
+    const from = Date.now();
     me.sub = player.addListener("playbackStatusUpdate", (s) => {
       if (playing !== me) return;
       if (me.watchdog && s.isLoaded) { clearTimeout(me.watchdog); me.watchdog = undefined; }
       if (s.didJustFinish) {
         stopAudio();
-        void io.run(a.onEnd);
+        void io.run(a.onEnd, undefined, Date.now() - from);
         return;
       }
       if (s.isLoaded && a.statePath) io.set(a.statePath, playStateOf(id, s.currentTime, s.duration));
@@ -357,7 +364,7 @@ export async function playAudio(a: PlaySpec, io: MediaIO): Promise<void> {
 // =================================================================== speak
 
 interface Listening {
-  owner: unknown; io: MediaIO; spec: RecordSpec; state: "listening" | "busy"; stopped: boolean;
+  owner: unknown; io: MediaIO; spec: RecordSpec; state: "listening" | "busy"; stopped: boolean; from: number;
   recorder: InstanceType<typeof AudioModule.AudioRecorder>; meter?: ReturnType<typeof setInterval>; limit?: ReturnType<typeof setTimeout>;
 }
 let heard: Listening | null = null;
@@ -382,42 +389,60 @@ function quiet(h: Listening) {
   h.meter = h.limit = undefined;
 }
 
-function letGo(h: Listening) {
-  try { (h.recorder as unknown as { release?: () => void }).release?.(); } catch { /* gone */ }
+let listenOn: () => boolean = () => false;
+
+/** voiceLive.ts: whether a listen is starting or open. It says so here because it imports this file. */
+export function leaveSessionTo(check: () => boolean): void {
+  listenOn = check;
+}
+
+/** Let go of a recorder, and the session back to playing unless another recording, a listen or a call has it by now. */
+function letGo(recorder: Listening["recorder"] | null, h: Listening | null = null) {
+  try { (recorder as unknown as { release?: () => void } | null)?.release?.(); } catch { /* gone */ }
+  if (starting || (heard && heard !== h) || listenOn() || callOn()) return;
   setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
 }
 
-/** A recording on its way to starting: the permission, the recorder. `gone`: its screen went meanwhile. */
-let starting: { owner: unknown; gone: boolean } | null = null;
+/** The recording on its way to opening (the permission, the recorder). `off`: it was stopped, or its screen went; it never opens. */
+let starting: { io: MediaIO; spec: RecordSpec; off: boolean } | null = null;
 
 export async function recordVoice(a: RecordSpec, io: MediaIO): Promise<void> {
-  if (starting && !starting.gone && starting.owner === io.owner) return;
-  const me = { owner: io.owner as unknown, gone: false };
-  if (starting) starting.gone = true;
-  starting = me;
-  try { await startRecording(a, io, me); } finally { if (starting === me) starting = null; }
-}
-
-async function startRecording(a: RecordSpec, io: MediaIO, me: { gone: boolean }): Promise<void> {
+  if (hasGone(io.owner)) return;
   // The second tap: stop, and write it down.
   if (heard && heard.owner === io.owner) {
-    if (heard.state === "listening") await finish(heard);
+    if (heard.state === "listening") await finish(heard, Date.now() - heard.from);
+    return;
+  }
+  const first = starting;
+  if (first) { first.off = true; starting = null; }
+  // A second tap before the microphone was open stops it too: nothing was heard, and the screen is told so.
+  if (first && first.io.owner === io.owner) {
+    await first.io.run(first.spec.onError, txt("media.noAudio", "I didn't hear anything. Try again."));
     return;
   }
   if (heard) cancelRecording();
   const off = txt("media.micOff", "X0 Bot needs the microphone to hear you.");
   // The live call has the microphone, for the same reason playAudio stands aside (and it sets the session here too).
   if (callOn()) { await io.run(a.onError, txt("media.onCall", "Not while you're on a call.")); return; }
+  const me = { io, spec: a, off: false };
+  starting = me;
+  // It could not start: no longer on its way by the time the screen hears of it, so what the screen runs may record again.
+  const fail = async (ref: ActionRef | undefined, words: string) => {
+    if (me.off) return;
+    if (starting === me) starting = null;
+    await io.run(ref, words);
+  };
   try {
+    await io.yieldMic?.();
     const perm = await AudioModule.requestRecordingPermissionsAsync();
-    if (me.gone) return;
+    if (me.off) return;
     if (!perm.granted) {
-      await io.run(perm.canAskAgain === false ? (a.onBlocked ?? a.onError) : a.onError, off);
+      await fail(perm.canAskAgain === false ? (a.onBlocked ?? a.onError) : a.onError, off);
       return;
     }
   } catch (e) {
     warn("mic permission", e);
-    await io.run(a.onError, off);
+    await fail(a.onError, off);
     return;
   }
   stopAudio();
@@ -426,20 +451,17 @@ async function startRecording(a: RecordSpec, io: MediaIO, me: { gone: boolean })
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     recorder = new AudioModule.AudioRecorder(recordingOptions() as never);
     await recorder.prepareToRecordAsync();
-    if (me.gone) {
-      try { (recorder as unknown as { release?: () => void }).release?.(); } catch { /* gone */ }
-      setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
-      return;
-    }
+    if (me.off) { letGo(recorder); return; }
     recorder.record();
   } catch (e) {
     warn("mic start", e);
-    try { (recorder as unknown as { release?: () => void } | null)?.release?.(); } catch { /* gone */ }
-    setAudioModeAsync({ allowsRecording: false }).catch(() => {});
-    await io.run(a.onError, txt("media.micFailed", "Couldn't start the microphone. Try again."));
+    if (starting === me) starting = null;
+    letGo(recorder);
+    await fail(a.onError, txt("media.micFailed", "Couldn't start the microphone. Try again."));
     return;
   }
-  const h: Listening = { owner: io.owner, io, spec: a, state: "listening", stopped: false, recorder };
+  starting = null;
+  const h: Listening = { owner: io.owner, io, spec: a, state: "listening", stopped: false, from: Date.now(), recorder };
   heard = h;
   say(h, "listening");
   level(h, 0);
@@ -448,15 +470,17 @@ async function startRecording(a: RecordSpec, io: MediaIO, me: { gone: boolean })
     try { level(h, levelOf((h.recorder.getStatus() as { metering?: number }).metering)); } catch { /* not ready */ }
   }, num("media.meterMs", 120));
   const most = Math.max(5, Math.min(600, Number(a.maxSeconds) || 120));
-  h.limit = setTimeout(() => { if (h.state === "listening" && !h.stopped) void finish(h); }, most * 1000);
+  h.limit = setTimeout(() => { if (h.state === "listening" && !h.stopped) void finish(h, most * 1000); }, most * 1000);
 }
 
-async function finish(h: Listening): Promise<void> {
-  try { await writeDown(h); } finally { if (heard === h) heard = null; }
+async function finish(h: Listening, lasted: number): Promise<void> {
+  try { await writeDown(h, lasted); } finally { if (heard === h) heard = null; }
 }
 
 /** Stop listening, send the take, write the words in. Taps meanwhile are ignored (`heard` is still this one). */
-async function writeDown(h: Listening): Promise<void> {
+async function writeDown(h: Listening, lasted: number): Promise<void> {
+  // Done with, before the screen hears of it: what the screen runs may record again (a long recording is one part after another).
+  const over = () => { if (heard === h) heard = null; say(h, "idle"); };
   h.state = "busy";
   quiet(h);
   say(h, "busy");
@@ -469,22 +493,22 @@ async function writeDown(h: Listening): Promise<void> {
   } catch (e) {
     warn("mic stop", e);
   }
-  letGo(h);
+  letGo(h.recorder, h);
   if (h.stopped) return;
-  if (!uri) { say(h, "idle"); await h.io.run(a.onError, txt("media.noAudio", "I didn't hear anything. Try again.")); return; }
+  if (!uri) { over(); await h.io.run(a.onError, txt("media.noAudio", "I didn't hear anything. Try again."), lasted); return; }
   try {
     const { cleanedText } = await api.transcribeClean(uri, a.language ? { language: a.language } : {});
     if (h.stopped) return;
     const words = String(cleanedText ?? "").trim();
-    say(h, "idle");
-    if (!words) { await h.io.run(a.onError, txt("media.noWords", "I didn't catch that. Try again.")); return; }
+    over();
+    if (!words) { await h.io.run(a.onError, txt("media.noWords", "I didn't catch that. Try again."), lasted); return; }
     h.io.set(a.assignTo, a.append ? joinWords(h.io.get(a.assignTo), words) : words);
-    await h.io.run(a.onDone, words);
+    await h.io.run(a.onDone, words, lasted);
   } catch (e) {
     if (h.stopped) return;
     warn("transcribe", e);
-    say(h, "idle");
-    await h.io.run(a.onError, userErrorMessage(e, txt("media.transcribeFailed", "Couldn't turn that into words. Try again.")));
+    over();
+    await h.io.run(a.onError, userErrorMessage(e, txt("media.transcribeFailed", "Couldn't turn that into words. Try again.")), lasted);
   }
 }
 
@@ -498,9 +522,9 @@ function cancelRecording(): void {
     h.recorder.stop().then(() => {
       const uri = h.recorder.uri;
       if (uri) FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
-    }).catch(() => {}).finally(() => letGo(h));
+    }).catch(() => {}).finally(() => letGo(h.recorder, h));
   } else {
-    letGo(h);
+    letGo(h.recorder, h);
   }
   heard = null;
 }
@@ -511,7 +535,7 @@ function cancelRecording(): void {
 export function leaveMedia(owner: unknown): void {
   if (playing?.owner === owner || pending?.owner === owner) stopAudio();
   if (heard?.owner === owner) cancelRecording();
-  if (starting && starting.owner === owner) starting.gone = true;
+  if (starting && starting.io.owner === owner) { starting.off = true; starting = null; }
   const up = sending;
   if (up && up.owner === owner) { up.stopped = true; up.task?.cancelAsync().catch(() => {}); sending = null; }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { RenderNode } from "../Renderer";
 import { ScreenTree } from "../blocks/ScreenTree";
@@ -12,6 +12,7 @@ import { leaveVoice, voiceOn } from "../voice/voiceLive";
 import { startWake } from "../../media/wake";
 import { runAction } from "../actions";
 import { leaveSpeech } from "../voice/speech";
+import { screenLeft, screenShown } from "../goneScreens";
 // The live call's rules file, never the call itself: its client is native and is not in an older binary (callRealtime.ts).
 import { leaveCall } from "../voice/callRealtimeCore";
 import { endCall as endRoomCall } from "../call";
@@ -51,6 +52,9 @@ export function ScreenHost({
   // Leaving the screen lets go of everything it was holding — including one of our own calls, whose microphone must never be left
   // open behind a screen nobody is looking at (TAILZU-BACKEND/docs/rooms.md).
   useEffect(() => () => { leaveCall(store); endRoomCall(); leaveMedia(store); leaveVoice(store); leaveSpeech(store); }, [store]);
+  // And whatever it still had on its way finds it gone (goneScreens.ts): an answer that comes later neither speaks nor listens. A
+  // layout effect, so a kept Store shown again is back before the onAppear of anything on it runs.
+  useLayoutEffect(() => { screenShown(store); return () => screenLeft(store); }, [store]);
   // Memoised, because it is the identity every RenderNode in the tree reads.
   // Rebuilt each render, it made a single parent re-render — a toast, a
   // foreground bootstrap, a loading flag — walk and re-render the WHOLE screen,
