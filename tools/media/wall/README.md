@@ -30,7 +30,8 @@ nothing on screen names the app, so the caption has to.
 | `still` | A slow shutter: what stands is sharp, what runs is a smear. Somebody runs past, there and back, with more in their arms every time, and the bots stand along the wall and watch | every time the same leaf is blown up again, until it lands on top of everything, and that was one leaf too many. The bots catch it all, and now they are the streaks. Whoever stands in the middle of it is sharp, looks up, and has a hand free for the leaf |
 | `hands` | An open hand with a heart in it. Something to do lands on it, and the heart jumps to the next hand, and there the same happens | eight hands, all full, and nobody to catch the heart, except somebody very small who had a hand free. The bots empty the hands, one after the other, and whatever is done flies off. Two hands are left with nothing in them, and two empty hands, put together, are a bird |
 
-The finished files are in `../promo/` as `wall-<film>-9x16.mp4`, the playful ones as `wall-<film>-play-9x16.mp4`.
+The finished files are in `../promo/` as `wall-<film>-9x16.mp4`, the playful ones as `wall-<film>-play-9x16.mp4`. `still` is a picture as well, `wall-still-poster-9x16.png` with a line on it and `wall-still-poster-plain-9x16.png` without
+(`node render.mjs <outDir> still-poster still-poster-plain --at 0 --scale 2`).
 
 ## Making them
 
