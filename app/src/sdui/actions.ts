@@ -36,7 +36,7 @@ import type { ActionRef, ActionSpec, Condition, ScreenResponse } from "./types";
 import { Store } from "./state";
 import { callEndpoint, invalidateScreens, settleAfterWrite, QuotaExceededError, expireBootstrap } from "./client";
 import { HttpError } from "./client/errors";
-import { supabase } from "../auth/supabaseClient";
+import { signOutHere, supabase } from "../auth/supabaseClient";
 import { trackEvent, identifyUser, resetAnalytics } from "../telemetry/analytics";
 import { buyPackage, subscribeToProduct, restorePurchases, hasEntitlement } from "../billing/purchases";
 import { registerForPushToken, unregisterPushToken } from "../notifications/push";
@@ -1320,7 +1320,7 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
       // Done here as well as on the SIGNED_OUT event, because a sign-out that fails to reach Supabase must still
       // not leave the next person on this phone holding the last one's drafts.
       try { clearLocal(); } catch { /* nothing kept is worth failing a sign-out for */ }
-      await supabase.auth.signOut();
+      await signOutHere();
       break;
 
     // ----------------------------------------------------------------- IAP

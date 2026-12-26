@@ -50,6 +50,8 @@ export interface VoiceLiveIO {
 
 /** The session open on each screen. */
 const open = new WeakMap<object, { session: VoiceSession; off: () => void }>();
+/** How many times a screen's voice was stopped: a start that was waiting (the permission, the address) sees it is no longer wanted. */
+const stops = new WeakMap<object, number>();
 
 /** True while a session listens or sends on this screen. */
 export function voiceOn(owner: object): boolean {
@@ -59,6 +61,7 @@ export function voiceOn(owner: object): boolean {
 
 /** voiceStop: the session on this screen ends now; the words of its turn not yet sent are dropped. */
 export function voiceStop(owner: object): void {
+  stops.set(owner, (stops.get(owner) ?? 0) + 1);
   open.get(owner)?.session.stop();
 }
 
@@ -70,26 +73,32 @@ export function leaveVoice(owner: object): void {
 export async function voiceLive(a: VoiceLiveSpec, io: VoiceLiveIO): Promise<void> {
   // One session per screen: a new one (a double tap while he listens) takes over.
   voiceStop(io.owner);
+  const mine = stops.get(io.owner);
+  const gone = () => stops.get(io.owner) !== mine;
   const failed = txt("voice.failed", "Couldn't hear you. Try again.");
   if (!isStreamAvailable()) { await io.run(a.onError, failed); return; }
   try {
     const perm = await AudioModule.requestRecordingPermissionsAsync();
+    if (gone()) return;
     if (!perm.granted) {
       await io.run(a.onBlocked ?? a.onError, txt("media.micOff", "X0 Bot needs the microphone to hear you."));
       return;
     }
   } catch {
-    await io.run(a.onError, failed);
+    if (!gone()) await io.run(a.onError, failed);
     return;
   }
   let cfg: { url: string; token: string };
-  try { cfg = await api.streamConfig(); } catch { await io.run(a.onError, failed); return; }
+  try { cfg = await api.streamConfig(); } catch { if (!gone()) await io.run(a.onError, failed); return; }
+  // The screen went, or voice was stopped, while this waited: the microphone never opens behind it.
+  if (gone()) return;
   // Whatever was playing stops: one sound at a time, and the microphone hears the person, not the phone.
   stopAudio();
   // A call that has just spoken: back to the category that can hear, on the speaker, before anything listens. The stream
   // module sets it too, on every turn.
   if (a.duplex) {
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldRouteThroughEarpiece: false }).catch(() => {});
+    if (gone()) { setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {}); return; }
   }
 
   const owner = io.owner;

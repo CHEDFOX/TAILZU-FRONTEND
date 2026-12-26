@@ -44,6 +44,9 @@ on:
       - ".github/workflows/keyboard-android.yml"
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
 jobs:
   # Code shared between files by copy (marked BEGIN/END regions) must stay
   # byte-identical. Kotlin pairs only; the iOS workflow checks the Swift ones.
@@ -56,10 +59,11 @@ jobs:
 
   compile:
     runs-on: ubuntu-latest
-    # Secrets cannot be read in a step `if:`, so the optional read token goes
-    # through the job env. Without it the fixture test skips and says so.
+    # Secrets cannot be read in a step `if:`, so the job env says whether the
+    # optional read token is there; the token itself goes to the one step that
+    # uses it. Without it the fixture test skips and says so.
     env:
-      BACKEND_READ_TOKEN: ${{ secrets.BACKEND_READ_TOKEN }}
+      HAS_BACKEND_READ: ${{ secrets.BACKEND_READ_TOKEN != '' }}
     defaults:
       run:
         working-directory: app
@@ -116,11 +120,11 @@ jobs:
       # Must come after the repo's own checkout: a later checkout at the
       # workspace root would clean backend/.
       - name: Check out the shared fixtures (read-only)
-        if: env.BACKEND_READ_TOKEN != ''
+        if: env.HAS_BACKEND_READ == 'true'
         uses: actions/checkout@v4
         with:
           repository: chedfox/tailzu-backend
-          token: ${{ env.BACKEND_READ_TOKEN }}
+          token: ${{ secrets.BACKEND_READ_TOKEN }}
           path: backend
           sparse-checkout: shared/native/fixtures
 

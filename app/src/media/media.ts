@@ -387,7 +387,18 @@ function letGo(h: Listening) {
   setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
 }
 
+/** A recording on its way to starting: the permission, the recorder. `gone`: its screen went meanwhile. */
+let starting: { owner: unknown; gone: boolean } | null = null;
+
 export async function recordVoice(a: RecordSpec, io: MediaIO): Promise<void> {
+  if (starting && !starting.gone && starting.owner === io.owner) return;
+  const me = { owner: io.owner as unknown, gone: false };
+  if (starting) starting.gone = true;
+  starting = me;
+  try { await startRecording(a, io, me); } finally { if (starting === me) starting = null; }
+}
+
+async function startRecording(a: RecordSpec, io: MediaIO, me: { gone: boolean }): Promise<void> {
   // The second tap: stop, and write it down.
   if (heard && heard.owner === io.owner) {
     if (heard.state === "listening") await finish(heard);
@@ -399,6 +410,7 @@ export async function recordVoice(a: RecordSpec, io: MediaIO): Promise<void> {
   if (callOn()) { await io.run(a.onError, txt("media.onCall", "Not while you're on a call.")); return; }
   try {
     const perm = await AudioModule.requestRecordingPermissionsAsync();
+    if (me.gone) return;
     if (!perm.granted) {
       await io.run(perm.canAskAgain === false ? (a.onBlocked ?? a.onError) : a.onError, off);
       return;
@@ -414,6 +426,11 @@ export async function recordVoice(a: RecordSpec, io: MediaIO): Promise<void> {
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     recorder = new AudioModule.AudioRecorder(recordingOptions() as never);
     await recorder.prepareToRecordAsync();
+    if (me.gone) {
+      try { (recorder as unknown as { release?: () => void }).release?.(); } catch { /* gone */ }
+      setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+      return;
+    }
     recorder.record();
   } catch (e) {
     warn("mic start", e);
@@ -494,6 +511,7 @@ function cancelRecording(): void {
 export function leaveMedia(owner: unknown): void {
   if (playing?.owner === owner || pending?.owner === owner) stopAudio();
   if (heard?.owner === owner) cancelRecording();
+  if (starting && starting.owner === owner) starting.gone = true;
   const up = sending;
   if (up && up.owner === owner) { up.stopped = true; up.task?.cancelAsync().catch(() => {}); sending = null; }
 }

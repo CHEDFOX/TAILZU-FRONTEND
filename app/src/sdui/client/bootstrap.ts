@@ -10,7 +10,8 @@ import { setKnobs } from "../knobs";
 import { logMetaEvents } from "../../telemetry/meta";
 import { post, withRetry } from "./http";
 import { buildCapabilities } from "./capabilities";
-import { screenCache } from "./screens";
+import { accountEra, nextAccountEra, screenCache } from "./screens";
+import { forgetSiteCookies } from "../components/siteCookies";
 import { clearLocal } from "../local";
 import { forgetArrival } from "../../device/arrival";
 
@@ -87,6 +88,7 @@ export async function primeKnobsFromDisk(): Promise<void> {
 }
 
 export async function bootstrap(): Promise<BootstrapResponse> {
+  const era = accountEra();
   // Counted here rather than at the call site so every bootstrap — cold
   // start, reconnect, re-bootstrap after a language change — agrees on what
   // "an open" is.
@@ -101,6 +103,8 @@ export async function bootstrap(): Promise<BootstrapResponse> {
     delete b.metaEvents;
     logMetaEvents(events);
   }
+  // Signed out while this was on its way: it is the last account's, and nothing of it is kept.
+  if (era !== accountEra()) return b;
   getBaseUrl().then((base) => persistBootstrap(base, b)).catch(() => {});
   // The bots' looks and moments: the server's catalog, fetched and kept when its version moved (botTiles/looks.ts).
   syncLooks((b.flags as Record<string, unknown> | undefined)?.["bots.looks"]);
@@ -153,8 +157,11 @@ export function bootstrapIsFresh(b: Pick<BootstrapResponse, "cacheTtlSeconds"> |
  * belong to the phone and stay.
  */
 export async function forgetAccountData(): Promise<void> {
+  nextAccountEra();
   screenCache.clear();
   lastBootstrapAt = 0;
+  // Nor the sites they signed in to inside the app.
+  void forgetSiteCookies();
   // THE PLACES THE PHONE WAS WATCHING GO WITH THE ACCOUNT. The pending x0.arrive.* notifications hold the item's
   // title and its place and would otherwise still fire — for a deleted account, or for the next person on this
   // phone. NOT awaited: it ends in a native call (an Android geofence task that settles on success or failure and

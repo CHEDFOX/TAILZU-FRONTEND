@@ -29,6 +29,7 @@ interface CookieLib {
   getAsArray(url: string, options?: Store): Promise<ReadonlyArray<LibCookie>>;
   getAllAsArray(options?: Store): Promise<ReadonlyArray<LibCookie>>;
   clearByName(url: string, name: string, options?: Store): Promise<boolean>;
+  clearAllStores?(): Promise<boolean>;
 }
 
 let lib: CookieLib | null | undefined;
@@ -42,6 +43,11 @@ export function cookieLib(): CookieLib | null {
     if (typeof c?.getAsArray === "function" && typeof c.set === "function" && typeof c.clearByName === "function") lib = c;
   } catch { lib = null; }
   return lib;
+}
+
+/** Signed out: the sites the account signed in to inside the app are signed out here too, so the next account does not open them as theirs. */
+export async function forgetSiteCookies(): Promise<void> {
+  try { await cookieLib()?.clearAllStores?.(); } catch { /* an older binary, or nothing kept */ }
 }
 
 /** Declared as the capability SiteViewSession: true only when the module is really here. */

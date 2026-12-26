@@ -64,6 +64,7 @@ export function SiteView({ props, style, fire }: CompProps) {
   // holdSource) until the session is in its store.
   const wants = useMemo(() => !!p?.session && siteSessionAvailable(), [p]);
   const [held, setHeld] = useState(wants);
+  const [round, setRound] = useState(0);
   const [uri, setUri] = useState(wants ? "about:blank" : p?.url ?? "");
   const [here, setHere] = useState(p?.url ?? "");
   const [loading, setLoading] = useState(true);
@@ -263,6 +264,7 @@ export function SiteView({ props, style, fire }: CompProps) {
 
   const view = (
     <WebView
+      key={round}
       ref={ref}
       // about:blank never goes to the WebView as an address, whatever order the two states land in (holdSource says why).
       source={held || uri === "about:blank" ? holdSource(Platform.OS) : { uri }}
@@ -283,7 +285,10 @@ export function SiteView({ props, style, fire }: CompProps) {
       allowsBackForwardNavigationGestures={!read}
       geolocationEnabled={false}
       mediaCapturePermissionGrantType="deny"
-      onShouldStartLoadWithRequest={(req) => req.isTopFrame === false || hostAllowed(req.url, p.hosts)}
+      // Everything is asked about here. Left to its default, the view hands an address that is not http (intent:, upi:, another app's)
+      // to the phone to open before this is asked, so a page could open an app by itself.
+      originWhitelist={["*"]}
+      onShouldStartLoadWithRequest={(req) => (req.isTopFrame === false ? /^(?:https?|about|blob|data):/i.test(req.url) : hostAllowed(req.url, p.hosts))}
       onNavigationStateChange={(s) => {
         if (!s.url) return;
         setHere(s.url);
@@ -292,10 +297,13 @@ export function SiteView({ props, style, fire }: CompProps) {
         if (h && s.url !== "about:blank" && !seen.current.includes(h) && seen.current.length < 20) seen.current.push(h);
       }}
       onFileDownload={() => { /* nothing is saved from a site */ }}
-      onMessage={(e) => onMessage(e.nativeEvent.data)}
+      // Only the site's own pages are listened to, never a frame of somebody else's in one.
+      onMessage={(e) => { if (hostAllowed(e.nativeEvent.url, p.hosts)) onMessage(e.nativeEvent.data); }}
       onLoadEnd={(e) => onLoaded(e.nativeEvent.url)}
       onError={() => { if (read && !sent.current) { sent.current = true; fire("onError", "load"); } }}
       onContentProcessDidTerminate={() => ref.current?.reload()}
+      // Android: the page's process is gone and this view with it; one that is not replaced takes the app down.
+      onRenderProcessGone={() => setRound((n) => n + 1)}
     />
   );
 
