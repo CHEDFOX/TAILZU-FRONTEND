@@ -163,6 +163,18 @@ TAKES = {
         "Modern cinematic electronic orchestral score, driving analog synth pulse, taiko and tight electronic drums, fast staccato strings ostinato, deep brass, precise like clockwork, momentum that never stops, rising to a triumphant, euphoric finale."),
     "heistC": (60, 120, "D minor", "[Intro - ticking percussion] / [Verse - bass groove] / [Build] / [Drop - full band] / [Break - filtered] / [Climax - strings and lead] / [Outro - last chord]",
         "Sleek night drive electronica with a live orchestra, punchy kick and broken beat, rolling distorted bass guitar, plucked strings, glassy electric piano chords, big cinematic brass swells, clever, elegant, relentless forward motion, blockbuster trailer energy."),
+    "threadA": (42, 150, "D minor", "[Intro - plucked double bass alone, nervous] / [Drop - full band at once] / [Verse - walking bass and drums] / [Climax - big band brass] / [Outro - last chord]",
+        "Fast modern cool jazz for a stylish animated film title sequence, virtuosic walking upright bass, crisp ride cymbal and snare brushes, percussive low piano ostinato, tight muted brass stabs, restless, witty, elegant, mid-century modern, unstoppable forward motion."),
+    "threadB": (42, 150, "D minor", "[Intro - two violins alone, ticking] / [Build] / [Drop - full ensemble] / [Climax - wide soaring strings] / [Outro - last chord]",
+        "Driving acoustic minimalism, fast interlocking spiccato strings ostinato, pizzicato cellos, deep upright bass, tight frame drums and hand percussion, rolling piano, momentum and joy, sophisticated contemporary classical film score."),
+    "stillA": (46, 120, "D minor", "[Drop - full groove] / [Verse - bass and drums] / [Break - drums alone] / [Drop - full groove] / [Climax]",
+        "Sleek minimal tech funk for a high-end film, enormous dry kick drum, tight snare, rubbery analog bass riff, sharp chopped synth and brass stabs with sudden stops, percussive, confident, stylish, precise, runway energy."),
+    "stillB": (34, 120, "D major", "[Intro - single guitar note, air] / [Drop - full band, wide open] / [Climax] / [Outro - last chord ringing]",
+        "Wide open euphoric indie electronic anthem, live drums, driving bass guitar, shimmering delayed electric guitars, warm analog synths, soaring strings, running down to the sea in summer, freedom, release, emotional, cinematic."),
+    "handsA": (44, 100, "D minor", "[Intro - hand claps and foot stomps alone] / [Verse - double bass joins] / [Build] / [Drop - full band] / [Climax]",
+        "Raw soulful stomp and clap groove, body percussion, hand claps, finger snaps, foot stomps on a wooden floor, gritty upright bass, bluesy low piano, slide guitar, deep tom drums, tense and swaggering, building pressure, modern film soundtrack."),
+    "handsB": (36, 100, "D major", "[Intro - soft piano alone] / [Verse - cello and hand claps] / [Climax - full strings, drums and claps] / [Outro - piano alone]",
+        "Warm deeply human cinematic soul, close upright piano, gentle hand claps, cello melody, upright bass, then wide strings and live drums, tenderness and relief, hopeful, intimate, contemporary film score."),
 }
 CUTS = {}
 
@@ -326,6 +338,35 @@ def _(d):
     for i, t in enumerate((38, 39, 40)): d.boom(t, -9 + i, 36, 0.8)  # your turn
     d.boom(41, 1, 32, 2.6); d.into(a, 44, 48, 2.4, 0)  # and it is yours
     d.boom(44, 1); d.cut(b, 44, 46.25, 48, gain=2, ring=-5); d.cut(a, 44, 46.25, 48, gain=0, ring=-6); d.cut(a, 47, 48, 7, gain=-4, fade=(0.3, 0.01), ride=[(47, -6), (48, 0)])
+
+
+
+@film("thread", 32)
+def _(d):
+    a, b = "threadA-1", "threadB-1"  # 150: a beat is 0.4 s, and the band runs with whoever has the end of it
+    d.cut(a, 0.8, 4, 1.6, gain=-2, fade=(0.02, 0.01), hi=420, ride=[(0.8, -9), (3.9, 2)], ring=-8); d.cut(b, 2.4, 4, 4.8, gain=-7, lo=900, ride=[(2.4, -9), (3.9, 2)], ring=-9); d.boom(4, -5, 40, 1); d.boom(4.8, -3, 44, 0.7); d.into(a, 6.4, 6.4, 0.7, -3)  # one thing after the other
+    d.boom(6.4, 0); d.cut(a, 6.4, 17.6, 6.4, gain=2); d.into(b, 17.6, 22.4, 0.8, -5); d.boom(17.6, -3)  # and out it comes
+    d.boom(20.8, -1, 32, 2); d.cut(b, 17.6, 26.8, 22.4, gain=1, ride=[(17.6, 0), (20.8, 2), (25.6, 2), (26.8, -5)], ring=-3)  # all of it
+    d.cut(b, 26.4, 28.4, 31.2, gain=-9, fade=(0.5, 0.05), hi=700, room=-10); d.cut(a, 28.4, 30.4, 36.4, gain=1, ring=-4); d.boom(28.4, -3)  # a flower
+
+
+@film("still", 32)
+def _(d):
+    a, b, h = "stillA-1", "stillB-1", "handsB-1"  # the rush is in D minor, and the calm in the middle of the rush in D major
+    d.cut(a, 1, 7, 0, gain=0, hi=2400, ride=[(1, -7), (3, -3), (6.9, 1)], ring=-7); d.cut(a, 4.5, 7, 3.5, gain=-6, lo=1800, ride=[(4.5, -8), (6.9, 1)], ring=-10); d.boom(7, -3, 44, 0.8)  # there and back
+    d.boom(9, -9, 40, 1.2); d.into(a, 11, 20, 0.95, -4)  # one leaf
+    d.boom(11, 1); d.cut(a, 11, 20, 20, gain=2, ride=[(11, 0), (17, 0), (19.9, -3)], ring=-6); d.into(b, 20, 12, 1.2, -4)  # caught
+    d.boom(20, -1, 34, 2); d.cut(b, 20, 26, 12, gain=1, fade=(0.01, 0.5), ride=[(20, 0), (24, 0), (26, -8)], ring=-5)  # and nobody has to run
+    d.cut(h, 25.9, 31.6, 0, gain=5, fade=(0.02, 0.7), room=-12)
+
+
+@film("hands", 32.4)
+def _(d):
+    a, b = "handsA-1", "handsB-1"  # 100: a beat is 0.6 s, clapped and stamped by hand
+    d.cut(a, 1.2, 7.2, 0, gain=0, ride=[(1.2, -6), (4.8, -1), (7.1, 2)], ring=-6); d.cut(a, 4.8, 7.2, 19.2, gain=-3, lo=300, ride=[(4.8, -8), (7.1, 2)], ring=-8); d.boom(7.2, -2, 42, 1)  # one hand, eight hands
+    [d.boom(t, g, 46, 0.35) for t, g in ((7.8, -9), (8.05, -12), (8.7, -7), (8.95, -10))]; d.boom(9.36, -4, 60, 0.4)  # what falls
+    d.boom(9.6, 1); d.cut(a, 9.6, 16.8, 19.2, gain=3, ring=-6); d.cut(b, 12.6, 16.8, 9.6, gain=-4, fade=(0.6, 0.02), ride=[(12.6, -8), (16.7, 0)]); d.into(b, 16.8, 15.6, 0.9, -4)  # and is caught
+    d.boom(16.8, 0, 34, 2); d.cut(b, 16.8, 32.2, 15.6, gain=4, fade=(0.01, 0.9), room=-12); d.cut(a, 16.8, 28.8, 26.4, gain=-5, lo=160, ride=[(16.8, -2), (22, 0), (28.7, -4)], ring=-8); d.boom(30, -3, 36, 1.6)  # and flies
 
 
 
