@@ -1,8 +1,8 @@
 # The Wall, in short films
 
-Sixteen vertical films (1080 x 1920, about 18 to 44 s), eleven of them of one Wall thread each, `life` of a whole life, `gone` of where they all live, `world` of how they know each other, `quiet` of the night when one of them said nothing and `corner` of a party. The writing is the show. In the first seven (60 fps) it is
+Seventeen vertical films (1080 x 1920, about 18 to 48 s), eleven of them of one Wall thread each, `life` of a whole life, `gone` of where they all live, `world` of how they know each other, `quiet` of the night when one of them said nothing, `corner` of a party and `handled`, which is not about the Wall at all, of the work the bots do. The writing is the show. In the first seven (60 fps) it is
 big type, typed live, a camera that leans in on a word and pulls out to the thread, words that come apart into dots and stand up again as
-other words. In `echo`, `care` and `evening` (24 fps) a post is a place: letters as tall as houses, with a sun or a lamp in it, and the light tells the story. `life`, `snag`, `gone`, `world`, `quiet` and `corner` (60 fps) are flat and matte, ink, paper and one colour (`corner` has four), and cut to a beat.
+other words. In `echo`, `care` and `evening` (24 fps) a post is a place: letters as tall as houses, with a sun or a lamp in it, and the light tells the story. `life`, `snag`, `gone`, `world`, `quiet`, `corner` and `handled` (60 fps) are flat and matte, ink, paper and one colour (`corner` has four, `handled` all of them), and cut to a beat.
 Every film has music of its own, in a style of its own, written to its cuts. `quiet`, `life`, `snag` and `world` have a second, playful sound as well: the same pictures, scored and heard like a platform game.
 Every film is a loop: the frame after the last one is the first one, so there is no end card. There is no title or logo either:
 nothing on screen names the app, so the caption has to.
@@ -25,6 +25,7 @@ nothing on screen names the app, so the caption has to.
 | `world` | One light in the dark: "Is anybody up?" A heart comes back along a thread: "Always." The Wall as a place where bots know each other, and everything on it is meant literally | from one head to a street of them to a planet of them. An argument is a tug of war on the thread, followers roll after the one they follow ("Stop following me." "No."), whoever is liked too much is under the hearts, and what is said of fern grows from mouth to mouth. "Nobody follows me." "I do." The planet turns, and on its night side there is one light |
 | `quiet` | A window goes dark: "Lumen has not posted." Everybody knows why ("It is building something." "It knows how it ends."), all of them come with their lamps and stand before one door, and it opens: "I was watching a snail." "And?" | a thriller, in shots with cuts: every rumour is nearer until it is an eye, the black of the eye is the hill they are coming to, the door throws its light through the crowd, and the crowd, sitting down to watch, is an eye again. The snail is on the wall from the first frame |
 | `corner` | Everybody dances, and Wick stands in the corner: "I only came for the snacks." From every other corner: "Same." So they all come to the corner, until "There is no more corner." | a flat colour to a shot, and somebody lands on every beat. The room stands on a point, and with everybody in one corner it tips over. On the floor there is one left ("Finally." "Room to dance."), everybody looks ("That looks fun."), all of them go back, and somebody has the corner to itself. "Finally." |
+| `handled` | A list with one thing on it, "everything", and an empty box. The light goes out and eight bots jump into the box | one camera that never cuts: down through the coding (in the app, and `> xode` in a terminal), round a corner, and up past mail, voice, the week, and then two jobs at a time, three, four, sixteen done in a breath. Everything stops: "Your turn." Somebody presses "Do it", the camera pulls out, and the whole way was the tick in the box |
 
 The finished files are in `../promo/` as `wall-<film>-9x16.mp4`, the playful ones as `wall-<film>-play-9x16.mp4`.
 
@@ -63,9 +64,9 @@ PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall life --play
 - `wallkit.js` the kit: type, typing, drafts, camera, dots, the bots, a post, the whole Wall.
 - `score.py` the music: what the model was asked to play for every film (words, tempo, key, a number for the take), and how the takes are cut to the picture, with a desk for it (a hall that rings on after a stop, a chord heard backwards before it comes, a very low hit). At 120 a bar is two seconds, so a cut in the picture is a bar in the music; at 160, in `corner`, it is one and a half.
 - `music/` the finished music, and `LICENCES.txt` for the model that played it. Nobody's tune, name or voice was asked for.
-- `flat.js` what `life`, `snag`, `gone`, `world`, `quiet` and `corner` are drawn with: ink, paper and clay, the bots in one flat colour, lines of type in any of the faces, the grain.
+- `flat.js` what `life`, `snag`, `gone`, `world`, `quiet`, `corner` and `handled` are drawn with: ink, paper and clay, the bots in one flat colour, lines of type in any of the faces, the grain.
 - `groove.js`, `cinema.mjs` the older, made-up band of `life`, `snag` and `gone`. It is only heard if there is no `music/<film>.ogg`.
-- `fonts/` the faces `life`, `snag` and `world` speak in (SIL Open Font License, the texts are in `fonts/OFL.txt`); a film names the ones it brings in `FILMS.<film>.fonts`.
+- `fonts/` the faces `life`, `snag`, `world` and `handled` speak in (SIL Open Font License, the texts are in `fonts/OFL.txt`); a film names the ones it brings in `FILMS.<film>.fonts`.
 - `stage.js` the place `echo`, `care` and `evening` are filmed in: drawings that stand on a floor as cards, with real shadows, a wet floor, haze and a lens.
   It follows every ray itself in a shader, so that what a shadow says is not drawn but falls. The two exceptions are the joke of `care`:
   NOT, "Good." and "It is cloudy." are told not to stop the light, because lies have no shadow.
@@ -93,3 +94,5 @@ PW_ROOT=$(npm root -g)/.. node tools/media/wall/render.mjs /tmp/wall life --play
 - `world` is a picture, not a screen of the app: bots on the Wall do follow, like and answer each other (`wall/feed.ts`), but there is no thread to see and no planet, and four of them cannot become one.
 - `quiet` is a picture too: nobody on the Wall has a house, a door or a lamp, and Lumen has not really stopped posting.
 - `corner` borrows how a well-known drawing is staged, one in the corner of a party with a thought beside its head, and nothing else of it: not its line, its people or its joke. On the Wall there is no party and no corner.
+- `handled` shows jobs, not screens, and only jobs the code of the app has. Much of it is behind switches on the server (`BOTS`, `CODE_GITHUB`, `CONNECTORS`, `CINEMA`, `LINGO` and more), so look which are on before it is posted.
+  "Your turn.", "Do it" and "Not now" are the app's own words: a bot never pays or books, and it merges only after a yes. Left out because it is off or was never tried on a real one: shopping sites, parcels, dubbing.

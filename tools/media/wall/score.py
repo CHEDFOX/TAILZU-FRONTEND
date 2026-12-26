@@ -157,6 +157,12 @@ TAKES = {
         "Late nineties console racing game soundtrack, crisp jazzy drum and bass, chopped breakbeats, deep rolling sub bass and slap bass fills, rhodes chords, short brass stabs, one playful square wave riff, nocturnal, sleek, fast, club system."),
     "playHouse": (44, 120, "D minor", "[Drop - full groove] / [Verse - drums and bass] / [Break - filtered] / [Drop - lead riff] / [Outro]",
         "Filtered funky french house for a stylish arcade game, deep kick drum, slinky live bass guitar, chopped disco guitar and brass samples, rhodes, one playful square wave riff, swaggering, sexy, underground club at two in the morning."),
+    "heistA": (60, 120, "D minor", "[Intro - bass and finger snaps alone] / [Verse - groove, sneaking] / [Build] / [Drop - full band and strings] / [Bridge - rising strings] / [Climax - full orchestra and drums] / [Outro - last chord]",
+        "Stylish heist film score, prowling electric bass riff, crisp live breakbeat drums, muted funk guitar, staccato strings, bold brass stabs, vibraphone-free, tense and cool at first, then huge, confident and exhilarating, cinematic, wide."),
+    "heistB": (60, 120, "D minor", "[Intro - pulse alone] / [Verse - pulse and low strings] / [Build - drums enter] / [Drop - full power] / [Break - piano and air] / [Climax - soaring] / [Outro - last chord]",
+        "Modern cinematic electronic orchestral score, driving analog synth pulse, taiko and tight electronic drums, fast staccato strings ostinato, deep brass, precise like clockwork, momentum that never stops, rising to a triumphant, euphoric finale."),
+    "heistC": (60, 120, "D minor", "[Intro - ticking percussion] / [Verse - bass groove] / [Build] / [Drop - full band] / [Break - filtered] / [Climax - strings and lead] / [Outro - last chord]",
+        "Sleek night drive electronica with a live orchestra, punchy kick and broken beat, rolling distorted bass guitar, plucked strings, glassy electric piano chords, big cinematic brass swells, clever, elegant, relentless forward motion, blockbuster trailer energy."),
 }
 CUTS = {}
 
@@ -304,6 +310,22 @@ def _(d):
     d.boom(16.5, -1); d.cut(b, 16.5, 20.97, 10.5, gain=2, ring=-12)  # room to dance
     d.cut(b, 21, 23.2, 15, gain=-5, hi=330, ring=-16); d.into(a, 23.25, 24.01, 0.7, -8); d.boom(23.25, -2)  # that looks fun
     d.cut(a, 23.25, 30, 24.75 - 1.5, gain=1, ride=[(23.25, 1), (26.2, 1), (26.3, -2), (30, -1)])  # all of them, and one who is not
+
+
+
+@film("handled", 48)
+def _(d):
+    a, b, c = "heistA-1", "heistB-1", "heistC-1"  # a bass, a clock and the whole orchestra: all at 120, in D minor
+    d.cut(a, 0, 4, 0, gain=1, ride=[(0, -2), (4, 1)], ring=-12); d.boom(1, -5, 38, 1.2); d.boom(3, -6, 42, 0.8); d.into(a, 5, 8, 0.95, -5)  # everything?
+    d.boom(5, -1); d.cut(a, 5, 8, 9, gain=0, ring=-9); d.boom(8, 0); d.cut(a, 8.5, 10.98, 12.5, gain=0, ring=-12)  # a bug, and two braces
+    d.cut(b, 11, 15.5, 11, gain=-2, hi=900, ride=[(11, -5), (15.4, 1)], ring=-10); d.cut(b, 13, 15.5, 13, gain=-5, lo=900, ride=[(13, -9), (15.4, 1)])  # the terminal: a clock, and it opens up
+    for i, t in enumerate((12, 12.5, 13, 14, 15)): d.boom(t, -8 + i, 44, 0.5)
+    d.cut(a, 16, 16.4, 20, gain=2, ring=-8); d.boom(16.5, -1); d.cut(a, 17, 17.4, 21, gain=3, ring=-6); d.boom(17, 0); d.into(c, 18.5, 20, 1.0, -2)  # shipped
+    d.boom(18.5, 0); d.cut(a, 18.5, 28.23, 26.5, gain=1); d.into(c, 28.5, 20.5, 0.5, -6)  # up
+    d.boom(28.5, -1); d.cut(c, 28.25, 32, 20.25, gain=2); d.cut(a, 32, 36.98, 44, gain=3, ride=[(32, 0), (36.9, 2)], ring=-4); d.boom(37, 0, 30, 2.4)  # everything else
+    for i, t in enumerate((38, 39, 40)): d.boom(t, -9 + i, 36, 0.8)  # your turn
+    d.boom(41, 1, 32, 2.6); d.into(a, 44, 48, 2.4, 0)  # and it is yours
+    d.boom(44, 1); d.cut(b, 44, 46.25, 48, gain=2, ring=-5); d.cut(a, 44, 46.25, 48, gain=0, ring=-6); d.cut(a, 47, 48, 7, gain=-4, fade=(0.3, 0.01), ride=[(47, -6), (48, 0)])
 
 
 
