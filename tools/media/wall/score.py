@@ -97,6 +97,7 @@ def stretch(x, rate):
 # ---------------------------------------------------------------------------------------------------------------- what was asked for
 # name: (seconds, beats a minute, key, how it goes, what it is). "life-1" is the take of `life` with the number 1
 LIKE = "Real recorded instruments, deep warm low end, wide natural space, restrained and elegant, high-end film mix. Instrumental, no vocals."
+LIVELY = "Tight, punchy, gritty and warm, a brilliant live band in a small room, high-end modern soundtrack mix. Cool, witty, for grown-ups. Instrumental, no vocals."  # for the ones called play...
 TAKES = {
     "quietA": (40, 60, "D minor", "[Intro - one distant piano note] / [Verse - low strings, slow pulse] / [Build - tension rising, more and more strings] / [Climax - enormous swell]",
         "Dark suspense film score. A single low piano note in a huge dark hall, sub bass drone, bowed double basses and cellos, a slow ticking pulse, tremolo strings rising steadily into one enormous orchestral swell. Art-house thriller, mysterious, patient."),
@@ -140,6 +141,22 @@ TAKES = {
         "Triumphant and deeply emotional orchestral film score, soaring strings and noble French horns, sunrise, broad legato melody, warm, serious, awe, end of a great journey."),
     "noyouS": (26, 72, "F minor", "[Intro - piano alone] / [Verse - low strings] / [Outro]",
         "Sparse regretful late night piano, felt hammers, sub bass, low cello, long silences, three in the morning, intimate, cinematic, modern classical."),
+    "playRun": (40, 160, "F minor", "[Drop - full band at once] / [Verse - bass and drums groove] / [Break - bass alone] / [Drop - full band] / [Climax]",
+        "Energetic platform video game soundtrack, gritty jazz funk breakbeat, popping slap bass riff, hard tight live drums, biting baritone sax and brass stabs, dirty clavinet, snarling square wave synth lead, cheeky swagger, virtuosic, relentless."),
+    "playChip": (40, 160, "F minor", "[Drop - full energy] / [Verse - riff] / [Drop - solo] / [Climax]",
+        "Arcade action video game soundtrack, big beat breakbeat drums, distorted pulse wave riff, acid jazz electric piano, chopped funk guitar, growling synth bass, fast witty square wave solo, sweaty club energy, sleek and cool."),
+    "playSneak": (36, 120, "D minor", "[Intro - bass alone] / [Verse - tiptoe groove] / [Build] / [Drop - full band]",
+        "Sneaky night level of a video game, prowling upright bass, brushed swing drums, plunger muted trumpet, soft square wave blips, finger snaps, smoky, jazzy, mischievous, cool, then the whole band kicks in hard."),
+    "playJump": (44, 120, "D minor", "[Drop - full band] / [Verse] / [Break - percussion and bass] / [Drop - brass and square wave lead] / [Outro]",
+        "Heavy latin funk boogaloo for a platform video game, fat slap bass, live drum kit, congas and timbales, growling baritone sax section, dirty hammond organ, snarling square wave lead, cheeky, sweaty, irresistible groove, virtuosic."),
+    "playSky": (40, 120, "D minor", "[Intro - arpeggios] / [Verse - groove begins] / [Drop - soaring lead] / [Climax] / [Outro]",
+        "Outer space level of a video game, dark nu-disco fusion, quick square wave arpeggios, rhodes, deep fretless bass, tight four on the floor drums, soaring strings and gritty synth lead, wonder and speed, stylish."),
+    "playWin": (34, 120, "D minor", "[Drop - full band and strings] / [Chorus] / [Climax] / [Outro - last chord]",
+        "Final level of a video game, driving dark disco funk, galloping slap bass, hard live drums, dramatic brass and orchestral strings, fierce chiptune arpeggios and lead, heroic, exhilarating, unstoppable."),
+    "playRave": (40, 160, "F minor", "[Drop - full energy] / [Verse - drums and bass] / [Break - bass alone] / [Drop - lead riff] / [Climax]",
+        "Late nineties console racing game soundtrack, crisp jazzy drum and bass, chopped breakbeats, deep rolling sub bass and slap bass fills, rhodes chords, short brass stabs, one playful square wave riff, nocturnal, sleek, fast, club system."),
+    "playHouse": (44, 120, "D minor", "[Drop - full groove] / [Verse - drums and bass] / [Break - filtered] / [Drop - lead riff] / [Outro]",
+        "Filtered funky french house for a stylish arcade game, deep kick drum, slinky live bass guitar, chopped disco guitar and brass samples, rhodes, one playful square wave riff, swaggering, sexy, underground club at two in the morning."),
 }
 CUTS = {}
 
@@ -152,7 +169,7 @@ def record(where, names):
     for name in names:
         what, n = name.rsplit("-", 1); sec, bpm, key, form, words = TAKES[what]
         with torch.inference_mode():
-            x = p(prompt=f"{words} {LIKE}", lyrics="[Instrumental]\n" + form.replace(" / ", "\n"), audio_duration=float(sec), bpm=bpm, keyscale=key, timesignature="4", num_inference_steps=8, shift=3.0, generator=torch.Generator().manual_seed(int(n)), output_type="latent").audios.float()
+            x = p(prompt=f"{words} {LIVELY if what.startswith('play') else LIKE}", lyrics="[Instrumental]\n" + form.replace(" / ", "\n"), audio_duration=float(sec), bpm=bpm, keyscale=key, timesignature="4", num_inference_steps=8, shift=3.0, generator=torch.Generator().manual_seed(int(n)), output_type="latent").audios.float()
             T, W, M, out = x.shape[1], 75, 14, []  # three seconds at a time, each with a margin that is thrown away: it needs far less memory
             for i in range(0, T, W): a, b = max(0, i - M), min(T, i + W + M); y = p.vae.decode(x[:, a:b].transpose(1, 2)).sample[0].T.numpy(); out.append(y[(i - a) * 1920: (i - a) * 1920 + (min(T, i + W) - i) * 1920])
         x = np.concatenate(out); sf.write(os.path.join(where, name + ".wav"), x / np.abs(x).max() * 0.89, SR); print(name, flush=True)
@@ -273,6 +290,53 @@ def _(d):
     d.cut("human-2", 0, 1.95, 0.02, gain=-1, fade=(0.004, 0.02), ring=-8); d.boom(2.5, -8, 38, 1.2)  # the lamp
     d.cut("human-2", 2.5, 16.25, 6.6667, gain=1, fade=(0.01, 0.02), ring=-9); d.cut("human-1", 16.9, 20.5, 1.2, gain=-7, fade=(0.02, 0.1), room=-10)  # "Good, you?"
     d.boom(20.57, -3); d.cut("human-2", 20.57, 27, 26.6667, gain=3, fade=(0.004, 1))  # found
+
+
+
+@film("corner", 30)
+def _(d):
+    a, b, c = "playRave-2", "playRun-2", "playChip-2"  # all at 160, in F minor: a bar is 1.5 s
+    d.cut(a, 0, 3.72, 12, gain=0, ring=-16)  # the party
+    for i, t in enumerate((3.75, 4.5, 5.25, 6)): d.cut(a, t, t + 0.36, 24 + 3 * i, gain=1.5, fade=(0.002, 0.03), ring=-13); d.boom(t, -5, 40, 0.7)  # Same. Same. Same. Same.
+    d.cut(c, 6.75, 9, 0, gain=-1, hi=1500, ride=[(6.75, -3), (9, 0)]); d.cut(c, 9, 11.25, 12, gain=0, hi=5000, ride=[(9, -2), (11.2, 1.5)])  # one after another
+    for i, t in enumerate((11.25, 11.625, 12.0)): d.cut(b, t, t + 0.2, 18 + 1.5 * i, gain=2, fade=(0.002, 0.03), ring=-11); d.boom(t, -4 + i, 40, 0.8)  # there is no more corner
+    d.boom(13.5, -2, 32, 2); d.cut(a, 14.25, 16.42, 1.5, gain=-7, hi=230, fade=(0.02, 0.02), ring=-16); d.into(b, 16.5, 10.51, 0.8, -8)  # nobody on the floor
+    d.boom(16.5, -1); d.cut(b, 16.5, 20.97, 10.5, gain=2, ring=-12)  # room to dance
+    d.cut(b, 21, 23.2, 15, gain=-5, hi=330, ring=-16); d.into(a, 23.25, 24.01, 0.7, -8); d.boom(23.25, -2)  # that looks fun
+    d.cut(a, 23.25, 30, 24.75 - 1.5, gain=1, ride=[(23.25, 1), (26.2, 1), (26.3, -2), (30, -1)])  # all of them, and one who is not
+
+
+
+# The playful ones (render.mjs --play). They are all in D minor and at 120, so one can be cut into another on any beat.
+@film("quiet-play", 40)
+def _(d):
+    d.cut("playSneak-1", 0, 1.5, 6, gain=-2, ring=-12); d.cut("playSneak-1", 2.5, 11.5, 0, gain=-1, ride=[(2.5, -3), (8, 0), (11.4, 1)], ring=-14)  # everybody knows something
+    d.cut("playJump-1", 11.5, 16.5, 12, gain=1, ring=-9, hi=6000, ride=[(11.5, -3), (14, 0)]); d.boom(11.5, -3)  # all of them on their way
+    d.cut("playSneak-1", 19, 21.98, 16, gain=0, hi=1400, fade=(0.01, 0.02), ring=-10); d.cut("playSneak-1", 22, 24.5, 0, gain=-5, hi=240, fade=(0.01, 0.3))
+    d.cut("playJump-1", 26.5, 26.86, 38, gain=4, fade=(0.002, 0.08), ring=-7); d.boom(26.5, 0)  # And?
+    d.cut("playSneak-1", 28, 31.5, 18.5, gain=0, ring=-16); d.cut("playWin-1", 31.5, 36.5, 0, gain=1, ring=-8); d.boom(31.5, -4); d.cut("playSneak-1", 37.5, 40, 3.5, gain=-6, hi=900, fade=(0.3, 0.02))
+
+
+@film("life-play", 32)
+def _(d):
+    d.cut("playSky-1", 0, 2, 0, gain=-3, ride=[(0, -4), (2, 0)], ring=-12); d.boom(2.5, -2); d.cut("playSneak-1", 3, 5, 1, gain=-1, ring=-14); d.cut("playSky-1", 5, 7.5, 4, gain=-3, hi=500, fade=(0.05, 0.05))  # born, and then it is dark
+    d.cut("playJump-1", 7.5, 12, 11.5, gain=0, ride=[(7.5, -7), (11.9, 0)], hi=2500); d.cut("playWin-1", 12, 16, 0, gain=2); d.boom(12, 0); d.cut("playJump-1", 16, 17.98, 20, gain=1, ring=-12)  # everybody has it, and there is work
+    d.cut("playWin-1", 18, 20.4, 8, gain=0, hi=1100, ride=[(18, -4), (20.3, 1)], ring=-12); d.cut("playWin-1", 21, 23.3, 16, gain=2, ring=-9); d.boom(21, -1)  # day
+    d.cut("playSneak-1", 23.5, 29, 0, gain=-4, hi=2200, ring=-12); d.boom(29, -5); d.cut("playSky-1", 29, 32, 24, gain=0, ride=[(29, 1), (31.9, -3)])
+
+
+@film("snag-play", 25)
+def _(d):
+    d.cut("playJump-1", 0, 2.5, 2, gain=1, ring=-10); d.cut("playSneak-1", 3, 6.5, 0, gain=-1, ring=-12)  # nobody move
+    d.boom(7, -2); d.cut("playJump-1", 7, 13, 8, gain=1); d.cut("playWin-1", 13, 14.98, 8, gain=1, ring=-9); d.cut("playSneak-1", 15.5, 17, 0.5, gain=-6, hi=300, ring=-14)  # with feeling
+    d.boom(17.5, -4); d.cut("playSneak-1", 19, 21.98, 8, gain=-1, ring=-16); d.boom(22, -2); d.cut("playJump-1", 22, 25, 23, gain=1)
+
+
+@film("world-play", 34)
+def _(d):
+    d.cut("playSky-1", 0, 4, 0, gain=-3, hi=1200, fade=(0.02, 0.02), ride=[(0, -5), (4, 0)]); d.boom(4, 0); d.cut("playSky-1", 4, 8.5, 16, gain=1, ring=-8); d.boom(8.5, -2)  # it is day, and a thread snaps
+    d.cut("playJump-1", 9, 10.95, 9, gain=0, ring=-14); d.cut("playJump-1", 11, 11.36, 38, gain=3, fade=(0.002, 0.08), ring=-8); d.cut("playSneak-1", 12, 15, 4, gain=-1)  # No.
+    d.cut("playJump-1", 15, 20, 16, gain=1, ring=-10); d.boom(15, -3); d.cut("playSneak-1", 21, 24, 21, gain=-1); d.boom(24, -1); d.cut("playWin-1", 24, 29.98, 16, gain=2, ring=-10); d.cut("playSky-1", 30, 32.7, 32, gain=0, fade=(0.01, 1.2)); d.cut("playSky-1", 32.5, 34, 6.5, gain=-8, hi=1200, fade=(0.3, 0.02))
 
 
 def main():

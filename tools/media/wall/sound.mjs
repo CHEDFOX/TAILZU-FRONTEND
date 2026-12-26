@@ -6,6 +6,7 @@
  *   render(cues, seconds) -> WAV Buffer     cues: [{ at, kind, gain?, f?, dur?, pan?, ... }]
  *
  * a band: kick snare clap snap hat (open) shaker tom crash | bass mar stab (chord) | zip (f to g, dur) scratch blip
+ * a game: boing (f) pip (f) talk (f) coin (f) win (f) bonk fall (dur) creak (dur) crunch
  * kinds: key space back | note pop tick | bed (chord: [f...], dur) | air (dur, up) | dust (dur) | riser (dur) | sub | thud | heart
  */
 const SR = 48000, TAU = Math.PI * 2;
@@ -43,7 +44,25 @@ function bar(f) { const s = .9, o = buf(s), q = Math.pow(330 / f, .5); let p = 0
 function slide(f, g, s) { const o = buf(s); let p = 0; for (let i = 0; i < o.length; i++) { const k = i / o.length; p += TAU * f * Math.pow(g / f, k) * (1 + .012 * Math.sin(k * s * TAU * 9)) / SR; o[i] = (Math.sin(p) + .22 * Math.sin(2 * p)) * Math.min(1, k * 14) * Math.min(1, (1 - k) * 9); } return o; }
 function scratch(s) { const o = buf(s); let p = 0, a = 0; for (let i = 0; i < o.length; i++) { const k = i / o.length, v = Math.pow(1 - k, 1.6) * (k < .3 ? Math.abs(Math.cos(k * 21)) : 1); p += (60 + 720 * v) / SR; a += (.05 + .5 * v) * (rnd() - a); o[i] = ((p % 1) * 1.1 - .55 + a * .9) * Math.min(1, i / 200) * Math.min(1, (1 - k) * 5) * (.35 + .65 * v); } return o; }
 
+/** The square wave of an old machine, a little rounded: how wide the pulse is, and what the pitch does (k from 0 to 1). */
+function pulse(f, s, o = {}) { const x = buf(s), { duty = .5, a = .002, tau = s, cut = .55 } = o; let p = 0, l = 0; const edge = (h, d) => (h < d ? (h /= d, h + h - h * h - 1) : h > 1 - d ? (h = (h - 1) / d, h * h + h + h + 1) : 0); /* the corners are cut, or it hisses */ for (let i = 0; i < x.length; i++) { const k = i / x.length, t = i / SR, d = (typeof f === "function" ? f(k) : f) / SR; p += d; const h = p % 1, w = typeof duty === "function" ? duty(k) : duty; l += cut * (((h < w ? 1 - w : -w) + .5 * (edge(h, d) - edge((h - w + 1) % 1, d))) * 1.6 - l); x[i] = l * Math.min(1, t / a) * Math.exp(-t / tau) * Math.min(1, (s - t) / .006); } return x; }
+
 export const K = {
+  // a game. Every one of them is short, has a pitch, and is over before the next beat
+  /** Up in the air: it dips first, like knees. */
+  boing(m, c, g) { const f = c.f ?? 349.23, d = c.dur ?? .19; m.add(c.at, pulse((k) => f * (k < .16 ? 1 - .9 * k : .86 + 1.25 * Math.pow((k - .16) / .84, .8)), d, { duty: (k) => .5 - .3 * k, tau: d * .6 }), .2 * g, c.pan ?? 0, .06); m.add(c.at, sine(f * .5, .1, .002, .03, 1.7), .22 * g, c.pan ?? 0); },
+  pip(m, c, g) { const f = c.f ?? 698.46; m.add(c.at, pulse(f, .14, { duty: .25, tau: .05 }), .24 * g, c.pan ?? 0, .12); m.add(c.at + .055, pulse(f * 2, .09, { duty: .25, tau: .03 }), .09 * g, -(c.pan ?? 0) + .2, .2); m.add(c.at, sine(f * .5, .12, .002, .04), .2 * g, c.pan ?? 0); },
+  /** One letter, said by somebody small. */
+  talk(m, c, g) { const f = c.f ?? 587.33; m.add(c.at, pulse((k) => f * (1 + .12 * k), .042, { duty: .5, tau: .03, cut: .4 }), .2 * g, c.pan ?? 0, .03); },
+  /** Three quick ones: the note, the fourth, the octave. That is right over any chord. */
+  coin(m, c, g) { const f = c.f ?? 698.46; [1, 1.3348, 2].forEach((r, i) => { m.add(c.at + i * .047, pulse(f * r, i === 2 ? .34 : .05, { duty: .5, tau: i === 2 ? .09 : .2 }), .15 * g, (c.pan ?? 0) * (1 - .3 * i), .16); m.add(c.at + i * .047, sine(f * r * 2, .2, .001, .05), .05 * g, .3, .3); }); },
+  win(m, c, g) { const f = c.f ?? 349.23; [1, 1.3348, 1.4983, 2, 2.6697, 2.9966, 4].forEach((r, i, a) => { const z = i === a.length - 1; m.add(c.at + i * .05, pulse(f * r, z ? .5 : .06, { duty: .25, tau: z ? .14 : .2 }), .15 * g, -.4 + .13 * i, .18); m.add(c.at + i * .05, pulse(f * r / 2, z ? .4 : .06, { duty: .5, tau: z ? .12 : .2 }), .07 * g, .4 - .13 * i, .1); }); },
+  bonk(m, c, g) { m.add(c.at, sine(190, .16, .001, .04, .45), .62 * g, c.pan ?? 0, .06); m.add(c.at, pulse((k) => 150 - 80 * k, .08, { duty: .5, tau: .03, cut: .3 }), .2 * g, c.pan ?? 0); m.add(c.at, click(.03, .12, .5, .005), .4 * g, c.pan ?? 0, .08); },
+  fall(m, c, g) { const d = c.dur ?? .6; m.add(c.at, pulse((k) => 900 * Math.pow(.2, k) * (1 + .03 * Math.sin(k * d * TAU * 11)), d, { duty: .3, tau: d }), .14 * g, c.pan ?? 0, .15); },
+  /** Something heavy tips, one notch after another, and they come faster. */
+  creak(m, c, g) { const d = c.dur ?? 2, n = Math.round(9 * d); for (let i = 0; i < n; i++) { const k = i / n; m.add(c.at + d * Math.pow(k, .75), pulse(92 - 26 * k, .05, { duty: .2, tau: .02, cut: .35 }), .26 * g * (.5 + .5 * k), -.2, .1); m.add(c.at + d * Math.pow(k, .75), click(.02, .1, .4, .003), .3 * g * (.5 + .5 * k), -.2, .1); } },
+  /** A crisp, between teeth: not one crack but many. */
+  crunch(m, c, g) { for (const [d, k] of [[0, 1], [.03, .7], [.052, .9], [.11, .55], [.135, .7], [.2, .35]]) m.add(c.at + d, click(.05, .16 + .1 * k, .75, .007 + .004 * k), .95 * g * k, (c.pan ?? 0) + rnd() * .1, .04); },
   kick(m, c, g) { m.add(c.at, kick(), .72 * g); m.add(c.at, click(.02, .2, .85, .0028), .55 * g); },
   snare(m, c, g) { m.add(c.at, hiss(.2, .3, .055), .55 * g, c.pan ?? .12, .12); m.add(c.at, sine(196, .14, .001, .035, .8), .34 * g, 0, .06); },
   clap(m, c, g) { m.add(c.at, clap(), 1.15 * g, -.35, .12); m.add(c.at + .004, clap(), 1.15 * g, .35, .12); },

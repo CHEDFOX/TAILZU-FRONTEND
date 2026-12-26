@@ -9,6 +9,7 @@
  *   --range 3,6        only these seconds                     --silent      no sound
  *   --jobs 4           pages drawing at once                  --fast        no motion blur
  *
+ * --play is the other sound of a film (play.mjs, music/<film>-play.ogg): <film>-play.mp4.
  * --remix film.mp4 keeps the pictures of a finished film and only makes its sound again.
  * The music is music/<film>.ogg (score.py); over it, quietly, goes what is typed and dropped in the picture. H.264 High,
  * yuv420p, faststart, AAC stereo, brought to about -14 LUFS with a -1 dB ceiling. A film that has no music there gets the sound of sound.mjs alone.
@@ -21,8 +22,9 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { render as sound } from "./sound.mjs";
 import { render as cinema } from "./cinema.mjs";
+import { playful } from "./play.mjs";
 
-const here = path.dirname(fileURLToPath(import.meta.url)), REAL = new Set(["key", "space", "back", "pop", "air", "whoosh", "dust", "thud", "tick"]); // what is heard of the picture itself, when there is music
+const here = path.dirname(fileURLToPath(import.meta.url)), REAL = new Set(["key", "space", "back", "pop", "air", "whoosh", "dust", "thud", "tick", "boing", "pip", "coin", "win", "bonk", "fall", "creak", "crunch", "zip", "talk"]); // what is heard of the picture itself, when there is music
 const { chromium } = createRequire(path.join(process.env.PW_ROOT || here, "/"))("playwright");
 const argv = process.argv.slice(2), VAL = new Set(["scale", "fps", "crf", "at", "every", "range", "jobs", "cols", "remix"]), opt = {}, pos = [];
 for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith("--")) { const k = argv[i].slice(2); opt[k] = VAL.has(k) ? argv[++i] : true; } else pos.push(argv[i]); }
@@ -52,11 +54,11 @@ for (const clip of clips) {
   const [a, b] = opt.range ? opt.range.split(",").map(Number) : [0, D], n = Math.round((b - a) * FPS), dir = fs.mkdtempSync(path.join(os.tmpdir(), "wall-")), chunk = Math.ceil(n / JOBS), pages = [first];
   while (pages.length < JOBS && !opt.remix) pages.push(await open(clip));
   if (!opt.remix) await Promise.all(pages.map(async (p, j) => { for (let i = j * chunk; i < Math.min(n, (j + 1) * chunk); i++) await p.grab(a + i / FPS, path.join(dir, `f${String(i).padStart(5, "0")}.png`)); }));
-  const seen = opt.remix ? ["-i", opt.remix] : ["-framerate", String(FPS), "-i", path.join(dir, "f%05d.png")], file = path.join(out, `${clip}${SCALE !== 1 ? `-${w}w` : ""}${opt.range ? `-${a}-${b}s` : ""}.mp4`), wav = path.join(dir, "s.wav"), V = ["-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", CRF, "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-movflags", "+faststart"];
+  const seen = opt.remix ? ["-i", opt.remix] : ["-framerate", String(FPS), "-i", path.join(dir, "f%05d.png")], file = path.join(out, `${clip}${opt.play ? "-play" : ""}${SCALE !== 1 ? `-${w}w` : ""}${opt.range ? `-${a}-${b}s` : ""}.mp4`), wav = path.join(dir, "s.wav"), V = ["-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", CRF, "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-movflags", "+faststart"];
   const vf = "scale=out_color_matrix=bt709:out_range=tv"; let lufs = "";
   if (opt.silent) run("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(dir, "f%05d.png"), "-vf", vf, ...V, file]);
   else {
-    const cues = (await first.page.evaluate(() => window.__cues())).filter((c) => c.at < b && c.at + (c.dur ?? 1) > a).map((c) => ({ ...c, at: c.at - a })); const bed = path.join(here, "music", `${clip}.ogg`), played = fs.existsSync(bed); if (played) fs.writeFileSync(wav, over(bed, sound(cues.filter((c) => REAL.has(c.kind)).map((c) => (c.kind === "whoosh" ? { ...c, kind: "air" } : c)), n / FPS, { loop: info.loop }), n, FPS, a, info.fx ?? 0.17)); else fs.writeFileSync(wav, (info.hall ? cinema : sound)(cues, n / FPS, { loop: info.loop }));
+    const own = await first.page.evaluate(() => window.__cues()), cues = (opt.play ? playful(clip, own) : own).filter((c) => c.at < b && c.at + (c.dur ?? 1) > a).map((c) => ({ ...c, at: c.at - a })); const bed = path.join(here, "music", `${clip}${opt.play ? "-play" : ""}.ogg`), played = fs.existsSync(bed); if (played) fs.writeFileSync(wav, over(bed, sound(cues.filter((c) => REAL.has(c.kind)).map((c) => (c.kind === "whoosh" ? { ...c, kind: "air" } : c)), n / FPS, { loop: info.loop }), n, FPS, a, opt.play ? 0.58 : info.fx ?? 0.17)); else fs.writeFileSync(wav, (info.hall ? cinema : sound)(cues, n / FPS, { loop: info.loop }));
     const m = run("ffmpeg", ["-hide_banner", "-i", wav, "-af", "ebur128=peak=true", "-f", "null", "-"]).stderr.toString(), I = +(/I:\s+(-?[\d.]+) LUFS/.exec(m.slice(m.lastIndexOf("Summary")))?.[1] ?? -20), gain = clampDb((played ? -14 : info.loud ?? -15) - I); lufs = `  ${I.toFixed(1)} LUFS ${gain >= 0 ? "+" : ""}${gain.toFixed(1)} dB`;
     run("ffmpeg", ["-y", "-loglevel", "error", ...seen, "-i", wav, "-map", "0:v", "-map", "1:a", ...(opt.remix ? [] : ["-vf", vf]), "-af", info.hall || played ? `volume=${gain}dB,aresample=192000,alimiter=limit=0.68:level=false:attack=2:release=50,aresample=48000` : `volume=${gain}dB,alimiter=limit=0.8:level=false:attack=3:release=60`, ...(opt.remix ? ["-c:v", "copy", "-movflags", "+faststart"] : V), "-c:a", "aac", ...(info.hall || played ? ["-aac_tns", "0", "-aac_pns", "0", "-aac_is", "0"] : []), "-b:a", info.hall || played ? "320k" : "192k", "-ar", "48000", "-shortest", file]);
   }
