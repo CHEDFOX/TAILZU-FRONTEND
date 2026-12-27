@@ -470,6 +470,8 @@ export const PASTE_FILES_CAPABILITY = "PasteFiles";
  * artifact in a sandbox of its own; the outbox (offline.tsx) keeps asks typed offline and sends them once, in order.
  */
 export const LIVE_VIEW_COMPONENT = "LiveView";
+/** A build whose LiveView plays a video where it is on the page; without it an iPhone opens every video full screen. */
+export const LIVE_VIEW_INLINE_CAPABILITY = "LiveViewInline";
 export const OUTBOX_CAPABILITY = "Outbox";
 /** A real site signed in on this phone and read here (SiteView.tsx): onComplete { site, url } after a sign-in, onResult with a read. */
 export const SITE_VIEW_COMPONENT = "SiteView";
