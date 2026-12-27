@@ -8,6 +8,8 @@ Films that are not drawn but built: clay, plaster, one hard light, a camera with
 - `robot.py` the film `robot`: eight shots, a beat is twelve pictures (120 a minute). The light of the box is the light of the film, and `mood(b)` says what it is. From beat 17.5 on there is no cut.
 - `lens.py` the lab, for `robot`: the pictures come as `.exr` with all of their light, and here they get beams out of the box, a glow, a film curve and grain; it also puts the first picture into the pupil of the last ones, which is how the film goes round.
 - `robot.sh` all of `robot`: pictures, lab, sound. `InstrumentSans-Bold.ttf` is the type of the letters (SIL Open Font License, `InstrumentSans-OFL.txt`).
+- `small.py` the film `small`: six shots, thirty-six beats of twelve pictures (120 a minute). `T` says when each card is hit, `lay()` finds the curve on which the last of them looks at the back of the wall, and `falls(b)` how far each has leant over: it cannot go through the next one. The window is as high as somebody stands far from the wall, and the sun comes in at 45 degrees, so the light lies where the window will.
+- `small.sh` all of `small`: pictures, lab (`lens.py --look plain`: daylight, no beams), sound.
 - `make.sh` all of `brick`: pictures, then the film, then the sound from `../clips/brick.js` and `../music/brick.ogg`.
 
 ```bash

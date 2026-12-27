@@ -24,7 +24,7 @@ import { render as sound } from "./sound.mjs";
 import { render as cinema } from "./cinema.mjs";
 import { playful } from "./play.mjs";
 
-const here = path.dirname(fileURLToPath(import.meta.url)), REAL = new Set(["key", "space", "back", "pop", "air", "whoosh", "dust", "thud", "tick", "boing", "pip", "coin", "win", "bonk", "fall", "creak", "crunch", "zip", "talk"]); // what is heard of the picture itself, when there is music
+const here = path.dirname(fileURLToPath(import.meta.url)), REAL = new Set(["key", "space", "back", "pop", "air", "whoosh", "dust", "thud", "tick", "boing", "pip", "coin", "win", "bonk", "fall", "creak", "crunch", "zip", "talk", "slab"]); // what is heard of the picture itself, when there is music
 const { chromium } = createRequire(path.join(process.env.PW_ROOT || here, "/"))("playwright");
 const argv = process.argv.slice(2), VAL = new Set(["scale", "fps", "crf", "at", "every", "range", "jobs", "cols", "remix"]), opt = {}, pos = [];
 for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith("--")) { const k = argv[i].slice(2); opt[k] = VAL.has(k) ? argv[++i] : true; } else pos.push(argv[i]); }

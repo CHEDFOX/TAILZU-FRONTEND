@@ -1,5 +1,5 @@
 """What happens to the light between the stage and the eye: beams out of the box, a glow round what is bright, a film that does not mind, and grain.
-    python lens.py <pictures (exr + json)> <out.mp4> [--first 0] [--last 383] [--jobs 4] [--still <dir>] [--width 1080]"""
+    python lens.py <pictures (exr + json)> <out.mp4> [--first 0] [--last 383] [--jobs 4] [--still <dir>] [--width 1080] [--look plain]"""
 import sys, os, json, subprocess, numpy as np
 from multiprocessing import Pool
 from scipy.ndimage import gaussian_filter, maximum_filter, minimum_filter, map_coordinates, zoom
@@ -27,7 +27,10 @@ def develop(f, first=None):
     ray = beams(lo, u, v, k) if j["d"] > 0 and k > .01 else lo * 0; blo = sum(wt * gaussian_filter(np.maximum(0, lo - th), (s * g, s * g, 0)) for s, wt, th in ((4, .14, .6), (14, .13, .45), (46, .13, .3)))
     add = zoom(tone(gaussian_filter(ray, (1.5 * g, 1.5 * g, 0)) + blo), (h / lo.shape[0], w / lo.shape[1], 1), order=1); x = x + add; Y, X = np.mgrid[0:h, 0:w]; r = np.hypot((X / w - .5) * .75, Y / h - .5); x = x * (1 - .55 * smooth((r - .25) / .45))[..., None]
     y = film(x); L = x @ np.array((.35, .55, .10)); hi, lo_ = maximum_filter(L, 3), minimum_filter(L, 3); m = gaussian_filter(((hi > .55) & (lo_ < .6 * hi)).astype(np.float32), .9)[..., None].clip(0, 1) ** .5; y = y + m * (gaussian_filter(y, (1.0, 1.0, 0)) - y); soft = gaussian_filter(y, (1.1 * g, 1.1 * g, 0)); y = y + .35 * (1 - m) * (y - soft); rng = np.random.default_rng(f); n = gaussian_filter(rng.standard_normal((h, w)).astype(np.float32), .55); y = y + (n * .011 * (1 - .5 * y.mean(-1)))[..., None]; return (np.clip(y, 0, 1) * 65535 + .5).astype("<u2")
-def work(a): f, first = a; return develop(f, first).tobytes()
+def plain(f, first=None):  # daylight: nothing but a glow round what is bright (the less, the more of it is bright), soft corners and grain
+    x = read(f"{src}/{f:04d}.exr"); h, w = x.shape[:2]; g = h / 1280; lo = zoom(gaussian_filter(x, (1.2 * g, 1.2 * g, 0)), (.5, .5, 1), order=1); add = sum(wt * gaussian_filter(np.maximum(0, lo - th), (s * g, s * g, 0)) for s, wt, th in ((5, .16, .62), (18, .14, .55), (60, .16, .5))) * min(1, .10 / max(1e-3, float((lo.max(-1) > .75).mean()))) ** 1.5; x = x + zoom(add, (h / lo.shape[0], w / lo.shape[1], 1), order=1); Y, X = np.mgrid[0:h, 0:w]; r = np.hypot((X / w - .5) * .75, Y / h - .5); x = 1.12 * x * (1 - .16 * smooth((r - .25) / .45))[..., None]
+    y = film(x); L = y @ np.array((.35, .55, .10)); hi, lo_ = maximum_filter(L, 3), minimum_filter(L, 3); m = gaussian_filter((hi - lo_ > .10).astype(np.float32), .9)[..., None].clip(0, 1) ** .5; y = y + m * (gaussian_filter(y, (.85, .85, 0)) - y); soft = gaussian_filter(y, (1.1 * g, 1.1 * g, 0)); y = y + .30 * (1 - m) * (y - soft); n = gaussian_filter(np.random.default_rng(f).standard_normal((h, w)).astype(np.float32), .55); y = y + (n * .010 * (1 - .5 * y.mean(-1)))[..., None]; return (np.clip(y, 0, 1) * 65535 + .5).astype("<u2")
+def work(a): f, first = a; return (plain if opt.get("--look") == "plain" else develop)(f, first).tobytes()
 if __name__ == "__main__":
     a, z = int(opt.get("--first", 0)), int(opt.get("--last", 383)); first = read(f"{src}/0000.exr") if os.path.exists(f"{src}/0000.exr") else None; fs = [f for f in range(a, z + 1) if os.path.exists(f"{src}/{f:04d}.json")]; h, w = read(f"{src}/{fs[0]:04d}.exr").shape[:2]; pool = Pool(int(opt.get("--jobs", 4)))
     if "--still" in opt:

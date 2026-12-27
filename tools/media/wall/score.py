@@ -201,6 +201,10 @@ TAKES = {
         "Monumental dark electronic film score, a single colossal analog bass pulse in an enormous concrete hall, distorted sub bass, slow heavy industrial drums, brutal clean brass-like synth stabs, then a towering wide choir over a driving beat, awe, menace turning into euphoria, precise, modern, science fiction cinema, huge."),
     "robotB": (36, 120, "E minor", "[Intro - bass alone] / [Break - silence] / [Drop - hard groove at once, enormous bass] / [Climax - soaring synths and drums] / [Outro - one long low note]",
         "Hard sleek electro with a cinematic scale, snarling elastic bass riff, massive dry kick and clap, metallic percussion, abrupt silences, a gigantic festival sized drop, soaring analog lead chords, sly, confident, unstoppable, premium science fiction action film, loud, wide and deep."),
+    "smallA": (40, 120, "D minor", "[Intro - one plucked double bass alone, silence between the notes] / [Build - spiccato strings enter, every bar more of them, faster and faster] / [Climax - the whole orchestra, huge drums] / [Break - silence] / [Outro - plucked double bass alone]",
+        "Sly elegant cinematic suspense, dry close plucked double bass, crisp interlocking spiccato strings, tight wooden percussion and claps, low brass stabs, deep taiko, a chain reaction that cannot be stopped, precise, stylish, dangerous fun, modern heist film score, punchy, wide, premium."),
+    "smallB": (40, 120, "D minor", "[Intro - bass and snaps] / [Build - drums grow, tension] / [Drop - enormous low hits, full groove] / [Break - silence] / [Outro - bass and snaps]",
+        "Stylish modern cinematic groove, fat round upright bass riff, dry snappy percussion, muted strings, gigantic sub bass hits and low brass, cool, confident, minimal, tense and playful, fashion film energy, big punchy drums, premium production, wide and deep."),
 }
 CUTS = {}
 
@@ -503,6 +507,18 @@ def _(d):
     d.cut(z, 6.0, 7.0, 4, gain=-1, fade=(0.004, 0.012), hi=1100); d.boom(7.0, -1, 44, 0.6); d.cut(z, 7.25, 8.0, 5.25, gain=0, fade=(0.01, 0.02), hi=1800); [d.boom(t, g, 38, 0.8) for t, g in ((7.62, -2), (7.81, -4), (8.32, 0))]; d.into(a, 8.94, 16, 0.75, 1)  # one word less
     d.boom(9.0, 4, 32, 2.6); d.cut(z, 9.0, 14.02, 16, gain=8, fade=(0.002, 0.03), ring=-6); d.cut(a, 9.0, 14.02, 16, gain=2, fade=(0.002, 0.03), lo=220); [d.boom(t, -5, 36, 0.9) for t in (10.5, 11.0, 13.0)]  # yes, and in
     d.boom(14.0, 0, 30, 1.8); d.cut(w, 14.0, 16.0, 20, gain=1, fade=(0.02, 0.02), hi=700, ride=[(14, -6), (15.6, 2), (16, 0)], room=-8); d.into(a, 16, 8, 1.5, -1)  # somebody is looking; down into the eye
+
+
+@film("small", 18)
+def _(d):
+    a = "smallA-1"  # 120, D minor. A bass on its own; what goes round has the strings; whoever does not know yet hears it through a wall
+    d.cut(a, 0, 2.02, 0, gain=8, fade=(0.02, 0.05), room=-10)  # it should not
+    d.cut(a, 2.25, 4.5, 12.25, gain=9, fade=(0.01, 0.01), ride=[(2.25, -5), (4.4, 1)]); [d.boom(t, -5 + 1.5 * i, 58 - 3 * i, 0.4) for i, t in enumerate((3.0, 3.5, 4.0))]  # it does
+    d.boom(4.5, 3, 40, 1.2); d.cut(a, 4.5, 6.76, 24.0, gain=9, fade=(0.002, 0.03)); [d.boom(t, g, 38, 0.9) for t, g in ((5.0, 0), (5.5, 1), (6.0, 2))]  # and where that goes
+    d.cut(a, 6.75, 9.0, 26.25, gain=6, fade=(0.03, 0.012), hi=420, room=-9); d.boom(7.0, 1, 36, 1.4); d.boom(8.0, 4, 32, 1.8)  # it can hear something
+    d.boom(9.0, 7, 30, 2.4); d.cut(a, 9.0, 9.22, 20.0, gain=6, fade=(0.002, 0.12), ring=-4)
+    d.into(a, 11.72, 20.0, 1.6, 0); d.boom(12.0, 6, 29, 3.4); d.cut(a, 12.0, 12.5, 35.5, gain=5, fade=(0.002, 0.3), ring=0, room=-6)  # nothing at all, and then everything
+    d.cut(a, 13.95, 16.98, 0, gain=8, fade=(0.3, 0.02), room=-10); d.boom(17.0, 6, 31, 1.6); d.cut(a, 17.0, 17.2, 20.0, gain=4, fade=(0.002, 0.12), ring=-6)  # it has learnt nothing
 
 
 def main():

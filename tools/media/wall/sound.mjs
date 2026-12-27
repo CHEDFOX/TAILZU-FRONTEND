@@ -91,6 +91,8 @@ export const K = {
   riser(m, c, g) { m.add(c.at, riser(c.dur ?? 1.6), .8 * g, 0, .2); },
   sub(m, c, g) { m.add(c.at, sine(c.f ?? 52, 1.5, .004, .34, .72), .85 * g); m.add(c.at, sine(118, .4, .002, .09, .7), .4 * g, 0, .15); m.add(c.at, click(.03, .1, .4, .006), .25 * g, 0, .2); },
   thud(m, c, g) { m.add(c.at, sine(84, .3, .002, .06, .7), .6 * g, 0, .1); m.add(c.at, click(.05, .06, .25, .012), .4 * g, 0, .15); },
+  /** Something flat and hard falls against something else: a note (f), and the longer the lower it is. */
+  slab(m, c, g) { const f = c.f ?? 220, q = clamp(Math.log2(1200 / f) / 5, 0, 1), T = .022 + .26 * q * q; [[1, 1, 1], [2.76, .42, .45], [5.4, .2, .2]].forEach(([r, a, d]) => { if (f * r < 9000) m.add(c.at, sine(f * r, Math.max(.05, T * d * 6), .0008, T * d, .97), .5 * a * g, c.pan ?? 0, .10 + .22 * q); }); m.add(c.at, click(.03 + .12 * q, .5 - .42 * q, .85 - .5 * q, .004 + .03 * q), .55 * g, c.pan ?? 0, .12 + .2 * q); if (q > .55) m.add(c.at, sine(62, .6, .003, .06 + .12 * q, .62), 1.1 * (q - .45) * g, 0, .1); },
   heart(m, c, g) { for (const [d, k] of [[0, 1], [.21, .6]]) { m.add(c.at + d, sine(56, .34, .006, .08, .8), .8 * g * k); m.add(c.at + d, sine(128, .16, .004, .035, .85), .35 * g * k); } },
 };
 const up = (c) => (c.up ?? 1) > 0;
