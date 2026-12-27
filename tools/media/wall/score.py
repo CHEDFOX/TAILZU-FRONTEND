@@ -183,6 +183,10 @@ TAKES = {
         "Bold modern film score with swing and danger, driving live breakbeat drums, deep upright bass riff, short biting string ostinato, low brass hits, big hand drums, a wide choir at the climax, sly, elegant, unstoppable, huge cinema sound."),
     "watchB": (40, 120, "D minor", "[Intro - muted bass riff and finger snaps] / [Drop - full band at once] / [Break - drums alone] / [Climax - soaring strings over the beat] / [Outro - one long chord]",
         "Cinematic big beat for a stylish title sequence, thick dry drums, growling analog bass line, tense staccato violins, baritone saxophone riff, then soaring wide strings, dark, confident, energetic, nocturnal, premium film trailer."),
+    "trainA": (44, 120, "C minor", "[Intro - low piano and distant wind] / [Drop - train rhythm, strings and drums] / [Break - solo felt piano, warm strings] / [Climax - full orchestra, horns, driving drums] / [Outro - one heartbeat drum]",
+        "Epic nocturnal film score built on a train rhythm, brushed snare rolling like wheels on rails, pulsing low string ostinato, felt piano, deep cinematic drums, french horns soaring at the climax, longing and adventure, modern, emotional, wide, premium cinema sound."),
+    "trainB": (44, 120, "C minor", "[Intro - muted pulse alone] / [Drop - motorik drums and bass] / [Break - strings alone] / [Climax - everything, heroic horns over the beat] / [Outro - one long chord]",
+        "Cinematic electronic night journey, driving motorik live drums, warm analog arpeggio, muted guitar pulse, deep sub bass, swelling string orchestra, heroic french horn melody, night into sunrise, energetic, elegant, emotional feature film soundtrack."),
 }
 CUTS = {}
 
@@ -397,6 +401,15 @@ def _(d):
     d.boom(10, 2); d.cut(b, 10, 14.02, 20, gain=5, fade=(0.002, 0.02))  # you may turn the page
     d.boom(14, 1); d.cut(a, 14, 18.05, 16, gain=5, fade=(0.003, 0.04), ride=[(14, 0), (16.6, 0), (17.4, -3)], ring=-6); d.boom(16, -1, 30, 2)  # the hill
     d.cut(a, 18, 20, 32, gain=4, fade=(0.02, 0.005)); d.boom(20, 2, 34, 1.2); d.cut(a, 20, 22.6, 34, gain=5, fade=(0.002, 0.7), ride=[(20, 0), (21.4, 0), (22, -4)], ring=-4); d.boom(21, -2, 46, 0.7); d.into(a, 24, 4, 1.5, -7)  # and one for you
+
+
+@film("train", 28)
+def _(d):
+    a = "trainA-1"  # 120, C minor: sixteen seconds of piano, a hit, sixteen of everybody, and it goes out by itself
+    d.cut(a, 0, 2.02, 0, gain=12, fade=(0.01, 0.02)); d.cut(a, 2, 4.02, 14, gain=13, fade=(0.02, 0.01), ride=[(2, -3), (3.9, 1)])  # a platform, and a light a long way off
+    d.boom(4, 1, 34, 1.4); d.cut(a, 4, 7.03, 16, gain=4, fade=(0.002, 0.04), ride=[(4, 0), (6, 0), (6.9, -5)], ring=-6)  # it comes in
+    d.cut(a, 7, 10.02, 4, gain=14, fade=(0.01, 0.02)); d.cut(a, 10, 14.02, 12, gain=12, fade=(0.02, 0.01), ride=[(10, 0), (13.9, 3)]); d.boom(11.4, -7, 60, 0.4)  # a door; and somebody writes on the glass
+    d.boom(14, 2, 34, 1.4); d.cut(a, 14, 28, 24, gain=6, fade=(0.002, 0.03), ride=[(14, 0), (22, 0), (23, 4), (26, 7), (28, 7)]); d.boom(17, 0, 30, 2); d.boom(26, -4, 40, 0.8)  # over the roofs, over the valley, on its side, and out
 
 
 # The playful ones (render.mjs --play). They are all in D minor and at 120, so one can be cut into another on any beat.
