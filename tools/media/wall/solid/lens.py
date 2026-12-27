@@ -34,7 +34,7 @@ if __name__ == "__main__":
         os.makedirs(opt["--still"], exist_ok=True)
         for f, r in zip(fs, pool.imap(work, [(f, first) for f in fs])): subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb48le", "-s", f"{w}x{h}", "-i", "-", f"{opt['--still']}/{f:04d}.jpg", "-q:v", "2"][:-2] , input=r)
     else:
-        W = int(opt.get("--width", 1080)); e = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb48le", "-s", f"{w}x{h}", "-r", "24", "-i", "-", "-vf", f"scale={W}:{W * 16 // 9}:flags=lanczos,unsharp=5:5:0.35:3:3:0,noise=alls=2:allf=t,format=yuv420p", "-c:v", "libx264", "-preset", "slow" if W > 600 else "veryfast", "-crf", "18", "-maxrate", "20M", "-bufsize", "40M", "-movflags", "+faststart", dst], stdin=subprocess.PIPE)
+        W = int(opt.get("--width", 1080)); e = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb48le", "-s", f"{w}x{h}", "-r", "24", "-i", "-", "-vf", f"scale={W}:{W * 16 // 9}:flags=lanczos,unsharp=5:5:0.35:3:3:0,noise=alls=2:allf=t,format=yuv420p", "-c:v", "libx264", "-preset", "slow" if W > 600 else "veryfast", "-crf", "20", "-maxrate", "20M", "-bufsize", "40M", "-movflags", "+faststart", dst], stdin=subprocess.PIPE)
         for r in pool.imap(work, [(f, first) for f in fs]): e.stdin.write(r)
         e.stdin.close(); e.wait()
     pool.close(); print("DONE", len(fs), dst)
