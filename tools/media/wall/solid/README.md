@@ -10,6 +10,8 @@ Films that are not drawn but built: clay, plaster, one hard light, a camera with
 - `robot.sh` all of `robot`: pictures, lab, sound. `InstrumentSans-Bold.ttf` is the type of the letters (SIL Open Font License, `InstrumentSans-OFL.txt`).
 - `small.py` the film `small`: six shots, thirty-six beats of twelve pictures (120 a minute). `T` says when each card is hit, `lay()` finds the curve on which the last of them looks at the back of the wall, and `falls(b)` how far each has leant over: it cannot go through the next one. The window is as high as somebody stands far from the wall, and the sun comes in at 45 degrees, so the light lies where the window will.
 - `small.sh` all of `small`: pictures, lab (`lens.py --look plain`: daylight, no beams), sound.
+- `odd.py` the eight of `odd jobs` (`mumble toast press feet tower trunk sofa half`): one stage, one lens, one sun, a world of one colour each (`FILMS`), sixteen or twenty beats without a cut. A story is numbered from its own beginning; two of the films start somewhere else in it (`odd.sh`, and `START` in `../clips/odd.js`).
+- `odd.sh <film> <out>` all of one of them: pictures, turning, lab, sound.
 - `make.sh` all of `brick`: pictures, then the film, then the sound from `../clips/brick.js` and `../music/brick.ogg`.
 
 ```bash
@@ -23,3 +25,5 @@ Pictures that are already there are not made again, so it can be stopped and sta
 What to keep: in `brick`, people are plaster, big, and slow; bots are the only colour; red belongs to one of them. Walls further back have no lines on their bricks and are nearly dark, or nobody finds the ones in front.
 
 In `robot` the posts are black stone and only what is written on them has a colour, and it is light; as painted bricks they looked like a toy. The box stays red from the second "no" to the last, a little brighter at each: on and off would be more than three flashes a second.
+
+In `odd.py` nothing may go from one edge of the picture to the other while it can be seen: with the shutter open that is a smear over everything, so it is made tiny for as long as it takes. And blocks that lie across are a second shape and not the first one turned: turned by exactly a right angle, a face now and then throws a shadow on itself.

@@ -529,6 +529,67 @@ def _(d):
     d.cut(a, 13.95, 16.98, 0, gain=8, fade=(0.3, 0.02), room=-10); d.boom(17.0, 6, 31, 1.6); d.cut(a, 17.0, 17.2, 20.0, gain=4, fade=(0.002, 0.12), ring=-6)  # it has learnt nothing
 
 
+# ODD JOBS: eight short ones, all at 120 and out of the same four takes: A walks and says little, B is a brass band, C is plucked and then sings, D is a machine.
+def odd(name, beats, start=0):
+    """Here everything is told in beats of the story; the film may begin elsewhere in it (START in clips/odd.js), and what runs over the end is heard at the beginning."""
+    def wrap(plan):
+        def run(d):
+            at = lambda b: ((b - start) % beats) / 2
+            plan(d, lambda take, a, b, src, **k: d.cut({"A": "oddA-1", "B": "oddB-1", "C": "oddC-1", "D": "oddD-1", "S": "smallA-1"}[take], at(a), at(a) + (b - a) / 2, src, **k), lambda b, gain=0, hz=34, sec=2.0: d.boom(at(b), gain, hz, sec), at)
+        CUTS[name] = (beats / 2, run)
+    return wrap
+
+
+@odd("mumble", 16)
+def _(d, cut, boom, at):
+    cut("C", 0, 6, 0, gain=1, fade=(0.005, 0.03), hi=2200, room=-14); cut("C", 6, 12, 13.0, gain=5, fade=(0.01, 0.01))  # it talks; somebody runs
+    boom(12, 3, 38, 1.4); cut("C", 12, 14.1, 24.0, gain=8, fade=(0.002, 0.03), ring=-3); cut("C", 14, 16, 7.0, gain=3, fade=(0.02, 0.02), room=-10)  # and it is text
+
+
+@odd("toast", 20)
+def _(d, cut, boom, at):
+    cut("A", 0, 4.9, 0, gain=4, fade=(0.005, 0.02), ring=-6); boom(5, -2, 48, 0.8)  # ping. And nobody says anything
+    cut("A", 8, 11.88, 12.0, gain=5, fade=(0.005, 0.01), ride=[(4, -3), (5.9, 3)]); boom(12, 6, 32, 2.0); cut("A", 12, 17, 14.0, gain=7, fade=(0.002, 0.03)); boom(14, 2, 40, 1.0); cut("A", 17, 20, 2.5, gain=4, fade=(0.03, 0.02))
+
+
+@odd("press", 16)
+def _(d, cut, boom, at):
+    cut("B", 0, 4, 8.0, gain=-1, fade=(0.02, 0.01), hi=320, room=-10); cut("B", 4, 6.9, 10.0, gain=1, fade=(0.01, 0.02), hi=900, room=-10); boom(7, 3, 42, 1.0)  # an hour of it, from the next room
+    cut("B", 7, 10.45, 2.25, gain=3, fade=(0.01, 0.01), ride=[(3.5, -4), (5.2, 2)]); boom(10.5, 8, 30, 2.6); cut("B", 13, 15.95, 20.0, gain=5, fade=(0.002, 0.04), ring=-4)  # and this is what it was
+
+
+@odd("feet", 16)
+def _(d, cut, boom, at):
+    cut("A", 0, 7, 0, gain=2, fade=(0.02, 0.02), room=-14); cut("A", 7, 8.95, 11.5, gain=6, fade=(0.005, 0.01), ride=[(3.5, -3), (4.45, 3)]); boom(9, 6, 30, 1.8)  # good morning
+    cut("A", 10, 13.8, 17.0, gain=2, fade=(0.02, 0.05), room=-10); boom(14.1, 5, 34, 1.6); cut("A", 14, 16, 15.0, gain=4, fade=(0.03, 0.05), hi=1400, room=-8)  # good night
+
+
+@odd("tower", 16)
+def _(d, cut, boom, at):
+    cut("A", 0, 2.6, 0, gain=3, fade=(0.02, 0.01)); [cut("S", b, b + 0.7, src, gain=3 + i, fade=(0.02, 0.05), ring=-8) for i, (b, src) in enumerate(((2.6, 6.0), (3.6, 6.5), (4.7, 7.0), (5.75, 7.5)))]; boom(6.5, 1, 50, 0.7)
+    cut("B", 7.1, 9.4, 5.55, gain=3, fade=(0.005, 0.06), ring=-6, ride=[(3.5, 2), (4.7, -4)]); d.into("oddB-1", at(10.9), 20.0, 0.7, -2); boom(10.9, 6, 34, 1.6)  # there it goes; and it all but goes too
+    boom(13, 3, 44, 1.0); cut("A", 13, 16, 22.5, gain=5, fade=(0.002, 0.02))
+
+
+@odd("trunk", 16, 15.25)
+def _(d, cut, boom, at):
+    cut("B", 13, 17, 4.0, gain=4, fade=(0.004, 0.03), ring=-6); cut("C", 1.5, 6.95, 19.75, gain=6, fade=(0.15, 0.02), room=-10); boom(7, 4, 36, 1.8)  # luggage; the sea
+    cut("C", 7, 12.5, 24.0, gain=8, fade=(0.002, 0.02), room=-10); boom(12.6, 7, 32, 1.4)
+
+
+@odd("sofa", 20)
+def _(d, cut, boom, at):
+    cut("B", 0, 3, 8.0, gain=0, fade=(0.02, 0.01), hi=350, room=-12); cut("B", 3, 5, 9.5, gain=1, fade=(0.01, 0.01), hi=1000); cut("B", 5, 7, 10.5, gain=4, fade=(0.01, 0.02), ring=-2)
+    boom(9, 9, 28, 2.4); cut("B", 11, 14, 4.0, gain=5, fade=(0.004, 0.02), ring=-3); d.into("oddB-1", at(16), 20.0, 0.55, 0); boom(16, 9, 30, 2.4); cut("B", 16, 17.9, 20.0, gain=6, fade=(0.002, 0.03), ring=-2)
+    boom(18, -2, 46, 0.7); cut("B", 18, 20, 15.0, gain=0, fade=(0.02, 0.02), hi=350, room=-12)
+
+
+@odd("half", 16, 2.75)
+def _(d, cut, boom, at):
+    cut("D", 12.02, 18.4, 14.0, gain=2, fade=(0.01, 0.02), hi=700); cut("D", 2.5, 4.9, 1.25, gain=4, fade=(0.004, 0.01), ring=-6); boom(6, 2, 52, 0.7)  # on this side; on both; and that was me
+    cut("D", 8, 11, 4.0, gain=5, fade=(0.004, 0.02), ring=-6); boom(12, 5, 36, 1.4)
+
+
 def main():
     if len(sys.argv) < 3: sys.exit(__doc__)
     what, where, *only = sys.argv[1:]; os.makedirs(where, exist_ok=True)
