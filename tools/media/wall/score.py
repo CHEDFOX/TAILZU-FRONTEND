@@ -175,6 +175,10 @@ TAKES = {
         "Raw soulful stomp and clap groove, body percussion, hand claps, finger snaps, foot stomps on a wooden floor, gritty upright bass, bluesy low piano, slide guitar, deep tom drums, tense and swaggering, building pressure, modern film soundtrack."),
     "handsB": (36, 100, "D major", "[Intro - soft piano alone] / [Verse - cello and hand claps] / [Climax - full strings, drums and claps] / [Outro - piano alone]",
         "Warm deeply human cinematic soul, close upright piano, gentle hand claps, cello melody, upright bass, then wide strings and live drums, tenderness and relief, hopeful, intimate, contemporary film score."),
+    "helloA": (36, 120, "E minor", "[Intro - nylon guitar and hand claps alone] / [Drop - full band at once] / [Verse - bass and claps] / [Climax - everything, brass and voices of guitars] / [Outro - last chord]",
+        "Modern flamenco meets deep house for a stylish film, fast percussive nylon guitar, tight syncopated palmas hand claps, cajon, huge warm sub bass, crisp four on the floor kick, bold trumpet stabs, sun-baked, proud, irresistible forward motion, elegant, cinematic."),
+    "helloB": (36, 120, "E minor", "[Intro - bass guitar riff alone] / [Drop - full band at once] / [Break - claps and percussion] / [Climax - horns and drums] / [Outro - last chord]",
+        "Punchy desert funk for a bold feature film opening, dry live drums with a fat snare, driving picked bass guitar, twangy baritone guitar riff, congas and hand claps, tight horn section hits, hot, cool-headed, swaggering, big and wide, cinematic energy."),
 }
 CUTS = {}
 
@@ -368,6 +372,17 @@ def _(d):
     d.boom(9.6, 1); d.cut(a, 9.6, 16.8, 19.2, gain=3, ring=-6); d.cut(b, 12.6, 16.8, 9.6, gain=-4, fade=(0.6, 0.02), ride=[(12.6, -8), (16.7, 0)]); d.into(b, 16.8, 15.6, 0.9, -4)  # and is caught
     d.boom(16.8, 0, 34, 2); d.cut(b, 16.8, 32.2, 15.6, gain=4, fade=(0.01, 0.9), room=-12); d.cut(a, 16.8, 28.8, 26.4, gain=-5, lo=160, ride=[(16.8, -2), (22, 0), (28.7, -4)], ring=-8); d.boom(30, -3, 36, 1.6)  # and flies
 
+
+
+@film("hello", 18)
+def _(d):
+    a, b = "helloA-1", "helloB-1"  # 120: a beat is half a second. The take is laid so that its band comes in when somebody answers, at 4
+    d.into(a, 0.5, 16, 1.4, -13); d.boom(0.5, -5, 46, 0.6); d.cut(a, 0.5, 2.82, 12.5, gain=-2, fade=(0.004, 0.03), ring=-5)  # somebody lands and paints; and stops
+    d.boom(4, 3); d.cut(a, 4, 8, 16, gain=4); d.boom(5, -5, 46, 0.8)  # an answer, and more of them
+    d.cut(b, 8, 10.6, 16, gain=4, fade=(0.01, 0.6)); d.cut(a, 8, 10.6, 20, gain=-3, lo=220, fade=(0.01, 0.6)); d.boom(8, -1)  # all of them
+    d.cut(a, 10, 13.52, 22, gain=1, hi=620, fade=(0.6, 0.02), ring=-10)  # in a phone, in a quiet room
+    d.cut(a, 13.5, 16.36, 1.5, gain=3, lo=180, fade=(0.004, 0.03), ride=[(13.5, -3), (16.3, 1)], ring=-6)  # on the palm of a hand
+    d.boom(16.7, -5, 52, 0.5); d.into(a, 18.5, 16, 1.4, -13)  # and in
 
 
 # The playful ones (render.mjs --play). They are all in D minor and at 120, so one can be cut into another on any beat.
