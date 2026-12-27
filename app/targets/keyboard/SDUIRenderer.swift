@@ -1083,8 +1083,8 @@ final class KeyPlaneView: UIView {
     //
     // Space and return first. They are real buttons that type on LIFT, and
     // letters type on contact, so a letter landing while the other thumb
-    // still held space went in ahead of it: "hellow orld". Measured in the
-    // simulator (tools/keyboard-sim) at 80 wpm it was two sentences in
+    // still held space went in ahead of it: "hellow orld". Measured in a
+    // simulator at 80 wpm it was two sentences in
     // three, and every error was that one.
     cancelHeldTrays()
     renderer?.planeFlushHeldLifts()

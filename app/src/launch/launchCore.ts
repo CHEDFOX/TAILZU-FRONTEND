@@ -25,7 +25,7 @@
  * when Reduce Motion is on or the screen under the launch has no face (hasLaunchFace says whether it has). A format 2 look
  * plays as it always did: no flight, and `calm` is its `open`.
  *
- * The art is the build's own (tools/media/brand/visor-icon/gen.mjs: assets/launch/glass.png, streaks.png,
+ * The art is the build's own (assets/launch/glass.png, streaks.png,
  * frame.png, launchRig.ts), unless the launch names three PNGs of the server's (art, with their rig); the app keeps
  * those on the phone (launchArt.ts) and draws them from the launch after the one that fetched them. The native splash
  * (app.config.ts, expo-splash-screen) is the binary's, so it is plain black on both platforms and commits the launch to

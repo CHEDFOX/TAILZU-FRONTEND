@@ -1,5 +1,8 @@
 # X0 Bot · store listing
 
+The pictures, films and scripts named here (`tools/media`) are not kept on `main`, which holds only what the app serves. They are in this
+repository's history: `git checkout 4b027cb3 -- tools/media`.
+
 Paste-ready text for the App Store and Google Play, for the version that turns the keyboard into a team of bots.
 Every field is in a `text` block; copy the block as it is. The number in each heading is the field's length and its
 limit, checked by `node tools/media/store/check-listing.mjs` (`--write` refreshes the counts after an edit). The same

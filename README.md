@@ -12,7 +12,7 @@ The architecture, the folder map and a "where to find X" index are in **[archi.m
 ```
 app/        the Expo app: src/ (TypeScript), modules/ (native modules, Android keyboard), targets/ (iOS extensions)
 docs/       launch and shipping guides, the streaming protocol, phone sign-in setup, keyboard spec, store listing
-tools/      CI scripts, knob manifests, the keyboard simulator, store and brand media
+tools/      CI scripts, knob manifests and the generators behind them
 ```
 
 ## Develop
