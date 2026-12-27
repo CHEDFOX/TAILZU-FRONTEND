@@ -187,6 +187,10 @@ TAKES = {
         "Epic nocturnal film score built on a train rhythm, brushed snare rolling like wheels on rails, pulsing low string ostinato, felt piano, deep cinematic drums, french horns soaring at the climax, longing and adventure, modern, emotional, wide, premium cinema sound."),
     "trainB": (44, 120, "C minor", "[Intro - muted pulse alone] / [Drop - motorik drums and bass] / [Break - strings alone] / [Climax - everything, heroic horns over the beat] / [Outro - one long chord]",
         "Cinematic electronic night journey, driving motorik live drums, warm analog arpeggio, muted guitar pulse, deep sub bass, swelling string orchestra, heroic french horn melody, night into sunrise, energetic, elegant, emotional feature film soundtrack."),
+    "brickA": (40, 144, "D minor", "[Drop - huge drums at once, no intro] / [Break - everything stops, one low drone and a tick] / [Drop - bigger, full weight] / [End - one last hit]",
+        "Hard hybrid film trailer percussion, enormous taiko ensemble, distorted sub bass stabs, metallic industrial hits, tight aggressive rhythm, low brass braams, staccato low strings, relentless, dark, physical, modern blockbuster action score, huge punch, instrumental."),
+    "brickB": (40, 144, "D minor", "[Drop - beat starts on the first second] / [Break - silence and one heartbeat] / [Drop - heavier, all drums] / [End - hard stop]",
+        "Aggressive cinematic breakbeat, live punchy drum kit through tape saturation, growling analog bass riff, dark orchestral stabs, stomps and concrete impacts, tense, confident, gritty, stylish heist and action film energy, loud and dry, instrumental."),
 }
 CUTS = {}
 
@@ -410,6 +414,14 @@ def _(d):
     d.boom(4, 1, 34, 1.4); d.cut(a, 4, 7.03, 16, gain=4, fade=(0.002, 0.04), ride=[(4, 0), (6, 0), (6.9, -5)], ring=-6)  # it comes in
     d.cut(a, 7, 10.02, 4, gain=14, fade=(0.01, 0.02)); d.cut(a, 10, 14.02, 12, gain=12, fade=(0.02, 0.01), ride=[(10, 0), (13.9, 3)]); d.boom(11.4, -7, 60, 0.4)  # a door; and somebody writes on the glass
     d.boom(14, 2, 34, 1.4); d.cut(a, 14, 28, 24, gain=6, fade=(0.002, 0.03), ride=[(14, 0), (22, 0), (23, 4), (26, 7), (28, 7)]); d.boom(17, 0, 30, 2); d.boom(26, -4, 40, 0.8)  # over the roofs, over the valley, on its side, and out
+
+
+@film("brick", 440 / 24)
+def _(d):
+    a, n, z, B = "brickA-2", "brickB-2", "brickA-1", 60 / 144  # 144, D minor: a beat is ten pictures of a film that has twenty-four a second
+    d.boom(0, 2, 36, 0.9); d.cut(a, 0, 5.02, 0, gain=5, fade=(0.001, 0.02)); d.boom(8 * B, 1, 36, 0.8); d.cut(a, 5, 16 * B, 15, gain=5, fade=(0.02, 0.01), ring=-3); d.boom(12 * B, 0, 40, 0.6)  # it goes up
+    d.boom(16 * B, 1, 28, 2.0); d.cut(n, 16 * B, 24 * B, 10 / 3, gain=9, fade=(0.03, 0.01)); [d.boom(t * B, g, 38, 0.6) for t, g in ((18.45, -1), (19.95, 1))]  # a hand
+    d.boom(24 * B, 4, 30, 1.8); d.cut(z, 24 * B, 440 / 24, 20, gain=6, fade=(0.001, 0.01)); d.boom(32 * B, 2, 28, 2.4)  # and that one fits
 
 
 # The playful ones (render.mjs --play). They are all in D minor and at 120, so one can be cut into another on any beat.
