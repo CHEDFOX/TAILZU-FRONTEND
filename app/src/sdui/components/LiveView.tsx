@@ -120,6 +120,8 @@ export function LiveView({ props, style, store, fire }: CompProps) {
           thirdPartyCookiesEnabled={false}
           geolocationEnabled={false}
           mediaCapturePermissionGrantType="deny"
+          // A video plays where it is on the page, not full screen over the app; it still starts only at a tap.
+          allowsInlineMediaPlayback
           setBuiltInZoomControls={false}
           onShouldStartLoadWithRequest={(req) => {
             const d = decideNav({ source, url: req.url, topFrame: req.isTopFrame !== false, settled: settled.current });

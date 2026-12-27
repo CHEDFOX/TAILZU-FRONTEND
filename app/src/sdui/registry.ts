@@ -151,6 +151,8 @@ export const CORE_COMPONENTS = [
    * screen's state; the Offline page in place of Home while offline, and the line over the others. types.ts 3e.
    */
   "LiveView", "Outbox",
+  /** A LiveView plays a video where it is on the page (allowsInlineMediaPlayback), as the editor by hand shows one. types.ts 3e. */
+  "LiveViewInline",
   /**
    * A real site, signed in on this phone in a WebView that keeps it, and read here (SiteView.tsx, siteViewCore.ts):
    * the server draws the site's own sign-in with it, and unseen reads of a connected site, only for a build that says
