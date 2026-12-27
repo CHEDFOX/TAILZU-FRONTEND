@@ -205,6 +205,14 @@ TAKES = {
         "Sly elegant cinematic suspense, dry close plucked double bass, crisp interlocking spiccato strings, tight wooden percussion and claps, low brass stabs, deep taiko, a chain reaction that cannot be stopped, precise, stylish, dangerous fun, modern heist film score, punchy, wide, premium."),
     "smallB": (40, 120, "D minor", "[Intro - bass and snaps] / [Build - drums grow, tension] / [Drop - enormous low hits, full groove] / [Break - silence] / [Outro - bass and snaps]",
         "Stylish modern cinematic groove, fat round upright bass riff, dry snappy percussion, muted strings, gigantic sub bass hits and low brass, cool, confident, minimal, tense and playful, fashion film energy, big punchy drums, premium production, wide and deep."),
+    "oddA": (40, 120, "D minor", "[Intro - upright bass and snaps] / [Groove - brushes, low reeds] / [Break - two bars of bass alone] / [Drop - full groove, big low hits] / [Outro - bass and snaps]",
+        "Sly dry heist film groove, fat close upright bass riff, crisp finger snaps, brushed snare, bass clarinet and baritone saxophone in unison, muted trombone answers, tight stops, lots of space, witty, stylish, confident, premium film title sequence."),
+    "oddB": (40, 120, "D minor", "[Intro - tuba riff and stomps] / [Build - more brass every bar] / [Drop - whole brass band, huge drums] / [Break - silence] / [Drop - whole band again]",
+        "Explosive modern brass band big beat, fat sousaphone riff, stomps and claps, huge dry drums, baritone saxophones, trombones, wild and precise, triumphant, funky, bigger every bar, high-energy cinema trailer."),
+    "oddC": (40, 120, "D minor", "[Intro - plucked cello alone] / [Groove - body percussion, plucked cellos] / [Lift - bowed cellos soar over the groove] / [Outro - plucked cello alone]",
+        "Elegant modern chamber groove, plucked cellos and double bass in interlocking patterns, body percussion, hand claps, deep soft kick, then wide warm bowed cellos sing over it, satisfying, tidy, graceful momentum, art film, premium."),
+    "oddD": (40, 120, "D minor", "[Groove - analog bass and dry drums] / [Break] / [Drop - full groove, wide synthesizer chords] / [Outro - bass]",
+        "Tight analog funk, rubbery mono synth bass, dry punchy drum machine, call and response between left and right, warm wide electric piano chords, cool, precise, modern, fashion film, confident, minimal."),
 }
 CUTS = {}
 
