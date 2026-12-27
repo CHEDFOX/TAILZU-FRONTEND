@@ -108,7 +108,7 @@ def bot(S, col, fn, size=1.25):
     S.put(body, lambda b: ((0, 0, 0), (0, 0, 0), (1, 1, 1), P(b)), col, r)
     limb = o("arm", lambda: mesh("arm", *(lambda a, h: (a[0] + h[0], a[1] + [tuple(q + len(a[0]) for q in f) for f in h[1]]))(rod(0.03, 0.03, 0.15), ball(0.048, 16, at=(0, 0, 0.175))), [paint()])); leg = o("leg", lambda: mesh("leg", *(lambda a, h: (a[0] + h[0], a[1] + [tuple(q + len(a[0]) for q in f) for f in h[1]]))(rod(0.036, 0.034, 0.13), ball(0.062, 16, 1, 1.35, 0.8, (0, -0.02, 0.15))), [paint()]))
     for e in (-1, 1):
-        def arm(b, e=e): d = st(b); a = d["arms"][0 if e < 0 else 1]; sw = 0.7 * math.sin(d["run"] * TAU + (0 if e < 0 else PI)) if d["run"] is not None else 0; return (e * 0.075, 0, 0.405), (sw, e * (PI - 0.5 - a * 1.15), 0), (1, 1, 1), P(b)
+        def arm(b, e=e): d = st(b); a = d["arms"][0 if e < 0 else 1]; sw = 0.7 * math.sin(d["run"] * TAU + (0 if e < 0 else PI)) if d["run"] is not None else 0; sw += d.get("reach", (0, 0))[0 if e < 0 else 1]; return (e * 0.075, 0, 0.405), (sw, e * (PI - 0.5 - a * 1.15), 0), (1, 1, d.get("long", (1, 1))[0 if e < 0 else 1]), P(b)
         def lg(b, e=e): d = st(b); sw = 0.85 * math.sin(d["run"] * TAU + (PI if e < 0 else 0)) if d["run"] is not None else d.get("kick", 0) * e; return (e * 0.07, 0, 0.19), (PI + sw, 0, 0), (1, 1, 1), P(b)
         S.put(limb, arm, col, r); S.put(leg, lg, col, r)
     h = S.empty(lambda b: ((0, 0, 0.62), (0, st(b)["tilt"], 0), (1, 1, 1))); h.parent = r; S.put(o("head", lambda: mesh("head", *ball(0.225, 36), [paint()])), lambda b: ((0, 0, 0.06), (0, 0, 0), (1, 1, 1), P(b)), col, h)

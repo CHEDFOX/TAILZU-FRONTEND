@@ -197,6 +197,10 @@ TAKES = {
         "Hypnotic organic techno with real percussion, wooden blocks, palm muted plucked strings, congas, deep round sub bass on every beat, circling two note motif, slowly rising tension, precise, elegant, mesmerizing, cinematic, dry and close with a wide low end."),
     "typeA": (32, 120, "F minor", "[Intro - three soft low piano notes and silence] / [Build - pulse grows, strings rise] / [Drop - immense low drop, full choir and drums] / [Outro - three soft notes alone]",
         "Dark mesmerizing cinematic score for a mind-bending science fiction film, deep pulsing analog bass, ticking clock texture, slow rising string cluster, enormous sub drops, wide choir, awe and vertigo, minimal, tense, beautiful, modern, huge theatre sound."),
+    "robotA": (36, 120, "E minor", "[Intro - one deep machine pulse alone, empty space] / [Break - silence] / [Drop - colossal, everything at once] / [Climax - wide choir over the beat] / [Outro - one long low note]",
+        "Monumental dark electronic film score, a single colossal analog bass pulse in an enormous concrete hall, distorted sub bass, slow heavy industrial drums, brutal clean brass-like synth stabs, then a towering wide choir over a driving beat, awe, menace turning into euphoria, precise, modern, science fiction cinema, huge."),
+    "robotB": (36, 120, "E minor", "[Intro - bass alone] / [Break - silence] / [Drop - hard groove at once, enormous bass] / [Climax - soaring synths and drums] / [Outro - one long low note]",
+        "Hard sleek electro with a cinematic scale, snarling elastic bass riff, massive dry kick and clap, metallic percussion, abrupt silences, a gigantic festival sized drop, soaring analog lead chords, sly, confident, unstoppable, premium science fiction action film, loud, wide and deep."),
 }
 CUTS = {}
 
@@ -487,6 +491,18 @@ def _(d):
     d.into(z, 7, 8.02, 1.6, 0); d.boom(5.75, -5, 40, 1); d.cut(a, 5.55, 7, 13.55, gain=1, fade=(0.1, 0.01), ride=[(5.55, -8), (7, 1)])
     d.boom(7, 4); d.cut(z, 7, 8.74, 8, gain=6, fade=(0.002, 0.012)); d.boom(8.75, -6, 30, 0.3)  # what it is made of; and the light goes out
     d.boom(8.96, 3); d.cut(z, 8.96, 12.4, 16, gain=6, fade=(0.01, 1.3), ring=-10, ride=[(8.96, 0), (10.8, 0), (12.2, -7)]); d.cut(a, 11.6, 14, 24, gain=1, hi=300, fade=(1, 0.02))
+
+
+@film("robot", 16)
+def _(d):
+    a, z, w = "robotA-1", "robotB-1", "robotA-2"  # 120, E minor. Before every blow there is nothing at all
+    d.cut(a, 0, 1.0, 8, gain=-1, fade=(0.03, 0.012), hi=900); d.boom(1.0, -6, 42, 0.5)  # out of the dark; it is pressed
+    d.boom(1.25, 2, 34, 1.6); d.cut(z, 1.25, 1.9, 0, gain=3, fade=(0.002, 0.06), ring=-9); d.cut(a, 1.25, 1.95, 0, gain=2, fade=(0.002, 0.2))  # no
+    for i, (t, n) in enumerate(((2.0, 0.46), (2.5, 0.22), (2.75, 0.22), (3.0, 0.42))): d.boom(t, 1 + i, 40 + 3 * i, 0.5); d.cut(z, t, t + n, 8, gain=3 + 0.5 * i, fade=(0.002, 0.02), ring=-14 if i < 3 else -5)
+    d.boom(3.5, -7, 28, 1.6); d.cut(a, 3.9, 5.3, 14.2, gain=-3, fade=(0.5, 0.25), hi=1500, room=-8); d.boom(5.25, -5, 46, 1.2); d.cut(a, 5.25, 6.0, 12.0, gain=-4, fade=(0.004, 0.3), lo=300, room=-4)  # somebody looks out; they touch
+    d.cut(z, 6.0, 7.0, 4, gain=-1, fade=(0.004, 0.012), hi=1100); d.boom(7.0, -1, 44, 0.6); d.cut(z, 7.25, 8.0, 5.25, gain=0, fade=(0.01, 0.02), hi=1800); [d.boom(t, g, 38, 0.8) for t, g in ((7.62, -2), (7.81, -4), (8.32, 0))]; d.into(a, 8.94, 16, 0.75, 1)  # one word less
+    d.boom(9.0, 4, 32, 2.6); d.cut(z, 9.0, 14.02, 16, gain=8, fade=(0.002, 0.03), ring=-6); d.cut(a, 9.0, 14.02, 16, gain=2, fade=(0.002, 0.03), lo=220); [d.boom(t, -5, 36, 0.9) for t in (10.5, 11.0, 13.0)]  # yes, and in
+    d.boom(14.0, 0, 30, 1.8); d.cut(w, 14.0, 16.0, 20, gain=1, fade=(0.02, 0.02), hi=700, ride=[(14, -6), (15.6, 2), (16, 0)], room=-8); d.into(a, 16, 8, 1.5, -1)  # somebody is looking; down into the eye
 
 
 def main():
