@@ -191,6 +191,12 @@ TAKES = {
         "Hard hybrid film trailer percussion, enormous taiko ensemble, distorted sub bass stabs, metallic industrial hits, tight aggressive rhythm, low brass braams, staccato low strings, relentless, dark, physical, modern blockbuster action score, huge punch, instrumental."),
     "brickB": (40, 144, "D minor", "[Drop - beat starts on the first second] / [Break - silence and one heartbeat] / [Drop - heavier, all drums] / [End - hard stop]",
         "Aggressive cinematic breakbeat, live punchy drum kit through tape saturation, growling analog bass riff, dark orchestral stabs, stomps and concrete impacts, tense, confident, gritty, stylish heist and action film energy, loud and dry, instrumental."),
+    "notA": (32, 120, "E minor", "[Intro - muted bass and finger snaps, almost nothing] / [Break - silence and one low note] / [Drop - full groove at once, huge bass] / [Outro - one long low chord]",
+        "Sly minimal funk for a stylish heist film, dry close-miked drums, rubbery electric bass riff, muted guitar scratches, finger snaps, sudden silences, then a fat confident groove with baritone saxophone stabs, witty, cool, tight, a lot of space, premium film title music."),
+    "lookA": (32, 120, "A minor", "[Intro - tight percussion and one bass note] / [Build - more percussion, hypnotic pulse] / [Break - everything stops] / [Climax - four enormous hits, full band] / [Outro - percussion alone]",
+        "Hypnotic organic techno with real percussion, wooden blocks, palm muted plucked strings, congas, deep round sub bass on every beat, circling two note motif, slowly rising tension, precise, elegant, mesmerizing, cinematic, dry and close with a wide low end."),
+    "typeA": (32, 120, "F minor", "[Intro - three soft low piano notes and silence] / [Build - pulse grows, strings rise] / [Drop - immense low drop, full choir and drums] / [Outro - three soft notes alone]",
+        "Dark mesmerizing cinematic score for a mind-bending science fiction film, deep pulsing analog bass, ticking clock texture, slow rising string cluster, enormous sub drops, wide choir, awe and vertigo, minimal, tense, beautiful, modern, huge theatre sound."),
 }
 CUTS = {}
 
@@ -454,6 +460,33 @@ def _(d):
     d.cut("playSky-1", 0, 4, 0, gain=-3, hi=1200, fade=(0.02, 0.02), ride=[(0, -5), (4, 0)]); d.boom(4, 0); d.cut("playSky-1", 4, 8.5, 16, gain=1, ring=-8); d.boom(8.5, -2)  # it is day, and a thread snaps
     d.cut("playJump-1", 9, 10.95, 9, gain=0, ring=-14); d.cut("playJump-1", 11, 11.36, 38, gain=3, fade=(0.002, 0.08), ring=-8); d.cut("playSneak-1", 12, 15, 4, gain=-1)  # No.
     d.cut("playJump-1", 15, 20, 16, gain=1, ring=-10); d.boom(15, -3); d.cut("playSneak-1", 21, 24, 21, gain=-1); d.boom(24, -1); d.cut("playWin-1", 24, 29.98, 16, gain=2, ring=-10); d.cut("playSky-1", 30, 32.7, 32, gain=0, fade=(0.01, 1.2)); d.cut("playSky-1", 32.5, 34, 6.5, gain=-8, hi=1200, fade=(0.3, 0.02))
+
+
+@film("not", 14)
+def _(d):
+    a, z = "notA-1", "notA-2"  # 120, E minor. What is refused stops the band every time
+    d.cut(a, 0, 1.25, 0, gain=3, fade=(0.002, 0.012)); d.cut(a, 1.75, 2.13, 2, gain=3, fade=(0.002, 0.012)); d.cut(a, 2.5, 3.1, 3, gain=4, fade=(0.002, 0.012), ring=-14)
+    d.boom(3.5, -5, 40, 1.4); d.cut(a, 3.9, 5.25, 4.4, gain=1, fade=(0.05, 0.02)); [d.boom(t, -6 + 3 * i, 40 + 3 * i, 0.5) for i, t in enumerate((5.25, 5.5, 5.75))]; d.cut(a, 5.25, 6.25, 9.25, gain=2, fade=(0.004, 0.2)); d.into(z, 7, 16, 0.8, -4)  # one word less
+    d.boom(7, 2); d.cut(z, 7, 9.02, 16, gain=6, fade=(0.002, 0.02)); d.cut(z, 9, 10.5, 20, gain=6, fade=(0.02, 0.01), ring=-8); d.boom(8, -3, 38, 1); d.boom(9.2, -2, 36, 1.2)  # and in
+    d.boom(10.5, -4, 30, 1.6); d.boom(11.75, 0); d.cut(z, 11.75, 12.9, 22.25, gain=5, fade=(0.002, 0.7)); d.cut(z, 12.2, 14, 22.7, gain=4, hi=420, fade=(0.5, 0.05), ride=[(12.2, -2), (14, -8)]); d.into(a, 14, 0.02, 1.1, -7)  # somebody is looking; down into the eye
+
+
+@film("look", 14)
+def _(d):
+    a, z = "lookA-1", "lookA-2"  # 120, A minor
+    d.cut(a, 0, 0.5, 6, gain=-4, hi=700, fade=(0.02, 0.01)); d.boom(0.5, -3); d.cut(a, 0.5, 4.52, 0, gain=2, fade=(0.002, 0.02), ride=[(0.5, -2), (4.5, 1)]); d.boom(4.5, -3); d.cut(z, 4.5, 6.52, 8, gain=2, fade=(0.01, 0.02)); d.boom(6.5, -2); d.cut(z, 6.5, 8.5, 22, gain=3, fade=(0.01, 0.01), ring=-6, ride=[(6.5, 0), (8.5, 2)])  # follow it
+    d.boom(8.5, -3, 40, 1.6)  # it is gone, and nobody says anything
+    for i in range(6): t = 10.5 + i / 4; d.boom(t, 1 if i % 2 else 3, 38 if i % 2 else 50, 0.36); d.cut(z if i % 2 else "notA-2", t, t + 0.215, 16 if i % 2 else 16.02, gain=7, fade=(0.002, 0.03), ring=-15 if i < 5 else -5)  # as it was, as it is
+    d.cut(a, 12.25, 14, 28.25, gain=-3, hi=900, fade=(0.4, 0.01), ride=[(12.25, -5), (14, 0)]); d.boom(13.25, -4, 44, 0.8)
+
+
+@film("typing", 14)
+def _(d):
+    a, z = "typeA-1", "typeA-2"  # 120, F minor
+    d.cut(a, 0, 1.45, 8, gain=1, hi=300, fade=(0.01, 0.02), ring=-10); d.cut(a, 2.3, 4.2, 12, gain=2, hi=420, fade=(0.02, 0.02), ride=[(2.3, -2), (4.2, 2)]); d.boom(4.25, -4, 36, 1.2)  # is writing; is not; is writing; and has seen you
+    d.into(z, 7, 8.02, 1.6, 0); d.boom(5.75, -5, 40, 1); d.cut(a, 5.55, 7, 13.55, gain=1, fade=(0.1, 0.01), ride=[(5.55, -8), (7, 1)])
+    d.boom(7, 4); d.cut(z, 7, 8.74, 8, gain=6, fade=(0.002, 0.012)); d.boom(8.75, -6, 30, 0.3)  # what it is made of; and the light goes out
+    d.boom(8.96, 3); d.cut(z, 8.96, 12.4, 16, gain=6, fade=(0.01, 1.3), ring=-10, ride=[(8.96, 0), (10.8, 0), (12.2, -7)]); d.cut(a, 11.6, 14, 24, gain=1, hi=300, fade=(1, 0.02))
 
 
 def main():
