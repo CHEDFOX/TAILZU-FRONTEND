@@ -20,10 +20,6 @@ export function setRegisteredBlocks(names: readonly string[]): void {
   registered = [...names];
 }
 
-/** The names that registered, whatever the kill switches say about them right now. */
-export function registeredNames(): readonly string[] {
-  return registered;
-}
 
 /**
  * What this client declares: registered, less safe mode and `sdui.off` (SPEC 5.3). Asked again every time,

@@ -5,7 +5,7 @@
  *
  * Reads two things, read only: daily step totals and workouts (kind, minutes). Nothing is written to Health, and no background
  * delivery is set up: this file never calls configureBackgroundTypes, enableBackgroundDelivery or subscribeToChanges
- * (permsScan.test.ts scans for them). The rules and tables are in healthCore.ts.
+ *. The rules and tables are in healthCore.ts.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";

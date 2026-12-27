@@ -81,4 +81,3 @@ export const GESTURE_SPEC = Object.freeze({
   off: "the node draws, and takes no finger",
 } as const);
 
-export type GestureSpec = typeof GESTURE_SPEC;

@@ -13,7 +13,7 @@
  *      where the person picks a bot or Ask. Nothing survived: say so.
  *
  * Free of react-native (useShareIn.ts wires it), so it is tested on its own
- * (shareIn.test.ts).
+ *.
  */
 import type { SharedBatch, SharedItem } from "../../modules/tulmi-share";
 

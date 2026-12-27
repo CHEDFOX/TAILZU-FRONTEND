@@ -1,7 +1,7 @@
 /**
  * THE OUTBOX: asks typed while offline, kept on the phone and sent once the connection is back (the server's shared/types/sdui.ts 3e,
  * docs/bots-app.md "Offline"). Free of react-native: storage, the network, the clock and ids are handed in (outbox.ts does that), so every
- * rule is tested on its own (outboxCore.test.ts).
+ * rule is tested on its own.
  *
  *   add      an ask is kept with an id of its own and the time it was typed, after the others. `sub` gets "{time}" filled in ("9:38").
  *   flush    online, the waiting ones go IN ORDER, one at a time, as POST `path` with the body and { clientId: id, typedAt }. The server

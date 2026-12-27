@@ -7,7 +7,7 @@
  *
  * Which means a player with a scrubber, a time, a title and a pause button is a screen, not an app update.
  */
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import type { CompProps } from "./props";

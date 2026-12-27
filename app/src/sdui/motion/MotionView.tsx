@@ -50,7 +50,6 @@ export interface MotionHost {
 }
 
 /** At most this many springs in one node's motion. Compiling hands out the slots (motionCore.MAX_SPRINGS). */
-export { MAX_SPRINGS } from "./motionCore";
 
 /**
  * HOW MANY ANIMATED NODES ARE ALIVE, against SPEC 5.1's 64. One count for the launch, because the limit is
@@ -61,11 +60,7 @@ export { MAX_SPRINGS } from "./motionCore";
  */
 const liveNodes = new LiveCount(MOTION_LIMITS.nodes);
 
-/** How many animated nodes are alive. For the handshake and for the tests. */
-export function liveMotionNodes(): number { return liveNodes.live; }
 
-/** Forget the count: a sign-out, safe mode, a test. */
-export function resetMotionCount(): void { liveNodes.reset(); }
 
 // ===================================================================== compiling, once per screen
 

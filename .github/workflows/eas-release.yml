@@ -71,8 +71,8 @@ concurrency:
   group: eas-release-${{ github.ref }}
   cancel-in-progress: false # never cancel a store build mid-flight
 
-env:
-  EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+permissions:
+  contents: read
 
 jobs:
   gate:
@@ -81,6 +81,8 @@ jobs:
       ok: ${{ steps.gate.outputs.ok }}
     steps:
       - id: gate
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
             echo "::notice::No EXPO_TOKEN secret, so nothing was released. Add it in repo settings to release from here."
@@ -110,25 +112,33 @@ jobs:
 
       - name: Token and project
         working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx eas-cli@latest whoami
-          npx eas-cli@latest project:info
+          npx eas-cli@28.5.0 whoami
+          npx eas-cli@28.5.0 project:info
 
       - name: Update channel
         working-directory: app
-        run: npx eas-cli@latest channel:view production --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@28.5.0 channel:view production --non-interactive
 
       - name: Last store builds
         working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx eas-cli@latest build:list --limit 4 --json --non-interactive | node -e '
+          npx eas-cli@28.5.0 build:list --limit 4 --json --non-interactive | node -e '
             let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
               for (const b of JSON.parse(s)) console.log([b.platform, b.status, b.appVersion + " (" + b.appBuildVersion + ")", b.runtimeVersion, b.channel, b.createdAt].join("  "));
             });'
 
       - name: The update would bundle
         working-directory: app
-        run: npx eas-cli@latest env:exec production "npx expo export --platform ios --platform android --output-dir $RUNNER_TEMP/export" --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@28.5.0 env:exec production "npx expo export --platform ios --platform android --output-dir $RUNNER_TEMP/export" --non-interactive
 
       - name: Android toolchain
         run: |
@@ -243,8 +253,9 @@ jobs:
         working-directory: app
         # Through env, never pasted into the script: both are free text.
         env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MSG: ${{ github.event_name == 'push' && github.event.head_commit.message || inputs.message }}
-        run: npx eas-cli@latest update --channel production --environment production --platform all --message "${MSG%%$'\n'*}" --non-interactive
+        run: npx eas-cli@28.5.0 update --channel production --environment production --platform all --message "${MSG%%$'\n'*}" --non-interactive
 
       - name: What went out
         if: steps.native.outputs.send != 'false'
@@ -286,7 +297,9 @@ jobs:
       - name: Build on Expo's cloud, then TestFlight
         if: inputs.builder == 'expo'
         working-directory: app
-        run: npx eas-cli@latest build --platform ios --profile production --non-interactive --no-wait --auto-submit
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@28.5.0 build --platform ios --profile production --non-interactive --no-wait --auto-submit
 
       # App Store Connect takes only builds made with Xcode 26 or later.
       - name: Xcode 26
@@ -300,14 +313,16 @@ jobs:
       - name: Build on this runner
         if: inputs.builder == 'github'
         working-directory: app
-        run: npx eas-cli@latest build --platform ios --profile production --local --non-interactive --output "$RUNNER_TEMP/tailzu.ipa"
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@28.5.0 build --platform ios --profile production --local --non-interactive --output "$RUNNER_TEMP/tailzu.ipa"
 
       - uses: actions/upload-artifact@v4
         if: inputs.builder == 'github'
         with:
           name: tailzu-ios
           path: ${{ runner.temp }}/tailzu.ipa
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
 
   ios-submit:
@@ -336,9 +351,11 @@ jobs:
         working-directory: app
         # On failure the full eas error sits on Expo's log host, outside this
         # run, so the key lines are echoed as a GitHub error annotation too.
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -o pipefail
-          if npx eas-cli@latest submit --platform ios --profile production --path "$RUNNER_TEMP/tailzu.ipa" --non-interactive 2>&1 | tee "$RUNNER_TEMP/submit.log"; then
+          if npx eas-cli@28.5.0 submit --platform ios --profile production --path "$RUNNER_TEMP/tailzu.ipa" --non-interactive 2>&1 | tee "$RUNNER_TEMP/submit.log"; then
             exit 0
           fi
           msg=$(grep -iE "error|fail|credential|api key|authenticat|unable|invalid|provide|not found" "$RUNNER_TEMP/submit.log" | tail -n 6 | tr '\n' ' ' | cut -c1-900)
@@ -372,7 +389,9 @@ jobs:
       - name: Build on Expo's cloud
         if: inputs.builder == 'expo'
         working-directory: app
-        run: npx eas-cli@latest build --platform android --profile production --non-interactive --no-wait
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@28.5.0 build --platform android --profile production --non-interactive --no-wait
 
       - uses: actions/setup-java@v4
         if: inputs.builder == 'github'
@@ -383,7 +402,9 @@ jobs:
       - name: Build on this runner
         if: inputs.builder == 'github'
         working-directory: app
-        run: npx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$RUNNER_TEMP/tailzu.aab"
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@28.5.0 build --platform android --profile production --local --non-interactive --output "$RUNNER_TEMP/tailzu.aab"
 
       # Download it from this run's page and upload it in Play Console.
       - uses: actions/upload-artifact@v4
@@ -391,5 +412,5 @@ jobs:
         with:
           name: tailzu-android
           path: ${{ runner.temp }}/tailzu.aab
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error

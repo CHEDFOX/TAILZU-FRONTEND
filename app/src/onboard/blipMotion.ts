@@ -2,7 +2,7 @@
  * BLIP'S MOTION: HOW HE WALKS, HOPS, LANDS, AND WHEN HE DOES NONE OF THAT.
  *
  * The numbers are the approved prototype's, unchanged, and each is named here
- * so the test can hold them (blipMotion.test.ts) and the desktop can be held to
+ * so the test can hold them and the desktop can be held to
  * the same ones:
  *
  *   - Content glides ~380 ms from first move to last (26 px, 230 out, 320 in
@@ -27,10 +27,6 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 // --- The numbers ------------------------------------------------------------
 
-/** The content glide between steps, in px and ms. */
-export const GLIDE = { slide: 26, outMs: 230, inMs: 320, inDelayMs: 60 } as const;
-/** The same, for someone who asked the phone for less motion: a fade, no travel. */
-export const GLIDE_REDUCED = { slide: 0, outMs: 260, inMs: 260, inDelayMs: 0 } as const;
 /** Every glide, in and out, forward and back, runs on this one curve. */
 export const EASE = [0.32, 0.72, 0, 1] as const;
 

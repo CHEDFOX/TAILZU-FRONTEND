@@ -10,7 +10,7 @@
  *
  * So the sign-in gate may ask "are these ready?" and wait, for at most as long
  * as the server says (onboard.fontWaitMs, 600 by default). This is the whole of
- * the rule, free of React Native so it is tested on its own (fontGate.test.ts):
+ * the rule, free of React Native so it is tested on its own:
  *
  *   - a face that is loading is waited for;
  *   - a face that is already loaded, never asked for, or that failed, is not;

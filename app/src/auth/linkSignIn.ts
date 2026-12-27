@@ -15,8 +15,6 @@ import { supabaseAuth } from "./supabaseClient";
 import { getBaseUrl } from "../storage";
 import { makeRedeemer, mintState, newPending, withState } from "./linkState";
 
-export type { RedeemResult } from "./linkState";
-
 // AsyncStorage, not memory: Android may kill the app while the browser is in
 // front, and the link then arrives on a cold start. Not SecureStore either —
 // a state is a nonce, not a secret, and one that outlived an uninstall in the

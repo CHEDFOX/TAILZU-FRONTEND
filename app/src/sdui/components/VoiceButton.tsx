@@ -82,6 +82,9 @@ export const VoiceButton = ({ node, props, style, store, fire, children }: CompP
   useEffect(() => () => {
     if (statePath && store.get(statePath) !== "idle") store.set(statePath, "idle");
   }, [statePath, store]);
+  // The button went: a start still waiting for the permission or the recorder must not open the microphone.
+  const gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
   useEffect(() => () => {
     if (recordingRef.current) {
       try { live.current.session?.cancel(); } catch { /* already gone */ }
@@ -98,6 +101,7 @@ export const VoiceButton = ({ node, props, style, store, fire, children }: CompP
         return;
       }
       const { url, token } = await api.streamConfig();
+      if (gone.current) return;
       live.current.committed = "";
       setRecording(true);
       const write = (text: string) => {
@@ -113,7 +117,10 @@ export const VoiceButton = ({ node, props, style, store, fire, children }: CompP
           },
           onError: (m, failure) => {
             fire("onError", streamErrorMessage(m, failure.code, { permission: errPermission, other: errMic }));
+            const s = live.current.session;
             endLive();
+            // An error does not close the stream by itself: the microphone is let go of here.
+            try { s?.cancel(); } catch { /* already gone */ }
           },
           onClosed: async () => {
             endLive();
@@ -166,6 +173,7 @@ export const VoiceButton = ({ node, props, style, store, fire, children }: CompP
       }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
+      if (gone.current) { recorder.stop().catch(() => {}); return; }
       recorder.record();
       setRecording(true);
     } catch (e) {
@@ -212,6 +220,7 @@ export const VoiceButton = ({ node, props, style, store, fire, children }: CompP
         if (!perm.granted) { fire("onError", errPermission); return false; }
         await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
         await recorder.prepareToRecordAsync();
+        if (gone.current) { recorder.stop().catch(() => {}); return false; }
         return true;
       } catch (e) {
         failWith(e, errMic);

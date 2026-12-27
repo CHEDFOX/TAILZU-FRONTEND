@@ -106,7 +106,7 @@ export function LiveView({ props, style, store, fire }: CompProps) {
           ref={ref}
           source={source.kind === "html" ? { html: source.html, baseUrl: source.baseUrl } : { uri: source.url }}
           style={{ flex: 1, backgroundColor: "transparent", opacity: phase === "ready" ? 1 : 0 }}
-          originWhitelist={["http://*", "https://*", "data:*", "about:*", "blob:*"]}
+          originWhitelist={["*"]}
           incognito
           javaScriptEnabled
           javaScriptCanOpenWindowsAutomatically={false}

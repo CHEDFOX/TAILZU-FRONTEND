@@ -231,7 +231,7 @@ export const supabaseAuth = {
    */
   startAutoRefresh: () => supabase.auth.startAutoRefresh(),
   getUser: () => supabase.auth.getUser(),
-  signOut: () => supabase.auth.signOut(),
+  signOut: () => signOutHere(),
   /**
    * Forget the session on THIS DEVICE only, without calling the server.
    *
@@ -242,10 +242,22 @@ export const supabaseAuth = {
    * signed in on another device that has nothing to do with this reinstall.
    * A plain signOut() would revoke those too.
    */
-  clearLocalSession: () => supabase.auth.signOut({ scope: "local" }),
+  clearLocalSession: () => signOutHere("local"),
   onAuthStateChange: (cb: (event: string, session: Session | null) => void) =>
     supabase.auth.onAuthStateChange(cb),
 };
+
+/**
+ * Signed out on this phone whatever the network does. Supabase asks its server first and keeps the session when that fails, so offline
+ * "Sign out" left the person signed in, with their account open to whoever holds the phone next. The session's own removal is what
+ * tells the app (SIGNED_OUT), so everything else is cleared as always; the server's copy ends by itself.
+ */
+export async function signOutHere(scope?: "local"): Promise<{ error: null }> {
+  let failed = false;
+  try { failed = !!(await supabase.auth.signOut(scope ? { scope } : undefined)).error; } catch { failed = true; }
+  if (failed) await (supabase.auth as unknown as { _removeSession(): Promise<void> })._removeSession();
+  return { error: null };
+}
 
 /** The current access token (Supabase JWT) for API/WS auth, or null. */
 export async function getSupabaseAccessToken(): Promise<string | null> {

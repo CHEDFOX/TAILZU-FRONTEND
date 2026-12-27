@@ -1,6 +1,6 @@
 /**
  * WHICH OF THE NEW ABILITIES THIS BINARY HAS (perms/SPEC.md 5.2; build 8.9.1's additions in docs: perms2 9.2). Free of
- * react-native, so the rule is tested on its own (permCaps.test.ts). A name is said only when the native function behind it is
+ * react-native, so the rule is tested on its own. A name is said only when the native function behind it is
  * really there, so an over-the-air update that reaches an older binary says none of them and the server draws none of the buttons.
  *
  * Build 8.9.1 adds a second test for the same reason, read from the binary itself: `tulmi-perms.abilities()` says whether this

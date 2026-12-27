@@ -3,7 +3,7 @@
  * build 8.9.1).
  *
  * Pure: no react-native, no native module, so every rule is tested in Node
- * (androidCalendarCore.test.ts). `src/device/calendar.ts` calls `calendarReady` below in its
+ *. `src/device/calendar.ts` calls `calendarReady` below in its
  * `Platform.OS === "android"` branch and reads the busy times through the native
  * `calendarBusy(fromMs, toMs, max)`, which on Android is
  * `modules/tulmi-perms/android/.../TulmiCalendarRead.kt` and answers the SAME shape as the iPhone's
@@ -24,10 +24,6 @@ import { READ_CALENDAR, answer, held, type AndroidAsk, type AndroidPerm } from "
 
 export { READ_CALENDAR };
 
-/** The server's and the Kotlin's caps (SPEC 2.4, 2.5), for the screens' own words. */
-export const MAX_BUSY_BLOCKS = 300;
-/** The window the card promises: the next two weeks. */
-export const BUSY_DAYS = 14;
 
 /** The Android permission as PermissionsAndroid can report it. */
 export type CalPerm = AndroidPerm;

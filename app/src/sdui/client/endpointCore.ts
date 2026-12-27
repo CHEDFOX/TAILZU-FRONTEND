@@ -1,6 +1,6 @@
 /**
  * THE RULES BEHIND callEndpoint's NEW OPTIONS (pure SPEC 2.10). Free of react-native and of the network, so each rule is tested
- * on its own (endpointCore.test.ts). endpoint.ts wires them to fetch and XMLHttpRequest.
+ * on its own. endpoint.ts wires them to fetch and XMLHttpRequest.
  *
  *   retry      `{ times, backoff }`: how many more tries after the first, and the wait between them ("exp" 0.5 s doubling to 8 s,
  *              "fixed" 1 s, or a number of ms). Only failures that may pass are retried (no network, 408, 429, 5xx); a 4xx the
@@ -11,7 +11,6 @@
  *   progress   `progressInto`: a state path that gets `{ loaded, total, pct }`, at most every 100 ms, always the last one.
  *   multipart  files from this phone (file:, content:, ph: and asset-library addresses only, never a web address) plus text fields.
  */
-import { isBackendPath } from "../../security.ts";
 
 /** Numbers here are the limits of pure SPEC 5.1 and 2.10, written out so this file needs nothing from the kernel. */
 export const ENDPOINT_LIMITS = Object.freeze({
@@ -55,10 +54,6 @@ export function safeStatePath(p: unknown): p is string {
   return segs.every((s) => SEGMENT.test(s) && !UNSAFE.has(s));
 }
 
-/** The one path rule for every network helper of the data block: relative, under /v1/, our origin only. */
-export function pinned(path: unknown): path is string {
-  return isBackendPath(path);
-}
 
 const clampInt = (n: unknown, lo: number, hi: number, d: number): number => {
   const v = Number(n);

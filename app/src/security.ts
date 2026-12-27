@@ -3,7 +3,7 @@
  *
  * Every check that stands between a string and a request, a browser or the
  * user's token lives here, free of react-native so each one is tested on its
- * own (security.test.ts). The server is trusted to write screens; these are
+ * own. The server is trusted to write screens; these are
  * the lines a screen, a link from anywhere on the internet, or a value typed
  * into the developer's connection screen still cannot cross.
  */

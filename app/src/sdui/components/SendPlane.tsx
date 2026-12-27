@@ -17,7 +17,7 @@
  * Reduce Motion, the server's `sdui.motion` switch and safe mode (safety.ts motionMode) all mean the same here: the plane
  * is simply there, and a send is sent at once.
  */
-import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Pressable } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { motionMode } from "../safety";
