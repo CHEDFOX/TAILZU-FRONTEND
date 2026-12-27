@@ -179,6 +179,10 @@ TAKES = {
         "Modern flamenco meets deep house for a stylish film, fast percussive nylon guitar, tight syncopated palmas hand claps, cajon, huge warm sub bass, crisp four on the floor kick, bold trumpet stabs, sun-baked, proud, irresistible forward motion, elegant, cinematic."),
     "helloB": (36, 120, "E minor", "[Intro - bass guitar riff alone] / [Drop - full band at once] / [Break - claps and percussion] / [Climax - horns and drums] / [Outro - last chord]",
         "Punchy desert funk for a bold feature film opening, dry live drums with a fat snare, driving picked bass guitar, twangy baritone guitar riff, congas and hand claps, tight horn section hits, hot, cool-headed, swaggering, big and wide, cinematic energy."),
+    "watchA": (40, 120, "D minor", "[Intro - pizzicato strings and one low drum] / [Drop - full drums and strings at once] / [Build - faster, brass rising] / [Climax - whole orchestra and drums] / [Outro - one long chord]",
+        "Bold modern film score with swing and danger, driving live breakbeat drums, deep upright bass riff, short biting string ostinato, low brass hits, big hand drums, a wide choir at the climax, sly, elegant, unstoppable, huge cinema sound."),
+    "watchB": (40, 120, "D minor", "[Intro - muted bass riff and finger snaps] / [Drop - full band at once] / [Break - drums alone] / [Climax - soaring strings over the beat] / [Outro - one long chord]",
+        "Cinematic big beat for a stylish title sequence, thick dry drums, growling analog bass line, tense staccato violins, baritone saxophone riff, then soaring wide strings, dark, confident, energetic, nocturnal, premium film trailer."),
 }
 CUTS = {}
 
@@ -383,6 +387,16 @@ def _(d):
     d.cut(a, 10, 13.52, 22, gain=1, hi=620, fade=(0.6, 0.02), ring=-10)  # in a phone, in a quiet room
     d.cut(a, 13.5, 16.36, 1.5, gain=3, lo=180, fade=(0.004, 0.03), ride=[(13.5, -3), (16.3, 1)], ring=-6)  # on the palm of a hand
     d.boom(16.7, -5, 52, 0.5); d.into(a, 18.5, 16, 1.4, -13)  # and in
+
+
+@film("watch", 24)
+def _(d):
+    a, b = "watchA-2", "watchA-1"  # 120: a beat is half a second
+    d.cut(a, 0, 4, 4, gain=2, fade=(0.003, 0.01)); d.boom(0.5, -6, 50, 0.5); [d.boom(t, g, 44, 0.45) for t, g in ((2, -7), (2.5, -4), (3, -1))]  # a finger, and somebody who will not have it
+    d.boom(4, 1); d.cut(a, 4, 9.02, 8, gain=5, fade=(0.003, 0.03), ride=[(4, 0), (7.6, 0), (8.3, -4)], ring=-7)  # it writes; and all of them; and they have seen you
+    d.boom(10, 2); d.cut(b, 10, 14.02, 20, gain=5, fade=(0.002, 0.02))  # you may turn the page
+    d.boom(14, 1); d.cut(a, 14, 18.05, 16, gain=5, fade=(0.003, 0.04), ride=[(14, 0), (16.6, 0), (17.4, -3)], ring=-6); d.boom(16, -1, 30, 2)  # the hill
+    d.cut(a, 18, 20, 32, gain=4, fade=(0.02, 0.005)); d.boom(20, 2, 34, 1.2); d.cut(a, 20, 22.6, 34, gain=5, fade=(0.002, 0.7), ride=[(20, 0), (21.4, 0), (22, -4)], ring=-4); d.boom(21, -2, 46, 0.7); d.into(a, 24, 4, 1.5, -7)  # and one for you
 
 
 # The playful ones (render.mjs --play). They are all in D minor and at 120, so one can be cut into another on any beat.
