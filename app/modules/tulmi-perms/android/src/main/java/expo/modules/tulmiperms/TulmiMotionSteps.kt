@@ -187,8 +187,7 @@ object TulmiMotionSteps {
 
   /**
    * The ledger after one reading of `counter` on local day `day`, with the phone's boot count.
-   * Pure, so the same rules are mirrored and tested in `src/device/androidMotionCore.ts`
-   * (`foldCounter`) and in `src/test/.../TulmiMotionStepsTest.kt`.
+   * Pure, and mirrored in `src/device/androidMotionCore.ts` (`foldCounter`): change both together.
    *
    * A DAY IS CLOSED AT ITS OWN LAST READ. `atLast` is the steps credited to `prev.day` up to the
    * last read of it, and that is the figure the day keeps. What the counter did between that read

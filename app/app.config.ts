@@ -818,8 +818,7 @@ const config: ExpoConfig = {
     // squircle, teardrop) and shows only the middle 72/108 of the canvas.
     //
     // The icon is the bot's head in deep black with its red visor, on a lighter
-    // black (tools/media/brand/visor-icon: gen.mjs draws every layer and writes
-    // these files). The head is lit from the upper left (white highlights over
+    // black (these files are its layers). The head is lit from the upper left (white highlights over
     // the black; the black itself is never lightened), so it reads as round and
     // glossy. The face is bigger than the icon, its sides, ears and chin
     // off the edges, and the right antenna off the right edge before its tip;
