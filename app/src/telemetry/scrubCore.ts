@@ -1,5 +1,5 @@
 /**
- * WHAT NEVER GOES TO SENTRY (perms/SPEC.md 4.6, rule 7; docs: perms2 12). Pure, so it is tested in Node (scrubCore.test.ts).
+ * WHAT NEVER GOES TO SENTRY (perms/SPEC.md 4.6, rule 7; docs: perms2 12). Pure, so it is tested in Node.
  *
  * Health numbers and the area the phone named must not ride along on a crash report: not in a request body, a breadcrumb, or an
  * extra. The health POST goes to /v1/bots/<slug>/health/days, and the health.sync action carries the same days; both are cut here.

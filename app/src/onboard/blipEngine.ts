@@ -9,9 +9,8 @@
  * still while the app changes trees, let go when it settles.
  *
  * It touches the outside only through `io`: words, confetti, fades and timers
- * are things it asks for, not things it does. That is what lets
- * blipEngine.test.ts run a whole onboarding (arrive, walk, land, scroll, change
- * pose, be let go) against a scripted clock, with no phone and no Skia.
+ * are things it asks for, not things it does. It needs no
+ * phone and no Skia.
  *
  * Coordinates are the overlay's own: a spot's rect is relative to its step's
  * scroll content, so a spot's place on screen is the stage's corner (less the

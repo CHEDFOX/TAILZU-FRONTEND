@@ -1,6 +1,6 @@
 /**
  * Text format "elapsed" (BOT_CALL_CAPABILITY): how long since a start time, as a call shows it ("On a call · 0:12"). Free of
- * react-native, so the rule is tested on its own (elapsedCore.test.ts); Text.tsx ticks it every second.
+ * react-native, so the rule is tested on its own; Text.tsx ticks it every second.
  */
 
 /** A start time as ms: a number (or numeric string) is epoch ms, anything else is read as ISO; NaN when it is neither. */

@@ -1,5 +1,5 @@
 /**
- * "ADD FROM CONTACTS", THE RULES (perms/SPEC.md 3). Pure, so it is tested in Node (contactCore.test.ts).
+ * "ADD FROM CONTACTS", THE RULES (perms/SPEC.md 3). Pure, so it is tested in Node.
  *
  * The system's own contact picker runs outside the app and hands back the ONE email the person tapped. No permission, no card,
  * and the address book is never read. Only that email reaches state, and nothing is sent until the person taps Send.

@@ -1,6 +1,6 @@
 /**
  * THE LIVE VIEW'S RULES (LiveView.tsx; the server's shared/types/sdui.ts 3e): what a running page may be loaded from, where it may go, and
- * what it may say to the app. Free of react-native, so each rule is tested on its own (liveViewRules.test.ts).
+ * what it may say to the app. Free of react-native, so each rule is tested on its own.
  *
  *   source     `url`: http, https, data: or about: only, never with a name and password in it. `html`: the page the server wrote, run as
  *              `origin` when that is an https origin (the viewer it frames accepts only its own parents), else as an opaque origin.

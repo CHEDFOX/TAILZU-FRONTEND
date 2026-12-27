@@ -439,8 +439,3 @@ export function compileGestures(raw: unknown, d: GestureDefaults = GESTURE_DEFAU
   return { list: claimOrder(list), bad };
 }
 
-/** True when a node's gestures move a value a finger follows, which is the only reason to keep shared values. */
-export function needsValues(list: readonly Gesture[]): boolean {
-  for (const g of list) if (g.into) return true;
-  return false;
-}

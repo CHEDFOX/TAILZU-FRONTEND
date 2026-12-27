@@ -234,10 +234,8 @@ most it would save is one turn call per phone, once.
 
 | Part | File |
 |---|---|
-| The rules: phases, the words kept, the throttle, the timers, the echo-canceller list, which screen holds the call | `app/src/sdui/voice/callRealtimeCore.ts` (+ `.test.ts`) |
+| The rules: phases, the words kept, the throttle, the timers, the echo-canceller list, which screen holds the call | `app/src/sdui/voice/callRealtimeCore.ts` |
 | The microphone, the connection, the screen's actions (`voiceCall`, `voiceCallSet`) | `app/src/sdui/voice/callRealtime.ts` |
-| That no file imports the live client | `app/src/sdui/voice/callRealtime.imports.test.ts` |
-| That one microphone opens at a time: End mid-open, two taps, the warm-up still opening; and that leaving the app mid-connect parks the call, a brief `disconnected` does not end it, and the phone's backstop is counted from `ready` | `app/src/sdui/voice/callRealtime.turns.test.ts` (the phone stood in for) |
 | The phone's audio for a call: speaker, focus, interruptions | `app/modules/tulmi-stream` (`callAudio`), in both native modules |
 | The echo canceller, chosen at the start of the app (Android) | `app/modules/tulmi-stream/android/.../CallAec.kt`, `TulmiStreamPackage.kt` (`android/consumer-rules.pro` keeps the class it names) |
 | What the binary promises the server (`realtimeCall` → `VoiceRealtime`) | `app/src/device/binaryCore.ts`, the bridge's `binaryFeatures` |
@@ -251,8 +249,8 @@ build and nowhere else. The same JavaScript still reaches binaries made before
 it, so:
 
 - the one `require` of the client sits behind the binary's own feature
-  (`realtimeCall`) and inside try/catch, and `callRealtime.imports.test.ts`
-  fails the build if any file imports it instead;
+  (`realtimeCall`) and inside try/catch, and no file
+  may import it instead;
 - an older binary says no `realtimeCall`, so the server never sends it the call's
   actions at all and keeps today's turn-by-turn call;
 - anything that throws — no client, no microphone, a server that says no — runs

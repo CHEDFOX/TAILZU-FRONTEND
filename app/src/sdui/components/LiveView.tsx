@@ -106,7 +106,7 @@ export function LiveView({ props, style, store, fire }: CompProps) {
           ref={ref}
           source={source.kind === "html" ? { html: source.html, baseUrl: source.baseUrl } : { uri: source.url }}
           style={{ flex: 1, backgroundColor: "transparent", opacity: phase === "ready" ? 1 : 0 }}
-          originWhitelist={["http://*", "https://*", "data:*", "about:*", "blob:*"]}
+          originWhitelist={["*"]}
           incognito
           javaScriptEnabled
           javaScriptCanOpenWindowsAutomatically={false}
@@ -120,6 +120,8 @@ export function LiveView({ props, style, store, fire }: CompProps) {
           thirdPartyCookiesEnabled={false}
           geolocationEnabled={false}
           mediaCapturePermissionGrantType="deny"
+          // A video plays where it is on the page, not full screen over the app; it still starts only at a tap.
+          allowsInlineMediaPlayback
           setBuiltInZoomControls={false}
           onShouldStartLoadWithRequest={(req) => {
             const d = decideNav({ source, url: req.url, topFrame: req.isTopFrame !== false, settled: settled.current });

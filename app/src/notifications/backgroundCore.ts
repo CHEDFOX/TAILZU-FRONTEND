@@ -1,6 +1,6 @@
 /**
  * WHAT A SILENT PUSH SAYS, THE RULES (backgroundTask.ts runs them in the app's JavaScript with no window). Free of react-native, so
- * each is tested on its own (backgroundCore.test.ts).
+ * each is tested on its own.
  *
  * Two kinds of data push wake the app without showing anything, and both are only ever NUDGES to something this phone already knows
  * how to do, never instructions: the server cannot make the phone do a new thing, only do an old thing now.
@@ -80,8 +80,6 @@ export function payloadData(payload: unknown): Record<string, unknown> | null {
   return typeof payload.kind === "string" ? payload : null;
 }
 
-/** A press on a notification's button, not a data push. */
-export const isPress = (payload: unknown): boolean => isObj(payload) && "actionIdentifier" in payload;
 
 export type Nudge =
   | { kind: "looks"; v: number | null }

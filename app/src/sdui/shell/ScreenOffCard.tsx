@@ -9,7 +9,7 @@
  * It is the last thing between the person and a blank page, so it depends on almost nothing: no theme means plain
  * literal colours, and nothing here can throw.
  */
-import React, { useContext } from "react";
+import { useContext } from "react";
 import { Pressable, Text, View, type TextStyle } from "react-native";
 import { ThemeContext } from "../theme/ThemeContext";
 import { typeRole } from "../theme/typeRole";

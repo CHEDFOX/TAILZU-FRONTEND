@@ -59,8 +59,6 @@ export interface Floor {
   motion: MotionMode;
 }
 
-/** Defaults that change nothing: no safe mode, nothing switched off, motion as it always was. */
-export const OPEN_FLOOR: Floor = { safe: false, off: [], motion: "on" };
 
 /**
  * BLOCK NAMES `sdui.off` MAY CARRY, beside node types and screen ids.

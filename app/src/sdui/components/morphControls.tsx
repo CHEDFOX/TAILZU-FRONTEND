@@ -234,6 +234,9 @@ export const VoiceToggle = ({ node, props, store, fire }: CompProps) => {
       recorder.stop().catch(() => {});
     }
   }, [recorder]);
+  // The toggle went: a start still waiting for the permission or the recorder must not open the microphone, nor say that it failed.
+  const gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
 
   // What a failure says. These, and the server's own sentences for a refused
   // request (HttpError), are the ONLY words a failure shows. There used to be
@@ -272,6 +275,7 @@ export const VoiceToggle = ({ node, props, store, fire }: CompProps) => {
       if (!perm.granted && perm.canAskAgain) {
         perm = await AudioModule.requestRecordingPermissionsAsync();
       }
+      if (gone.current) { micRecordingActive = false; return; }
       if (!perm.granted) {
         micRecordingActive = false;
         fire("onError", perm.canAskAgain ? errPermission : errPermissionSettings);
@@ -279,6 +283,7 @@ export const VoiceToggle = ({ node, props, store, fire }: CompProps) => {
       }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
+      if (gone.current) { micRecordingActive = false; recorder.stop().catch(() => {}); return; }
       recorder.record();
       setRecording(true);
       store.set("recording", true);
@@ -289,6 +294,7 @@ export const VoiceToggle = ({ node, props, store, fire }: CompProps) => {
       // nothing here touches the network), keep the real error in the log,
       // and release the lock so the button isn't wedged after one failure.
       micRecordingActive = false;
+      if (gone.current) return;
       // eslint-disable-next-line no-console
       console.warn("[Tailzu][mic] start failed:", errorDetail(e));
       fire("onError", errMic);

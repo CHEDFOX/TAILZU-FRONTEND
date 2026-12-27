@@ -151,6 +151,8 @@ export const CORE_COMPONENTS = [
    * screen's state; the Offline page in place of Home while offline, and the line over the others. types.ts 3e.
    */
   "LiveView", "Outbox",
+  /** A LiveView plays a video where it is on the page (allowsInlineMediaPlayback), as the editor by hand shows one. types.ts 3e. */
+  "LiveViewInline",
   /**
    * A real site, signed in on this phone in a WebView that keeps it, and read here (SiteView.tsx, siteViewCore.ts):
    * the server draws the site's own sign-in with it, and unseen reads of a connected site, only for a build that says
@@ -176,6 +178,11 @@ export const CORE_COMPONENTS = [
    * The server names Facebook only to a build that says this: one before it draws nothing then.
    */
   "SiteViewSocial",
+  /**
+   * NOT A COMPONENT: a SiteView that does a thing on the site while they watch (mode "act", SiteView.tsx): the page is looked at, our
+   * API says the one next step, it is run, and the page is looked at again. JavaScript alone, so an update brings it.
+   */
+  "SiteViewAct",
   /**
    * NOT A COMPONENT — pull to refresh with a bot in it (types.ts PULL_BOT_CAPABILITY): a screen's `pullBot` turns it on
    * for the top, the bottom or both of its Screen (PullBot.tsx, pullBotCore.ts). The server sends it only to a bundle

@@ -1,7 +1,5 @@
 # X0 Bot app — architecture
 
-> **Before you start:** read `WORKING-ON.md` in the repo root. It says what other sessions are building right now and which
-> files they hold. Add your own item when you start something big, and remove it when it lands.
 > Building a screen, a visual or anything the app draws? Read `TAILZU-BACKEND/docs/renderer.md` first: build it as server
 > data with the existing blocks and catalogs, not as a new client component.
 
@@ -105,8 +103,6 @@ src/
 └─ telemetry/             Sentry, PostHog analytics, Meta ads
 ```
 
-Tests sit beside their modules as `*.test.ts` (Node's test runner over the pure `*Core.ts` modules and helpers).
-
 ## Where to find X
 
 | Looking for | Go to |
@@ -128,6 +124,7 @@ Tests sit beside their modules as `*.test.ts` (Node's test runner over the pure 
 | Plan Ease's call as a live conversation (`voiceCall`, `voiceCallSet`; capability `VoiceRealtime`, a store build only): one WebRTC connection from the phone straight to the voice service, our server doing the handshake with its own key and holding the session beside it, the data channel read only | `sdui/voice/callRealtime.ts` (the microphone, the connection, the screen's actions; the one guarded `require` of `react-native-webrtc`), `callRealtimeCore.ts` (phases, the words kept, the write throttle, the timers, the echo-canceller list, which screen holds the call) + `.test.ts`, `callRealtime.imports.test.ts` (no file imports the client), `callRealtime.turns.test.ts` (one microphone at a time: End
 mid-open, two taps, the warm-up still opening, the app going behind something while it connects, a brief ICE "disconnected"); the phone's call audio in `modules/tulmi-stream` (`callAudio`: speaker, focus, interruptions; the software echo canceller in `CallAec.kt` + `TulmiStreamPackage.kt`, applied at the start of the app, `android/consumer-rules.pro`); the binary's own promise in `src/device/binaryCore.ts` (`realtimeCall`); the call ended with the screen in `sdui/shell/ScreenHost.tsx` and the Flow question in `modules/tulmi-bridge/index.ts` (`isFlowActive`); the native config in `app.config.ts`, `plugins/withNoWebrtcFgs.js` and `plugins/withWebrtcPin.js`; the protocol in `docs/STREAMING.md` |
 | A real site in a signed-in WebView (`siteView`: a site's own sign-in, or an unseen read of a watched page): https only, and the start page, the name shown and every host it may go to must be one site (a sign-in may also hand off to Google's, Apple's or Facebook's sign-in, compiled in; capability `SiteViewSocial`); anything else draws nothing | `sdui/components/SiteView.tsx` (draws), `siteViewCore.ts` (`siteViewOf`, `sameSite`, `hostAllowed`, and the pure rules of the account's session below) + `.test.ts` |
+| X0 doing a thing on a site while they watch (SiteView mode `act`, capability `SiteViewAct`, JavaScript alone): the page is looked at with the server's script, what it saw goes to `act.at` on our API, the one step that comes back is run, and it is looked at again until the server says it is over; a look lost to a page change is asked again, a failed ask tried again a few times. What may be pressed is the server's to decide (its docs/site-act.md) | `sdui/components/SiteView.tsx` (the loop), `siteViewCore.ts` (`actAtOf`, `actReplyOf`, `actRetryMs`) + `.test.ts` |
 | A site's sign-in belongs to the ACCOUNT, not the phone (SiteView's `session: { at }`, capability `SiteViewSession`, a store build only): before the site opens the WebView waits on about:blank while the server's cookies (and localStorage rows) are loaded into its store, and once a sign-in is through, or a read has answered, what the store holds for the site (httpOnly cookies too) is PUT back, never an empty cookie list. Declared only when the native cookie module is really in the binary. The hold is about:blank on Android and an empty page given as text on the iPhone (`siteViewCore.ts` `holdSource`), and a bundle with that fix also says `SiteViewSession2`, the name the server needs before it sends an iPhone the session | `sdui/components/siteSession.ts` (the GET and the PUT through `callEndpoint`, 5 s each), `siteCookies.ts` (the one lazy `require` of `@preeternal/react-native-cookie-manager`, read / clear / set against the WebView's store; iOS's Foundation store is kept in step because `sharedCookiesEnabled` mirrors it), `siteViewCore.ts` (cookie mapping both ways, which hosts, the storage scripts, `mayPut`), the capability filter in `sdui/client/capabilities.ts`, the name in `sdui/registry.ts` |
 | A type box that REMEMBERS (TextField's or MentionField's `keep: { box, path }`, capability `DraftKeep`): what was typed and not sent stays after a kill or a screen fetched again, and shows on the person's other devices. One record per account and box on the phone (`local.ts`, `draftKeep.<box>`: `{ v, at, d }`, written at every change, wiped at sign-out), put in the box before its first frame (`Store.seed`); saved with `PUT <path> { value, from }` after a quiet `draft.saveMs` (1200), at once when emptied or sent, and now when the app goes to the back or the field goes away; asked with `GET <path>` at mount and back in front, taken only when clean, newer and asked after the last change here. A live `draft:<box>` event (`{ from, at }`) asks again, never reloads a screen; our own echo is ignored by `from`, a random id per app run. The calls go straight to fetch with `commonHeaders()`, never through `callEndpoint` (which clears kept answers on every write). Knobs `draft.enabled`, `draft.saveMs` | `sdui/drafts/draftKeepCore.ts` (`DraftBox`: every rule, + `.test.ts`), `sdui/drafts/draftKeep.ts` (`useDraftKeep`, `draftEvent`, the IO), `sdui/components/TextField.tsx`, `MentionField.tsx`, `sdui/live/live.ts` onEvent, declared in `sdui/registry.ts` |
 | A dotted border with round corners; the screen behind an overlay, blurred | `sdui/components/dotted.tsx` (Stack draws it), `sdui/components/blur.tsx` (BotCard, BotStage) |
@@ -222,14 +219,14 @@ rest of the reasoning). Our server does the handshake with its own key and holds
 tools, the record and the endings, so the phone never holds a credential and the data channel it reads is read only. Because
 the client (`react-native-webrtc`) is native, the capability `VoiceRealtime` is NOT in `registry.ts`: it comes from the
 bridge's `binaryFeatures` (`realtimeCall`), so the very same update on an older binary says nothing, is sent no live call, and
-keeps the turn-by-turn one. The one `require` of the client is behind that feature and inside try/catch, and
-`callRealtime.imports.test.ts` fails if any file imports it instead. While a call is on — from the moment the audio session
+keeps the turn-by-turn one. The one `require` of the client is behind that feature and inside try/catch: no file
+may import it instead. While a call is on — from the moment the audio session
 is asked for, a warmed-up microphone included — `media.ts` (sounds, playback, dictation), `media/sounds.ts` (the bots' little
 sounds) and `voice/speech.ts` stand aside rather than take the audio session from under it, and leaving the screen ends the
 call with it (`ScreenHost.tsx` → `callRealtimeCore.ts` `leaveCall`, beside `leaveMedia` / `leaveVoice` / `leaveSpeech`). One
 microphone opens at a time: the warm-up (`voiceCallSet` `warm`, which returns at once so the answer goes out beside it), the
 call, and a second tap each wait for the one in front instead of opening their own, and an End mid-open ends whatever holds
-the call (`endCallNow`) — the three races are in `callRealtime.turns.test.ts`, with the phone stood in for. A
+the call (`endCallNow`). A
 Flow session is asked about before the microphone is opened (`modules/tulmi-bridge` `isFlowActive`) and ended if one holds
 it; one that will not let go means no live call. The native side of it is `modules/tulmi-stream`'s `callAudio` (loudspeaker,
 communication mode and focus, interruptions). The software echo canceller for phones whose own one is weak cannot be chosen
@@ -312,13 +309,12 @@ language can express is a server push, not a release.
   `modules/tulmi-keyboard/android/res/raw/tailzu_default_config.json` (`scripts/export-keyboard-snapshots.ts`).
 - `tools/ci/ios-version.mjs` reads the `version:` line of `app/app.config.ts`.
 
-## Run, test, build, ship
+## Run, build, ship
 
 ```bash
 cd app
 npm install
 npx tsc --noEmit        # type-check
-npm test                # node --test over src/**/*.test.ts
 npx expo start          # Metro; the native parts need a development build (npx expo run:ios / run:android)
 ```
 

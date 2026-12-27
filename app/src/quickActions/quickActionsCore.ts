@@ -1,7 +1,7 @@
 /**
  * LONG-PRESS THE APP ICON, THE RULES (quickActions.ts applies them). The list (titles, subtitles, icons, targets, order) is the
  * server's, per platform (app.quickActions.ios / app.quickActions.android), applied on every launch; the app keeps today's four as
- * the fallback. Free of react-native, so it is tested on its own (quickActionsCore.test.ts).
+ * the fallback. Free of react-native, so it is tested on its own.
  *
  *   { id: "ask", title: "Ask", subtitle: "Ask any bot", icon: "sparkles", url: "tulmi://screen/bots.ask" }
  *

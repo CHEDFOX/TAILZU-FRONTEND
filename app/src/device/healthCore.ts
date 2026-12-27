@@ -1,6 +1,6 @@
 /**
  * FITNESS BOT HEALTH: THE RULES (perms/SPEC.md 4). Pure: no react-native, no health package, so each rule is tested in Node
- * (healthCore.test.ts); health.ts reads HealthKit / Health Connect and calls these.
+ *; health.ts reads HealthKit / Health Connect and calls these.
  *
  * Read: daily STEP totals and WORKOUTS (kind, minutes) only. Summed on the phone, by LOCAL day, then POSTed straight to the server.
  * No raw sample, no source, no timestamp finer than a day, no heart rate, sleep, weight or route. No health value reaches `$state`,

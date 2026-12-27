@@ -1,7 +1,6 @@
 /**
  * A PERSON AS THEIR OWN TINY BOT (PersonBot.tsx), pure: what the node says, how he stands in his box, how he idles, and the one
- * loop every PersonBot on a screen shares. Plain TypeScript on the real engine (botTiles/core.ts), so personBotCore.test.ts runs
- * him in Node.
+ * loop every PersonBot on a screen shares. Plain TypeScript on the real engine (botTiles/core.ts).
  *
  * HIS BOX is size x size (32 by default) and its bottom edge is his floor: he stands on it. His world is wider than the box
  * (stageOf: half as wide again, the box in its middle), so his arms never meet a wall in a shrug, and where he looks about is

@@ -6,7 +6,7 @@
  * said, "$flags.x" for a flag, "$event" for what the node fired with, "@key"
  * for the catalog's words. These turn the references into values when the
  * action runs. Free of react-native, so each rule is tested on its own
- * (fill.test.ts); actions.ts is the only caller.
+ *; actions.ts is the only caller.
  */
 import type { Store } from "./state";
 import { isEvaluable } from "./kernel/text.ts";

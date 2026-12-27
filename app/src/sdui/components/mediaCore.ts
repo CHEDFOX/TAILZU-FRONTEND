@@ -79,14 +79,6 @@ export function progressOf(currentTime: unknown, duration: unknown): number {
   return Math.min(1, Math.max(0, t / d));
 }
 
-/** Seconds as a clock: `0:07`, `4:03`, `1:02:30`. Anything unknown is `0:00`. */
-export function clock(seconds: unknown): string {
-  const n = Number(seconds);
-  const s = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-  const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
-  return h > 0 ? `${h}:${mm}:${String(r).padStart(2, "0")}` : `${mm}:${String(r).padStart(2, "0")}`;
-}
 
 /** How a clip fills its box. Anything else is `contain`, which never crops. */
 export function contentFit(raw: unknown): "contain" | "cover" | "fill" {

@@ -6,7 +6,7 @@
  * firstWeekday). A date is stored as `YYYY-MM-DD` and a time as `HH:MM`, 24-hour — what the person chose where they
  * are standing, with no zone and no instant, because the 3rd does not become the 2nd when a plane lands.
  */
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import * as K from "../../knobs";
 import { useTheme } from "../../theme/ThemeContext";

@@ -2,9 +2,8 @@
  * THE nlook FORMAT 1 TABLES, MIRRORED FOR THE PHONE'S JAVASCRIPT.
  *
  * SOURCE OF TRUTH: TAILZU-BACKEND/shared/types/nlook.ts. This file is those closed tables copied as data (no logic beyond the
- * lookups the server's file has), because the app is its own repo and cannot import the backend's. looksTable.test.ts compares
- * every table here with the backend's file whenever both are on disk, so a change over there that is not copied here fails a test
- * instead of drifting. Format 1 is frozen into the binary: a table only ever grows with a NativeLook2.
+ * lookups the server's file has), because the app is its own repo and cannot import the backend's. A change over there is
+ * copied here by hand. Format 1 is frozen into the binary: a table only ever grows with a NativeLook2.
  */
 
 export type NLookSurface = "widget" | "activity" | "liveupdate";

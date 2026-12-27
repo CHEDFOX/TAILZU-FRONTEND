@@ -252,7 +252,13 @@ export function settleAfterWrite(): void {
   }
 }
 
+/** Goes up at each sign-out: what was asked for before it belongs to the last account and is not kept. */
+let era = 0;
+export const accountEra = (): number => era;
+export const nextAccountEra = (): void => { era += 1; };
+
 export async function fetchScreen(screenId: string, params?: Record<string, any>): Promise<ScreenResponse> {
+  const asked = era;
   const body: ScreenRequest = {
     screenId,
     params,
@@ -263,6 +269,7 @@ export async function fetchScreen(screenId: string, params?: Record<string, any>
   };
   const screen = await withRetry(() => post<ScreenResponse>("/v1/app/screen", body));
   requested.set(screen, cacheKey(screenId, params));
+  if (asked !== era) return screen;
   const ttl = Number(screen.cacheTtlSeconds ?? 0);
   if (Number.isFinite(ttl) && ttl > 0) {
     persistScreen(cacheKey(screenId, params), screen);

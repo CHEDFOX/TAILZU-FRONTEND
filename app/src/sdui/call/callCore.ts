@@ -1,7 +1,7 @@
 /**
  * A CALL, WITHOUT REACT NATIVE OR WEBRTC (the `call` block; the feature is TAILZU-BACKEND/docs/rooms.md).
  *
- * Everything here is arithmetic on plain objects, so each rule is tested on its own (callCore.test.ts) and the part that touches the
+ * Everything here is arithmetic on plain objects, so each rule is tested on its own and the part that touches the
  * microphone, the camera and the network stays small (index.ts).
  *
  *   wanted(people, have)        which of the others' tracks this phone has not pulled yet, and which it holds for someone who has gone

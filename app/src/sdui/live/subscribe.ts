@@ -1,7 +1,7 @@
 /**
  * `subscribe`, THE ACTION AND NODE PROP (pure SPEC 2.10): `{ topic, into, mode: replace | append | merge, max }`. A screen listens to a
  * live topic and the server's data lands in state. Free of react-native and of the socket, so every rule is tested on its own
- * (subscribe.test.ts).
+ *.
  *
  * It rides the EXISTING live socket (live.ts, liveCore.ts LiveClient on WS /v1/live, our origin only, signed in by the first message).
  * There is no second connection. live.ts calls `subscribeEvent(topic, data)` for each event it hears, the way it calls `streamEvent`

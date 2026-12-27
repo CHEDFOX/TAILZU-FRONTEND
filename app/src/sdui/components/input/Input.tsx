@@ -16,7 +16,6 @@
  * A kind this build does not know draws the node's `fallback`, like any unknown node: an older phone that meets a
  * wave-2 kind shows what the server says to show instead, not a blank.
  */
-import React from "react";
 import { Text, View } from "react-native";
 import { useTheme } from "../../theme/ThemeContext";
 import type { CompProps } from "../props";

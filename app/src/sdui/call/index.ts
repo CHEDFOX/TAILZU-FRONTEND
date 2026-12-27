@@ -15,7 +15,6 @@ import { CALL_SPEC } from "./callCore.ts";
 import { callChanged, currentCall, endCall, startCall } from "./holder.ts";
 import { CallSession, callAvailable, loadWebrtc, type SessionApi } from "./session.ts";
 
-export { CALL_SPEC as SPEC } from "./callCore.ts";
 export { callAvailable, currentCall, endCall };
 
 /** The block, and the node that draws one person. A binary without the live client never gets here (registry.ts asks first). */
@@ -51,13 +50,16 @@ export async function runCallJoin(a: JoinAction, ctx: CallActionCtx): Promise<vo
   // A second join on the same screen (a refresh) keeps the call it already has.
   if (currentCall()) return;
 
+  // One that is over is let go of before the screen hears of it, so what the screen runs next (Try again) may join. A camera refused in
+  // the middle of a call is not that: the call goes on.
+  const letGo = () => { if (session.over && currentCall() === session) endCall(); };
   const api: SessionApi = {
     post: ctx.post,
     write: (state) => ctx.write(a.statePath, state),
     changed: callChanged,
     onEnd: () => { endCall(); void ctx.run(a.onEnd); },
-    onBlocked: () => { void ctx.run(a.onBlocked); },
-    onError: () => { void ctx.run(a.onError); },
+    onBlocked: () => { letGo(); void ctx.run(a.onBlocked); },
+    onError: () => { letGo(); void ctx.run(a.onError); },
   };
   const session = new CallSession(rtc, api);
   startCall(session, ctx.screenId);

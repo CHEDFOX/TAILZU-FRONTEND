@@ -18,10 +18,9 @@ import { tulmiPerms } from "../../device/natives";
 import { APP_VERSION } from "../client/version";
 import type { BlockRegistry } from "../blockRegistry";
 import {
-  CAN_OPEN_SCHEMES, DEVICE_SPEC, changedPaths, defaultFacts, locationPerm, mergeFacts, permFrom, probeSchemes, readFact, type Facts,
+  CAN_OPEN_SCHEMES, DEVICE_SPEC, changedPaths, defaultFacts, locationPerm, mergeFacts, permFrom, probeSchemes, type Facts,
 } from "./factsCore";
 
-export { DEVICE_SPEC as SPEC } from "./factsCore";
 export function registerDevice(registry: BlockRegistry): void {
   registry.addBlock("device", DEVICE_SPEC);
 }
@@ -32,7 +31,6 @@ let started = false;
 let teardown: Array<() => void> = [];
 
 export function getDeviceFacts(): Facts { return facts; }
-export function deviceFact(path: string): unknown { return readFact(facts, path); }
 
 export function subscribeDeviceFacts(cb: (changed: string[]) => void): () => void {
   listeners.add(cb);

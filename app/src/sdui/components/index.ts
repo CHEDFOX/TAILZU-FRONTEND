@@ -47,8 +47,6 @@ import { Video } from "./Video";
 import { AudioNode } from "./Audio";
 import { Camera } from "./Camera";
 
-export { ThemeContext } from "../theme/ThemeContext";
-export { typeRole } from "../theme/typeRole";
 export type { CompProps } from "./props";
 
 /**
@@ -108,6 +106,3 @@ export function registerListsInputsMedia(registry: Record<string, React.Componen
 }
 
 export { SPEC as LISTS_INPUTS_MEDIA_SPEC, BLOCK_NODES } from "./v3Spec";
-export { V3HostContext, ScreenScrollerContext } from "./v3Host";
-export type { V3Host, ListHost, InputHost, MediaHost, ItemScope, ScreenScrollerSlot } from "./v3Host";
-export { screenListPlan } from "./listCore";

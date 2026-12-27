@@ -1,6 +1,6 @@
 /**
  * A NOTIFICATION'S BUTTONS, THE RULES (categories.ts registers them, actions.ts runs them). Free of react-native and of
- * expo-notifications, so each rule is tested on its own (categoriesCore.test.ts).
+ * expo-notifications, so each rule is tested on its own.
  *
  * The server lists the categories in the bootstrap (push.categories) and gives each push kind one (push.<kind>.category, the push
  * engine's); the phone registers them on launch, so a new category or a renamed button needs no release. One category:
@@ -95,11 +95,6 @@ export function categoriesSignature(cats: Category[]): string {
   return `${cats.length}:${(h >>> 0).toString(16)}`;
 }
 
-/** The button a response names, from whichever category has it. */
-export function findAction(cats: Category[], id: string): CategoryAction | null {
-  for (const c of cats) for (const a of c.actions) if (a.id === id) return a;
-  return null;
-}
 
 /** "{data.threadId}" and "{text}" filled; a field that is not there leaves the whole template empty (never a half path). */
 export function fillTemplate(s: string, data: Obj, text: string): string {

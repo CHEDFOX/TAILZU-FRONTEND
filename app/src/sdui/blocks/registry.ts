@@ -16,13 +16,13 @@
  */
 
 import { REGISTRY, registerListsInputsMedia, LISTS_INPUTS_MEDIA_SPEC, BLOCK_NODES } from "../components";
-import { registerMotion, MOTION_SPEC } from "../motion";
-import { registerGesture, gesturesAvailable, GESTURE_SPEC } from "../gesture";
+import { registerMotion } from "../motion";
+import { registerGesture, gesturesAvailable } from "../gesture";
 import { registerPaint } from "../theme/paint";
 import { registerDevice } from "../device/facts";
 import { registerLocal } from "../local";
-import { registerData, SPEC as DATA_SPEC } from "../data";
-import { registerShell, SPEC as SHELL_SPEC } from "../shell/blocks";
+import { registerData } from "../data";
+import { registerShell } from "../shell/blocks";
 import { registerCall, callAvailable } from "../call";
 import { LIMITS, VOCAB } from "../kernel/index.ts";
 import type { BlockRegistry } from "../blockRegistry";
@@ -149,10 +149,6 @@ export function registeredBlocks(): readonly string[] {
   return [...specs.keys()];
 }
 
-/** What each block said about itself, for a test and for anyone who wants to print the contract. */
-export function blockSpecs(): ReadonlyMap<string, unknown> {
-  return specs;
-}
 
 /**
  * The block a node type came from, or null when it is one of the types this app always drew. A screen that did
@@ -163,9 +159,4 @@ export function blockForType(type: string): string | null {
   return nodeBlock.get(type) ?? null;
 }
 
-/** Blocks whose own code would not load. Reported with the handshake, never retried. */
-export function blocksThatFailed(): readonly string[] {
-  return failed;
-}
 
-export { MOTION_SPEC, GESTURE_SPEC, DATA_SPEC, SHELL_SPEC };

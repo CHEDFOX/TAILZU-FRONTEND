@@ -1,6 +1,6 @@
 /**
  * THE QUICK-ACCESS WIDGETS, THE RULES (now.ts wires them to the app). Free of react-native, so each is tested on its own
- * (nowCore.test.ts):
+ *:
  *
  *   cleanNow          what GET /v1/widgets/now answered, checked before it reaches a widget: a document of the version the native
  *                     side reads, every link one this app opens (tulmi://, com.tulmi.app://, or the app's own https hosts), every

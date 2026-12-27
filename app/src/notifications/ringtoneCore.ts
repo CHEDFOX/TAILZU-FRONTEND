@@ -1,6 +1,6 @@
 /**
  * THE IPHONE'S RINGTONE, PUT IN PLACE: the steps, free of expo-file-system and expo-asset so each is tested on its own
- * (ringtoneCore.test.ts); ringtone.ios.ts hands in the real files.
+ *; ringtone.ios.ts hands in the real files.
  *
  * iOS plays a notification sound the push names only from a few places, and the App Group container's Library/Sounds is the
  * one this app can write from an update. So the tone ships inside the update as an app asset (assets/sounds/x0_ring_1.wav), and
