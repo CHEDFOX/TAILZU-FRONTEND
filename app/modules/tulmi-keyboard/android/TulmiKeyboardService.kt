@@ -1274,42 +1274,6 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
         pendingPartial = text
     }
 
-    // Conversational refusal/clarification the STT/refine can emit on silence
-    // ("I didn't catch that", "say that again", "no speech detected"). The server
-    // filters these, but this is the last line of defense: such a string must
-    // NEVER land in the field. Precise + length-bounded (mirrors iOS
-    // KeyboardViewController.looksLikeFiller / the backend looksLikeMeta guard)
-    // so a real short dictation is never dropped.
-    // The patterns and the length bound are the server's
-    // (kb.dictation.fillerPatterns / kb.dictation.fillerMaxLen); the defaults
-    // are the set this shipped with. Compiled once per distinct list.
-    private var fillerSource: List<String>? = null
-    private var fillerRegexes: List<Regex> = emptyList()
-
-    private fun fillerPatterns(): List<Regex> {
-        val src = knobStrings("kb.dictation.fillerPatterns", listOf(
-            "\\bi (didn'?t|couldn'?t|can'?t|could not|did not) (catch|hear|understand|make out) (that|it|you|anything)\\b",
-            "\\bi (don'?t|didn'?t) get anything\\b",
-            "\\b(could|can) you (say (that|it) again|repeat that)\\b",
-            "\\bsay (that|it) again\\b",
-            "\\b(please )?repeat that\\b",
-            "\\bno (speech|audio|input|sound) (was )?(detected|found|received|captured)\\b",
-            "\\bnothing (was said|to transcribe|was detected|was captured)\\b",
-        ))
-        if (src != fillerSource) {
-            fillerSource = src
-            // A pattern that does not compile is skipped, never a crash.
-            fillerRegexes = src.mapNotNull { runCatching { Regex(it, RegexOption.IGNORE_CASE) }.getOrNull() }
-        }
-        return fillerRegexes
-    }
-
-    private fun looksLikeFiller(text: String): Boolean {
-        val t = text.trim()
-        if (t.isEmpty() || t.length > knobInt("kb.dictation.fillerMaxLen", 140)) return false
-        return fillerPatterns().any { it.containsMatchIn(t) }
-    }
-
     /** How much of the draft before the caret refine is given as context. */
     private fun refineContextChars(): Int = knobInt("kb.refine.contextChars", 4000).coerceAtLeast(0)
 
@@ -1329,14 +1293,12 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
      */
     private fun commitFinal(text: String) {
         // Never insert a bare space for an empty final — that dropped a stray
-        // trailing space at the cursor. Empty finals carry no words.
+        // trailing space at the cursor. Empty finals carry no words. Nothing
+        // else is dropped: a final is what they said, and "Sorry, I didn't
+        // hear you, I was in the shower." is a message. A model's refusal is
+        // the server's to catch, which has what was said to compare it with.
         if (text.isBlank()) return
         TulmiTelemetry.bump(TulmiTelemetry.DICTATION_COMMITTED)
-        // A refusal is dropped whether or not it would have been shown.
-        if (looksLikeFiller(text)) {
-            clearPartial()
-            return
-        }
         val inserted = if (text.endsWith(" ")) text else "$text "
         dictatedSomething = true
         // Accumulate the exact span this dictation owns, so refine can rewrite
@@ -1536,13 +1498,6 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
                         setTransientStatus(label("dictation_failed", "Couldn't hear that — try again"))
                         return@post
                     }
-                    // Drop a conversational refusal/clarification instead of
-                    // committing it (mirrors the streaming commitFinal guard);
-                    // there's nothing to refine in that case either.
-                    if (looksLikeFiller(cleaned)) {
-                        setStatus("")
-                        return@post
-                    }
                     // The words finished after focus moved into a password
                     // box: they were not spoken for it, and its contents must
                     // not go to the server as refine context.
@@ -1698,7 +1653,7 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
                     // Focus moved into a password box while the refine ran.
                     if (kbState.secured) return@post
                     val conn = currentInputConnection ?: return@post
-                    if (refined.isBlank() || looksLikeFiller(refined)) return@post
+                    if (refined.isBlank()) return@post
                     // DEFERRED: nothing of this utterance is at the cursor, so
                     // there is no tail to find and none to protect — the
                     // finished sentence is simply inserted. Guarding on the

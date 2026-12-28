@@ -94,9 +94,10 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
       guard let self = self else { return }
       self.isHandoffActive = false
       self.micButton.setImage(self.brandMarkImage(), for: .normal)
-      // Never let a conversational refusal ("I didn't catch that") reach the
-      // field — drop it to nothing, same guard the streaming path uses.
-      if cancelled || text.isEmpty || self.looksLikeFiller(text) {
+      // Nothing here reads the words for a refusal ("I didn't catch that"): the
+      // server knows which words are the model's and never sends one, and a
+      // person can say exactly that.
+      if cancelled || text.isEmpty {
         self.setStatus("")
         return
       }
@@ -1657,17 +1658,12 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
                 return
               }
               self.micSurfaceUploading = false
-              // Same landing as stopAndTranscribe: a conversational refusal
-              // is dropped, anything else is typed and flashed.
-              if self.looksLikeFiller(cleaned) {
-                self.setStatus("")
-              } else {
-                self.textDocumentProxy.insertText(cleaned)
-                self.flashKeysForText(cleaned)
-                self.lastInserted = cleaned
-                self.lastRawTranscript = nil
-                self.setStatus("")
-              }
+              // Same landing as stopAndTranscribe.
+              self.textDocumentProxy.insertText(cleaned)
+              self.flashKeysForText(cleaned)
+              self.lastInserted = cleaned
+              self.lastRawTranscript = nil
+              self.setStatus("")
             case .failure(let error):
               // The network or the server, not the route: the next tap may try again.
               self.micSurfaceEnd(failed: false, why: "upload: \(error)")
@@ -2029,12 +2025,12 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
         self.sduiRenderer?.reflectRefining(false)
         self.setStatus("")
 
-        // Decide what text to land. A refusal or an empty completion is a
-        // failure dressed as success — treat it as one.
+        // Decide what text to land. An empty completion is a failure dressed
+        // as success — treat it as one.
         var finalText: String?
         if case .success(let refined) = result {
           let clean = refined.trimmingCharacters(in: .whitespacesAndNewlines)
-          if !clean.isEmpty, !self.looksLikeFiller(clean) { finalText = clean }
+          if !clean.isEmpty { finalText = clean }
         } else {
           KeyboardTelemetry.bump(.refineFailed)
         }
@@ -2414,39 +2410,6 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
     sduiRenderer?.resetTypingContext()
   }
 
-  // Conversational refusal/clarification the STT/refine can emit on silence
-  // ("I didn't catch that", "say that again", "no speech detected"). The server
-  // now filters these, but this is the last line of defense: such a string must
-  // NEVER land on the typepad. Precise + length-bounded so a real short
-  // dictation is never dropped. Mirrors the backend looksLikeMeta guard.
-  //
-  // kb.dictation.fillerPatterns (case-insensitive regexes) and
-  // kb.dictation.fillerMaxLen come from the server; the lists below are the
-  // fallback. Compiled once per distinct list, not per check.
-  private var fillerCache: (source: [String], compiled: [NSRegularExpression])?
-  private var fillerPatterns: [NSRegularExpression] {
-    let pats = knobStrings("kb.dictation.fillerPatterns", [
-      "\\bi (didn'?t|couldn'?t|can'?t|could not|did not) (catch|hear|understand|make out) (that|it|you|anything)\\b",
-      "\\bi (don'?t|didn'?t) get anything\\b",
-      "\\b(could|can) you (say (that|it) again|repeat that)\\b",
-      "\\bsay (that|it) again\\b",
-      "\\b(please )?repeat that\\b",
-      "\\bno (speech|audio|input|sound) (was )?(detected|found|received|captured)\\b",
-      "\\bnothing (was said|to transcribe|was detected|was captured)\\b",
-    ])
-    if let c = fillerCache, c.source == pats { return c.compiled }
-    let compiled = pats.compactMap { try? NSRegularExpression(pattern: $0, options: .caseInsensitive) }
-    fillerCache = (pats, compiled)
-    return compiled
-  }
-
-  private func looksLikeFiller(_ text: String) -> Bool {
-    let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !t.isEmpty, t.count <= knobInt("kb.dictation.fillerMaxLen", 140) else { return false }
-    let r = NSRange(t.startIndex..., in: t)
-    return fillerPatterns.contains { $0.firstMatch(in: t, options: [], range: r) != nil }
-  }
-
   /// Remove whatever provisional partial is currently showing at the cursor.
   private func clearPendingPartial() {
     guard !pendingPartial.isEmpty else { return }
@@ -2461,10 +2424,9 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
     // insert a bare space; and clear any provisional partial so noise can't get
     // stranded at the cursor. (The server now sends an empty final for exactly
     // this — a sanitized-to-nothing segment.)
+    // Nothing else is dropped: a final is what they said, and "Sorry, I didn't
+    // hear you, I was in the shower." is a message.
     guard !trimmed.isEmpty else { clearPendingPartial(); return }
-    // Never commit a conversational refusal to the typepad — drop it and wipe
-    // the provisional partial it was replacing.
-    guard !looksLikeFiller(trimmed) else { clearPendingPartial(); return }
     let inserted = text.hasSuffix(" ") ? text : text + " "
     // Deferred mode: keep the words, show nothing. The finished sentence lands
     // in one piece when the user stops (see refineDictation).
@@ -2677,17 +2639,11 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
         guard let self = self else { return }
         switch result {
         case .success(let cleaned):
-          // Drop a conversational refusal to nothing rather than typing it into
-          // the field — same last-line-of-defense guard as the streaming path.
-          if self.looksLikeFiller(cleaned) {
-            self.setStatus("")
-          } else {
-            self.textDocumentProxy.insertText(cleaned)
-            self.flashKeysForText(cleaned)
-            self.lastInserted = cleaned
-            self.lastRawTranscript = nil
-            self.setStatus("")
-          }
+          self.textDocumentProxy.insertText(cleaned)
+          self.flashKeysForText(cleaned)
+          self.lastInserted = cleaned
+          self.lastRawTranscript = nil
+          self.setStatus("")
         case .failure(let error):
           self.setStatus(self.statusForBackendError(error), actionable: true, blocking: self.isBlockingBackendError(error))
         }
@@ -2791,15 +2747,8 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
         guard let self = self else { return }
         switch result {
         case .success(let refined):
-          // If refine came back as a conversational refusal, DON'T apply it —
-          // replacing would wipe the user's field text with the refusal. Leave
-          // the original text untouched (drop the bad refine to nothing).
-          if self.looksLikeFiller(refined) {
-            self.setStatus("")
-          } else {
-            self.replaceFieldText(before: before, after: after, with: refined)
-            self.setStatus("")
-          }
+          self.replaceFieldText(before: before, after: after, with: refined)
+          self.setStatus("")
         case .failure(let error):
           KeyboardTelemetry.bump(.refineFailed)
           self.setStatus(self.statusForBackendError(error), actionable: true, blocking: self.isBlockingBackendError(error))
