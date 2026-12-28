@@ -25,6 +25,7 @@ public class TulmiStreamModule: Module {
     //            `aec` is Android's hook. Kept so both platforms take the same calls.
     //   begin    playAndRecord in voiceChat, speaker unless a headset is the route,
     //            re-applied when the route changes; interruptions reported.
+    //   keep     back on the loudspeaker, if the call has slipped to the earpiece.
     //   end      the override dropped, the session handed back politely.
     Function("callAudio") { (op: String, options: [String: Any]) in
       switch op {
@@ -35,6 +36,8 @@ public class TulmiStreamModule: Module {
         let r = CallRoute { [weak self] in self?.sendEvent("onInterrupted", [:]) }
         self.callRoute = r
         r.begin()
+      case "keep":
+        self.callRoute?.keep()
       case "end":
         self.callRoute?.end()
         self.callRoute = nil
@@ -404,6 +407,13 @@ private final class CallRoute: NSObject {
     try? AVAudioSession.sharedInstance().overrideOutputAudioPort(.speaker)
   }
 
+  /// The override lasts only until the phone next changes the route, so a call
+  /// can land in the earpiece at any moment. One that is not there is left alone.
+  func keep() {
+    let outs = AVAudioSession.sharedInstance().currentRoute.outputs
+    if outs.contains(where: { $0.portType == .builtInReceiver }) { toSpeaker() }
+  }
+
   @objc private func routeChanged(_ note: Notification) {
     let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
     guard let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
@@ -414,7 +424,9 @@ private final class CallRoute: NSObject {
     case .categoryChange, .override, .oldDeviceUnavailable, .newDeviceAvailable:
       toSpeaker()
     default:
-      break
+      // Any other change (the route set up anew, a wake from sleep) drops the
+      // override as well.
+      keep()
     }
   }
 

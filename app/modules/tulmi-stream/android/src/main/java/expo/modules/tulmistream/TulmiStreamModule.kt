@@ -59,6 +59,7 @@ class TulmiStreamModule : Module() {
           route?.end()
           route = ctx?.let { c -> CallRoute(c) { sendEvent("onInterrupted", emptyMap()) }.also { it.begin() } }
         }
+        "keep" -> route?.keep()
         "end" -> {
           route?.end()
           route = null
@@ -177,6 +178,29 @@ private class CallRoute(
     }
     focus = null
     listener = null
+  }
+
+  /**
+   * Asked for every few seconds of a call: back on the loudspeaker if the phone has put the call in the earpiece, or has taken it out
+   * of communication mode. A call that is where it should be is left alone, a headset the person chose included.
+   */
+  @Suppress("DEPRECATION") // the pre-31 speakerphone switch; minSdk is 24
+  fun keep() {
+    try {
+      // Only from "nothing on": a phone call ringing or up is not ours to change.
+      if (audio.mode == android.media.AudioManager.MODE_NORMAL) {
+        audio.mode = android.media.AudioManager.MODE_IN_COMMUNICATION
+      }
+      val slipped = if (android.os.Build.VERSION.SDK_INT >= 31) {
+        val on = audio.communicationDevice
+        on == null || on.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+      } else {
+        !audio.isSpeakerphoneOn
+      }
+      if (slipped) toSpeaker()
+    } catch (e: Exception) {
+      android.util.Log.w("TulmiStream", "call audio keep: ${e.message}")
+    }
   }
 
   /** A headset if one is there, the built-in speaker otherwise. */

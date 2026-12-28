@@ -38,7 +38,7 @@ export const CALL = {
   saidMax: 280,
   /** The person's last words kept on screen. */
   heardMax: 300,
-  /** While the call is up, how often an iPhone is asked for the loudspeaker again, besides each change of who is speaking. */
+  /** While the call is up, how often the phone is asked for the loudspeaker again, besides each change of who is speaking. */
   loudEveryMs: 3_000,
   /** How long a warmed microphone and offer are worth using. */
   warmMs: 20_000,

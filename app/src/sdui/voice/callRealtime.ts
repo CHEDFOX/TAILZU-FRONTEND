@@ -352,7 +352,7 @@ interface Live {
   writeTimer: ReturnType<typeof setTimeout> | null;
   timers: ReturnType<typeof setTimeout>[];
   level: ReturnType<typeof setInterval> | null;
-  /** The loudspeaker asked for again, while the call is up (an iPhone's). */
+  /** The loudspeaker asked for again, while the call is up. */
   loud: ReturnType<typeof setInterval> | null;
   appSub: { remove(): void } | null;
   offInterrupt: (() => void) | null;
@@ -559,16 +559,17 @@ function listen(c: Live): void {
  * the first seconds, so a call that slipped to the earpiece later stayed there. So the session is set again under the client, with
  * the loudspeaker as its own default (a headset still wins): now, each time the turn changes (`listen`), and every few seconds.
  * Never `callAudio begin` again on an iPhone: that lets go of the session first. On Android the route is asked for once more, before
- * the bot says a word.
+ * the bot says a word, and from then on kept (`callAudio keep`, in a binary that has it).
  */
 function loud(c: Live): void {
-  if (Platform.OS !== "ios") { callAudio("begin"); return; }
+  if (Platform.OS !== "ios") callAudio("begin");
   stayLoud();
   c.loud = setInterval(stayLoud, CALL.loudEveryMs);
 }
 
-/** An iPhone's call back on the loudspeaker, if it left it; one that is there already is left as it is. */
+/** A call back on the loudspeaker, if it left it; one that is there already is left as it is. */
 function stayLoud(): void {
+  callAudio("keep");
   if (Platform.OS !== "ios") return;
   setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, interruptionMode: "doNotMix", shouldRouteThroughEarpiece: false })
     .catch((e) => warn("loudspeaker", e));

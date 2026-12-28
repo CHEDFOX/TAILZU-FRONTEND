@@ -72,7 +72,7 @@ export interface LiveSession {
 }
 
 /** What a live call asks of the phone's audio before and after it (callAudio below). */
-export type CallAudioOp = "prepare" | "begin" | "end";
+export type CallAudioOp = "prepare" | "begin" | "keep" | "end";
 
 export interface CallAudioOptions {
   /**
@@ -120,6 +120,8 @@ export function isCallAudioAvailable(): boolean {
  *            start of the app, because the client builds its audio once, as the app starts.
  *   begin    take the session for a call: the loudspeaker on iOS, communication mode and audio focus on Android, and the
  *            listeners that say when something interrupts (onCallInterrupted below).
+ *   keep     put a call that slipped to the earpiece back on the loudspeaker, and leave any other alone. A binary from before it
+ *            does nothing.
  *   end      give it all back.
  *
  * Android answers which canceller this process REALLY has, so a call that needs the software one and did not get it can stay a
