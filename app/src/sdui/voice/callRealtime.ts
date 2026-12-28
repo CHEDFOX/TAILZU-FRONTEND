@@ -352,6 +352,8 @@ interface Live {
   writeTimer: ReturnType<typeof setTimeout> | null;
   timers: ReturnType<typeof setTimeout>[];
   level: ReturnType<typeof setInterval> | null;
+  /** The loudspeaker asked for again, while the call is up (an iPhone's). */
+  loud: ReturnType<typeof setInterval> | null;
   appSub: { remove(): void } | null;
   offInterrupt: (() => void) | null;
   /** The server's own hard length for this call, from its `live` reply: the phone's backstop is armed from `ready`. */
@@ -442,7 +444,7 @@ export async function voiceCall(a: CallSpec, io: CallIO): Promise<void> {
   const c: Live = {
     a, io, ready, state: callStart(), over: false, closing: false, told: 0,
     held: { owner: io.owner, end: () => {} },
-    lastWrite: 0, writeTimer: null, timers: [], level: null, appSub: null, offInterrupt: null, maxSec: 0, iceLost: false,
+    lastWrite: 0, writeTimer: null, timers: [], level: null, loud: null, appSub: null, offInterrupt: null, maxSec: 0, iceLost: false,
   };
   c.held.end = (why) => endLive(c, why);
   live = c;
@@ -524,6 +526,7 @@ function listen(c: Live): void {
     try { event = JSON.parse(typeof e?.data === "string" ? e.data : ""); } catch { return; }
     if (!event || typeof event !== "object") return;
     const r = step(c.state, event);
+    if (c.told && r.next.phase !== c.state.phase) stayLoud();
     c.state = r.next;
     write(c, false);
     if (r.reread) void reread(c);
@@ -550,19 +553,25 @@ function listen(c: Live): void {
 }
 
 /**
- * THE LOUDSPEAKER, ASKED FOR AGAIN ONCE THE CALL IS UP. The live client takes the audio session for itself as its sound starts,
- * after `callAudio begin`, and on an iPhone it sets it without the loudspeaker: the bot was heard faintly, from the earpiece. So
- * the session is set again under it, with the loudspeaker as its own default (a headset still wins), now and twice more while
- * the client settles. On Android the route is asked for once more, before the bot says a word.
+ * THE LOUDSPEAKER, ASKED FOR AS LONG AS THE CALL IS UP. The live client takes the audio session for itself as its sound starts,
+ * after `callAudio begin`, and on an iPhone it sets it without the loudspeaker: the bot was heard faintly, from the earpiece. The
+ * phone also drops the loudspeaker whenever its sound is set up anew, which can be at any moment of a call. It was asked for only in
+ * the first seconds, so a call that slipped to the earpiece later stayed there. So the session is set again under the client, with
+ * the loudspeaker as its own default (a headset still wins): now, each time the turn changes (`listen`), and every few seconds.
+ * Never `callAudio begin` again on an iPhone: that lets go of the session first. On Android the route is asked for once more, before
+ * the bot says a word.
  */
 function loud(c: Live): void {
   if (Platform.OS !== "ios") { callAudio("begin"); return; }
-  const set = () => {
-    setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, interruptionMode: "doNotMix", shouldRouteThroughEarpiece: false })
-      .catch((e) => warn("loudspeaker", e));
-  };
-  set();
-  for (const ms of CALL.loudAgainMs) after(c, ms, set);
+  stayLoud();
+  c.loud = setInterval(stayLoud, CALL.loudEveryMs);
+}
+
+/** An iPhone's call back on the loudspeaker, if it left it; one that is there already is left as it is. */
+function stayLoud(): void {
+  if (Platform.OS !== "ios") return;
+  setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, interruptionMode: "doNotMix", shouldRouteThroughEarpiece: false })
+    .catch((e) => warn("loudspeaker", e));
 }
 
 /** Said once, when the channel is open and the connection up: the server then starts the opening. */
@@ -651,6 +660,7 @@ function teardown(c: Live): void {
   for (const t of c.timers) clearTimeout(t);
   c.timers = [];
   if (c.level) { clearInterval(c.level); c.level = null; }
+  if (c.loud) { clearInterval(c.loud); c.loud = null; }
   try { c.appSub?.remove(); } catch { /* gone */ }
   c.appSub = null;
   c.offInterrupt?.();
