@@ -229,7 +229,8 @@ call, and a second tap each wait for the one in front instead of opening their o
 the call (`endCallNow`). A
 Flow session is asked about before the microphone is opened (`modules/tulmi-bridge` `isFlowActive`) and ended if one holds
 it; one that will not let go means no live call. The native side of it is `modules/tulmi-stream`'s `callAudio` (loudspeaker,
-communication mode and focus, interruptions). The software echo canceller for phones whose own one is weak cannot be chosen
+communication mode and focus, interruptions); the live client sets the session again as its sound starts, without the
+loudspeaker on an iPhone, so `callRealtime.ts` `loud` asks for it once more when the call is up. The software echo canceller for phones whose own one is weak cannot be chosen
 when a call starts — React builds the live client's audio as the app starts, before any JS runs — so `prepare` remembers what
 `SOFT_AEC_MODELS` asked for and `CallAec.kt` applies it at the next start of the app, from `TulmiStreamPackage.kt`'s
 application listener; it reaches the client by name, which `android/consumer-rules.pro` keeps, and loads nothing of the
