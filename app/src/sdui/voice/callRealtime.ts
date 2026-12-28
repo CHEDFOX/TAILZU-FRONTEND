@@ -18,7 +18,7 @@
  * the warm-up, the call, a second tap on "Tap to talk" — waits for the one in front of it instead of opening its own.
  */
 import { AppState, Platform } from "react-native";
-import { AudioModule } from "expo-audio";
+import { AudioModule, setAudioModeAsync } from "expo-audio";
 import { callAudio, isCallAudioAvailable, onCallInterrupted } from "../../../modules/tulmi-stream";
 import { endFlowSession, isFlowActive } from "../../../modules/tulmi-bridge";
 import { hasBinaryFeature } from "../../device/binary";
@@ -549,12 +549,29 @@ function listen(c: Live): void {
   c.level = setInterval(() => void levelTick(c), CALL.levelMs);
 }
 
+/**
+ * THE LOUDSPEAKER, ASKED FOR AGAIN ONCE THE CALL IS UP. The live client takes the audio session for itself as its sound starts,
+ * after `callAudio begin`, and on an iPhone it sets it without the loudspeaker: the bot was heard faintly, from the earpiece. So
+ * the session is set again under it, with the loudspeaker as its own default (a headset still wins), now and twice more while
+ * the client settles. On Android the route is asked for once more, before the bot says a word.
+ */
+function loud(c: Live): void {
+  if (Platform.OS !== "ios") { callAudio("begin"); return; }
+  const set = () => {
+    setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, interruptionMode: "doNotMix", shouldRouteThroughEarpiece: false })
+      .catch((e) => warn("loudspeaker", e));
+  };
+  set();
+  for (const ms of CALL.loudAgainMs) after(c, ms, set);
+}
+
 /** Said once, when the channel is open and the connection up: the server then starts the opening. */
 function tellReady(c: Live): void {
   if (c.over || c.told || !up(c)) return;
   // The app went behind something while the call was coming up: park it rather than let the bot speak to an empty room.
   if (away()) { idle(c); return; }
   c.told = Date.now();
+  loud(c);
   // The phone's own backstop, armed from here because that is where the SERVER starts its hard length: it says goodbye at the
   // lead and hangs up at the length, and the phone only closes ten seconds after that.
   const overrun = overrunMsOf(c.maxSec);
