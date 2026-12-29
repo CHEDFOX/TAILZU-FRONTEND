@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
 import {
-  CLEAR_LOOKS, cookieBelongs, cookieUrl, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, holdSource, hostAllowed, mayPut, mergeStorage,
+  ACT_TRIES, CLEAR_LOOKS, actAtOf, actReplyOf, actRetryMs, cookieBelongs, cookieUrl, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, holdSource, hostAllowed, mayPut, mergeStorage,
   parseSiteMessage, pressed, probeHosts, readOf, rowsForOrigin, sessionAtOf, sessionOf, signInStep, siteHostsOf, siteViewOf,
   storageReadScript, storageRowsOf, storageWriteScript, toLibCookie, wrapScript,
   type PageShape, type SignInState, type SiteCookie, type StorageRow,
@@ -368,4 +368,52 @@ test("the view gives the web view the hold, never about:blank as an address", ()
   const src = fs.readFileSync(new URL("./SiteView.tsx", import.meta.url)).toString();
   assert.ok(src.includes("holdSource(Platform.OS)"));
   assert.ok(!src.includes("source={{ uri }}"));
+});
+
+// ------------------------------------------------------------------ doing a thing on the site
+
+const ACT = { ...PROPS, mode: "act", url: "https://www.swiggy.com/", act: { at: "/v1/botsapp/bots/sites/act/step", body: { t: "abc.def" } } };
+
+test("act: a site, somewhere on our own API to ask, and nothing drawn without it", () => {
+  const p = siteViewOf(ACT);
+  assert.strictEqual(p?.mode, "act");
+  assert.deepStrictEqual(p?.act, { at: "/v1/botsapp/bots/sites/act/step", body: { t: "abc.def" } });
+  assert.ok(siteViewOf({ ...ACT, hosts: ["swiggy.com", "accounts.google.com"] }), "a sign-in in the middle may hand off");
+  assert.strictEqual(siteViewOf({ ...ACT, act: undefined }), null);
+  for (const at of ["https://evil.example/v1/x", "/v1/../admin", "//evil.example", "/v2/x", "/v1/a@b"]) assert.strictEqual(siteViewOf({ ...ACT, act: { at } }), null, at);
+  assert.strictEqual(siteViewOf({ ...ACT, hosts: ["swiggy.com", "bank.example"] }), null);
+  assert.strictEqual(siteViewOf(PROPS)?.act, undefined, "a sign-in carries none");
+});
+
+test("act: only plain fields go beside the look, and never one that would stand in for it", () => {
+  assert.deepStrictEqual(actAtOf({ at: "/v1/x", body: { t: "a", page: "fake", o: { a: 1 }, n: 2, b: true, long: "x".repeat(9000) } })?.body, { t: "a", n: 2, b: true });
+});
+
+test("act: a look comes back whole, however long the page; nothing else may be that long", () => {
+  const v = { snap: "a1", url: "https://www.swiggy.com/", text: "x".repeat(200_000), things: [] };
+  const m = parseSiteMessage(JSON.stringify({ k: "look", v }));
+  assert.ok(m && m.k === "look" && (m.v.text as string).length === 200_000);
+  assert.strictEqual(parseSiteMessage(JSON.stringify({ k: "read", v })), null);
+  assert.strictEqual(parseSiteMessage(JSON.stringify({ k: "look", v: { ...v, text: "x".repeat(500_000) } })), null);
+  assert.strictEqual(parseSiteMessage(JSON.stringify({ k: "look", v: { url: 4 } })), null);
+  assert.deepStrictEqual(parseSiteMessage('{"k":"did","v":{"ok":true}}'), { k: "did" });
+  assert.deepStrictEqual(parseSiteMessage('{"k":"look","e":"boom"}'), { k: "error", kind: "look", message: "boom" });
+});
+
+test("act: the server's answer, held to sensible waits; anything else is a wait and never a step", () => {
+  assert.deepStrictEqual(actReplyOf({ view: { line: "a" }, wait: 1300, run: "1+1" }), { view: { line: "a" }, wait: 1300, over: false, complete: false, run: "1+1" });
+  assert.strictEqual(actReplyOf({ wait: 1 }).wait, 200);
+  assert.strictEqual(actReplyOf({ wait: 1e9 }).wait, 15_000);
+  assert.strictEqual(actReplyOf({ over: true, complete: true, run: "1" }).run, undefined, "nothing is run once it is over");
+  assert.strictEqual(actReplyOf({ complete: true }).complete, false);
+  for (const bad of [null, "x", 4, { run: 7 }, { run: "" }, { run: "x".repeat(30_000) }]) assert.strictEqual(actReplyOf(bad).run, undefined);
+});
+
+test("act: a refusal is final, a bad moment is tried again a few times", () => {
+  assert.strictEqual(actRetryMs({ status: 404 }, 1), null);
+  assert.strictEqual(actRetryMs({ status: 401 }, 1), null);
+  assert.strictEqual(actRetryMs({ status: 503 }, 1), 1000);
+  assert.strictEqual(actRetryMs({ status: 429 }, 2), 2000);
+  assert.strictEqual(actRetryMs(new Error("network"), 5), 10_000);
+  assert.strictEqual(actRetryMs(new Error("network"), ACT_TRIES), null);
 });
