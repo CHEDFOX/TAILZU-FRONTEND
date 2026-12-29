@@ -87,6 +87,9 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
     // features.liveVoice; otherwise we fall back to the file-based path.
     private var stream: Stream? = null
     private var streaming = false
+
+    /** Dictation with no internet, while the phone's own recognizer is listening (TulmiOffline). */
+    private var offline: TulmiOffline? = null
     // True from stopStreaming() (the "Finishing…" flush window) until
     // endStreaming() tears down. Guards against a second mic tap double-finishing
     // the stream (extra stop frame + a watchdog that could close a fresh session).
@@ -1168,7 +1171,9 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
 
     /** Route to live streaming or the file-based path based on server config. */
     private fun toggleVoice() {
-        if (kbConfig?.liveVoice == true) {
+        if (offline != null || (!streaming && !recording && offlineNow())) {
+            if (offline != null) offline?.finish() else startOffline()
+        } else if (kbConfig?.liveVoice == true) {
             if (streaming) stopStreaming() else startStreaming()
         } else {
             toggleRecording()
@@ -1178,6 +1183,92 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
     private fun toggleRecording() {
         if (recording) stopAndTranscribe() else startRecording()
     }
+
+    // --- dictation with no internet (TulmiOffline) ----------------------------
+
+    /** The phone has no network, and its own recognizer can listen. */
+    private fun offlineNow(): Boolean = TulmiOffline.away(this) && TulmiOffline.canListen(this)
+
+    private fun offlineLanguage(): String = TulmiOffline.language(Net.language(), kbState.layoutId)
+
+    private fun startOffline() {
+        if (offline != null || streaming || recording) return
+        if (kbState.secured) return
+        if (!micPermitted()) return
+        val language = offlineLanguage()
+        offline = TulmiOffline.listen(
+            this, language,
+            onLevel = { lvl ->
+                kbState.micLevel = lvl
+                sduiRenderer?.stateChanged()
+            },
+            onText = { t -> commitOffline(t, language) },
+            onEnd = { how -> endOffline(how) },
+        )
+        if (offline == null) {
+            setStatus(label("offline_failed", "No internet, and this phone can't write without it."), actionable = true, blocking = true)
+            return
+        }
+        kbState.dictating = true
+        sduiRenderer?.stateChanged()
+        setStatus(label("listening_tap_stop", "Listening… tap mic to stop"))
+        holdAudioFocus()
+    }
+
+    /** One thing said, into the field after what is already there. */
+    private fun commitOffline(said: String, language: String) {
+        if (kbState.secured || looksLikeFiller(said)) return
+        val ic = currentInputConnection ?: return
+        val text = OfflineSteps.sentence(ic.getTextBeforeCursor(2, 0)?.toString() ?: "", said, language)
+        if (text.isEmpty()) return
+        ic.commitText(text, 1)
+        TulmiTelemetry.bump(TulmiTelemetry.DICTATION_COMMITTED)
+        corrections?.clear()
+        flashKeysForText(text)
+    }
+
+    private fun endOffline(how: OfflineSteps.End) {
+        offline = null
+        releaseAudioFocus()
+        kbState.dictating = false
+        kbState.micLevel = 0f
+        sduiRenderer?.stateChanged()
+        when (how) {
+            OfflineSteps.End.DONE -> setStatus("")
+            OfflineSteps.End.NO_WORDS -> setTransientStatus(label("dictation_failed", "Couldn't hear that — try again"))
+            // Voice cannot work until they do something elsewhere, so it is said in words (setStatus blocking).
+            OfflineSteps.End.NO_LANGUAGE -> setStatus(
+                label("offline_language", "To talk without internet, download your language for voice typing in your phone's settings."),
+                actionable = true, blocking = true,
+            )
+            OfflineSteps.End.FAILED -> setStatus(label("offline_failed", "No internet, and this phone can't write without it."), actionable = true, blocking = true)
+        }
+    }
+
+    /**
+     * The connection went during a live dictation, and this phone can read:
+     * what the server had written, then what it had not heard, both plain.
+     */
+    private fun onLost(pcm: ByteArray, rate: Int) {
+        val heard = if (liveText) "" else dictatedText.trim()
+        val wrote = dictatedSomething
+        clearPartial()
+        dictatedSomething = false
+        dictatedText = ""
+        endStreaming()
+        val language = offlineLanguage()
+        if (heard.isNotEmpty()) commitOffline(heard, language)
+        setStatus(label("refining", "Refining…"))
+        TulmiOffline.read(this, TulmiOffline.Sound(pcm, rate), language) { said ->
+            said?.forEach { commitOffline(it, language) }
+            if (said != null || wrote) setStatus("")
+            else setStatus(label("offline_failed", "No internet, and this phone can't write without it."), actionable = true, blocking = true)
+        }
+    }
+
+    /** Whether a call to the server got no answer at all, or an answer from a server that is down. */
+    private fun unreachable(e: Throwable): Boolean =
+        e is java.io.IOException || Regex(" 5\\d\\d:").containsMatchIn(e.message ?: "")
 
     // --- live (streaming) dictation -----------------------------------------
 
@@ -1211,7 +1302,7 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
         // Idempotent: a second start (double-tap, or an SDUI StartDictation while
         // already live) would overwrite `stream`/`recorder` and leak the first
         // with the mic left hot. Bail if anything is already capturing.
-        if (streaming || recording) return
+        if (streaming || recording || offline != null) return
         if (kbState.secured) return
         if (!micPermitted()) return
         pendingPartial = ""
@@ -1243,6 +1334,9 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
                 // user to reopen the app (which re-shares a fresh one).
                 if (lower.contains("unauthorized") || lower.contains("invalid or missing token"))
                     setStatus(label("auth_expired", "Open X0 Bot once to sign in again"), actionable = true, blocking = true)
+                else if (dictatedSomething && !liveText)
+                    // What was heard before it was lost has not been written anywhere yet.
+                    { onDictationClosed(); return@post }
                 else if (!dictatedSomething && pendingPartial.isEmpty())
                     // The stream was lost before a single word landed — iOS
                     // points at the app here. Opening it re-shares the backend
@@ -1261,6 +1355,8 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
                 kbState.micLevel = lvl
                 sduiRenderer?.stateChanged()
             } },
+            keep = TulmiOffline.canRead(this),
+            onLost = { pcm, rate -> main.post { onLost(pcm, rate) } },
         ).also { it.start(target, Net.language()) }
     }
 
@@ -1439,7 +1535,7 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
     private fun startRecording() {
         // Idempotent — see startStreaming. A second start would strand the first
         // MediaRecorder with the mic hot.
-        if (recording || streaming) return
+        if (recording || streaming || offline != null) return
         if (kbState.secured) return
         if (!micPermitted()) return
         val contextChars = knobInt("kb.dictation.contextChars", 600).coerceAtLeast(0)
@@ -1569,7 +1665,19 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
                     }
                 }
             } catch (e: Exception) {
-                main.post { setStatus(statusForError(e), blocking = isAuthError(e)) }
+                // It could not be sent: read here, by the phone's own recognizer, rather than thrown away.
+                val sound = if (unreachable(e) && TulmiOffline.canRead(this)) TulmiOffline.samples(file) else null
+                main.post {
+                    val failed = { setStatus(statusForError(e), blocking = isAuthError(e)) }
+                    if (sound == null) { failed(); return@post }
+                    val language = offlineLanguage()
+                    TulmiOffline.read(this, sound, language) { said ->
+                        if (said == null) failed() else {
+                            said.forEach { commitOffline(it, language) }
+                            setStatus("")
+                        }
+                    }
+                }
             } finally {
                 // What was said stays on the phone no longer than it takes to send.
                 file.delete()
@@ -1698,7 +1806,10 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
                     // Focus moved into a password box while the refine ran.
                     if (kbState.secured) return@post
                     val conn = currentInputConnection ?: return@post
-                    if (refined.isBlank() || looksLikeFiller(refined)) return@post
+                    if (refined.isBlank() || looksLikeFiller(refined)) {
+                        keepSpoken(text)
+                        return@post
+                    }
                     // DEFERRED: nothing of this utterance is at the cursor, so
                     // there is no tail to find and none to protect — the
                     // finished sentence is simply inserted. Guarding on the
@@ -1723,9 +1834,21 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
                     sduiRenderer?.stateChanged()
                     TulmiTelemetry.bump(TulmiTelemetry.REFINE_FAILED)
                     setStatus(statusForError(e), blocking = isAuthError(e))
+                    keepSpoken(text)
                 }
             }
         }.start()
+    }
+
+    /**
+     * The words could not be written up. With kb.mic.liveText off they are
+     * nowhere in the field yet, so they go in as they were heard: a dictation
+     * lost to a failed call is the worst outcome there is (iOS's rule too).
+     */
+    private fun keepSpoken(text: String) {
+        if (liveText || kbState.secured) return
+        currentInputConnection?.commitText("$text ", 1) ?: return
+        flashKeysForText(text)
     }
 
     private fun refineField() {
@@ -1991,6 +2114,10 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
             stream?.cancel()
             endStreaming()
         }
+        offline?.let {
+            it.cancel()
+            endOffline(OfflineSteps.End.DONE)
+        }
         setStatus("")
     }
 
@@ -2001,6 +2128,8 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
         // nothing leaks or fires against a torn-down view. Idempotent.
         try { if (recording) cleanupRecorder() } catch (_: Exception) {}
         try { stream?.cancel() } catch (_: Exception) {}
+        try { offline?.cancel() } catch (_: Exception) {}
+        offline = null
         releaseAudioFocus()
         recording = false
         streaming = false
@@ -2390,10 +2519,11 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
         // question is whether the user finds out before or after speaking. A
         // capture already running is left alone: stopping one mid-sentence to
         // sell something is worse than letting the words already said land.
-        if (kbConfig?.wordsExhausted == true && !streaming && !recording) {
+        if (kbConfig?.wordsExhausted == true && !streaming && !recording && offline == null) {
             openAppForWords()
             return
         }
+        if (offlineNow()) { startOffline(); return }
         // kb.mic.mode, as iOS reads it: "stream" is live dictation over the
         // socket, "local" is record → upload. iOS's default, "flow", and
         // "handoff" both exist because an iOS keyboard cannot open the
@@ -2430,6 +2560,7 @@ class TulmiKeyboardService : InputMethodService(), KeyboardView.OnKeyboardAction
     }
 
     override fun stopDictation() {
+        offline?.finish()
         if (streaming) stopStreaming()
         if (recording) stopAndTranscribe()
     }

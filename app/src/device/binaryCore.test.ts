@@ -50,6 +50,13 @@ test("names this JavaScript does not know, and non-strings, are dropped (a newer
   assert.deepStrictEqual(cleanFeatures(["liveActivityLeave", 7, null, "glanceSteps", "toString", "__proto__"], "ios"), ["glanceSteps"]);
 });
 
+test("reading a dictation with no internet is asked about on the iPhone alone, and changes no push", () => {
+  const f = cleanFeatures(["offlineSpeech"], "ios");
+  assert.deepStrictEqual(featureCaps(f), ["OfflineSpeech1"]);
+  assert.deepStrictEqual(pushCaps(f), []);
+  assert.deepStrictEqual(cleanFeatures(["offlineSpeech"], "android"), []);
+});
+
 test("a platform that has none of them (the web) is told nothing", () => {
   assert.deepStrictEqual(cleanFeatures(["timeSensitive", "glanceSteps"], "web"), []);
 });

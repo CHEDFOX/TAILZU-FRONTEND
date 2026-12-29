@@ -497,6 +497,9 @@ public class TulmiBridgeModule: Module {
     //                  work" can start on the Lock Screen while the app is shut.
     //                  iOS 17.2 and later only: an older phone must not be sent a
     //                  push-to-start, so this one is asked of the OS, not assumed
+    //   offlineSpeech  a dictation the server never answered is read by the
+    //                  iPhone's own speech recognition (OfflineSpeech.swift),
+    //                  and the usage string says so
     //   widgetBoard    the spare "X0 Board" widget kind is in this build, so the
     //                  server may offer boards for it. A shipped widget kind can
     //                  never be removed
@@ -504,7 +507,7 @@ public class TulmiBridgeModule: Module {
     // is cut on the cut date, its name comes OUT of this list in the same commit:
     // the server believes this list completely.
     Function("binaryFeatures") { () -> [String] in
-      var names = ["timeSensitive", "glanceSteps", "realtimeCall", "nativeLook", "keySkin", "widgetBoard"]
+      var names = ["timeSensitive", "glanceSteps", "realtimeCall", "nativeLook", "keySkin", "widgetBoard", "offlineSpeech"]
       if #available(iOS 17.2, *) { names.append("activityPushStart") }
       return names
     }
@@ -569,6 +572,10 @@ public class TulmiBridgeModule: Module {
     }
 
     // Whether a Flow Session is currently armed in this process.
+    // Dictation with no internet (OfflineSpeech): the person's yes. Reading never prompts.
+    Function("speechStatus") { () -> String in OfflineSpeech.status() }
+    AsyncFunction("speechAsk") { (promise: Promise) in OfflineSpeech.ask { promise.resolve($0) } }
+
     Function("isFlowActive") { () -> Bool in
       FlowSessionManager.shared.isArmed
     }

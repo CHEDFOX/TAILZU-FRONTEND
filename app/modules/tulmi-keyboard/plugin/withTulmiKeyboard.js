@@ -34,6 +34,14 @@ function withManifest(config) {
     // does not cover a device-to-device transfer on Android 12+, these rules
     // do. The XML is copied in with the rest of ../android/res below.
     app["$"]["android:dataExtractionRules"] = "@xml/tailzu_data_extraction_rules";
+    // Dictation with no internet asks for the phone's own speech recognition
+    // (TulmiOffline.kt), which Android 11 and up hides from an app that does
+    // not say it looks for one.
+    const manifest = cfg.modResults.manifest;
+    manifest.queries = manifest.queries || [];
+    const RECOGNIZER = "android.speech.RecognitionService";
+    const asked = JSON.stringify(manifest.queries).includes(RECOGNIZER);
+    if (!asked) manifest.queries.push({ intent: [{ action: [{ $: { "android:name": RECOGNIZER } }] }] });
     app.service = app.service || [];
     const already = app.service.some(
       (s) => s["$"] && s["$"]["android:name"] === SERVICE,

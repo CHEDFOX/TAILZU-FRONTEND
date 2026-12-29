@@ -40,7 +40,7 @@ import { trackEvent, identifyUser, resetAnalytics } from "../telemetry/analytics
 import { buyPackage, subscribeToProduct, restorePurchases, hasEntitlement } from "../billing/purchases";
 import { registerForPushToken, unregisterPushToken } from "../notifications/push";
 import { signingOut } from "../widgets/quickAccess";
-import { completeKeyboardHandoff, cancelKeyboardHandoff, endFlowSession } from "../../modules/tulmi-bridge";
+import { completeKeyboardHandoff, cancelKeyboardHandoff, endFlowSession, speechAsk, speechStatus } from "../../modules/tulmi-bridge";
 import { setLanguage } from "../storage";
 import { armFlow } from "../widgets/flow";
 import { isHandoffUrl, isOpenableUrl, isWebUrl, safeFileName } from "../security";
@@ -60,6 +60,7 @@ import { runCalendarEditor, runCalendarSync } from "../device/calendar";
 import { runRemindersSync } from "../device/reminders";
 import { runFocusSync } from "../device/focus";
 import { arrivalBackgroundGranted, arrivalBackgroundRequest, hasArrival, runArrivalSync } from "../device/arrival";
+import { hasBinaryFeature } from "../device/binary";
 import { hasMotion, motionGranted, motionRequest, watchDriving } from "../device/motion";
 // Vocab 2 (pure/SPEC.md 2.2, 2.9, 2.10): the kernel's condition shape, the phone's own values, and the options
 // `callEndpoint` gained. Each is reached only by an action that asks for it, so a screen that does not pays nothing.
@@ -1090,6 +1091,15 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
             blocked = m.blocked;
             break;
           }
+          case "speech": {
+            // The iPhone's own speech recognition, for a dictation with no internet, in a binary that carries it (its usage
+            // string is what the system shows). Android needs no yes of its own for it: the microphone's is enough.
+            if (!hasBinaryFeature("offlineSpeech")) { unsupported = true; break; }
+            const s = await speechAsk();
+            granted = s === "granted";
+            blocked = s === "denied";
+            break;
+          }
           case "backgroundLocation": {
             // ANDROID'S SECOND STEP ("Allow all the time"), and ANDROID ONLY: on the iPhone the system itself watches the
             // region, so there is nothing of the kind to ask for and the honest answer is `unsupported` rather than a denial.
@@ -1151,6 +1161,7 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
           // "this build cannot" instead of offering Settings for a switch that is not there.
           case "location": granted = await locationGranted(); unsupported = !granted && !hasLocation(); break;
           // The same third answer: a binary without the motion string cannot grant it at all, and reading never prompts.
+          case "speech": granted = speechStatus() === "granted"; unsupported = !granted && !hasBinaryFeature("offlineSpeech"); break;
           case "motion": granted = hasMotionCap() && motionGranted(); unsupported = !granted && !hasMotionCap(); break;
           // Reading never prompts. iPhone: nothing of the kind exists, so `unsupported`.
           case "backgroundLocation":

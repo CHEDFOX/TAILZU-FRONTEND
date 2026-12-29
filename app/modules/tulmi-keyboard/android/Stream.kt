@@ -20,6 +20,11 @@ import kotlin.concurrent.thread
  * partial + final transcripts as they arrive. Engine-agnostic — the backend
  * relays audio to whatever speech engine it uses. See STREAMING.md.
  *
+ * The mic opens at the tap, not when the socket does: what is said while it
+ * connects is held and sent first. With [keep], a connection that goes away does
+ * not end the dictation either. The mic stays open until the person stops, and
+ * [onLost] gets the sound the server never answered for.
+ *
  * Callbacks fire on OkHttp/recorder threads; the caller marshals to the UI.
  */
 class Stream(
@@ -34,6 +39,10 @@ class Stream(
     // derive it off the PCM here. Fires on the capture thread; the caller
     // marshals to the UI. Defaults to a no-op for callers that don't need it.
     private val onLevel: (Float) -> Unit = {},
+    /** Hold on to the sound, for a phone that can read it itself (TulmiOffline). */
+    private val keep: Boolean = false,
+    /** Terminal, in place of onError: 16-bit mono samples and their rate. */
+    private val onLost: (ByteArray, Int) -> Unit = { _, _ -> },
 ) {
     // A dedicated client: no call timeout, so the socket can stay open.
     private val client = OkHttpClient.Builder()
@@ -50,6 +59,24 @@ class Stream(
     // socket close (code 1000) — two paths into teardown. onFailure/onError are
     // terminal too. This ensures exactly one of onClosed()/onError() ever fires.
     @Volatile private var closed = false
+
+    /** The connection went while the person was still talking; they have not stopped yet. */
+    @Volatile private var lost = false
+
+    /** The person has stopped; and whether the server has written anything since. */
+    @Volatile private var stopped = false
+    @Volatile private var answered = false
+
+    /** The socket, once it takes sound. Until then a frame waits in [early]. Both under [sound]. */
+    private var open: WebSocket? = null
+    private val early = java.io.ByteArrayOutputStream()
+    /** What the server has not answered for yet (only with [keep]). */
+    private val kept = java.io.ByteArrayOutputStream()
+    private val sound = Any()
+
+    /** Most held while the socket connects, and most kept for reading here: about 10 seconds and 2 minutes. */
+    private val earlyCapBytes = knobInt("kb.stream.earlyCapBytes", 320000)
+    private val keepCapBytes = knobInt("kb.stream.keepCapBytes", 3840000)
 
     /**
      * Backpressure cap — mirrors iOS TulmiStream.swift `sendCapBytes`. The IME
@@ -88,7 +115,13 @@ class Stream(
                     .put("channels", 1)
                 if (Net.bearer().isNotEmpty()) start.put("token", Net.bearer())
                 webSocket.send(start.toString())
-                startCapture(webSocket)
+                synchronized(sound) {
+                    if (early.size() > 0) webSocket.send(early.toByteArray().toByteString())
+                    early.reset()
+                    open = webSocket
+                }
+                // They had stopped before it opened: finish() has nothing left to send its "stop" down.
+                if (stopped) webSocket.send(STOP)
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) = handle(text)
@@ -96,21 +129,41 @@ class Stream(
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (closed) return
+                // Refused (a sign-in that ran out) is not a connection that went away.
+                if (keep && response == null) {
+                    lost = true
+                    if (stopped) giveSound()
+                    return
+                }
                 closed = true
                 stopCapture()
                 onError(t.message ?: knobLabel("stream_failed", "stream failed"))
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                finishClose()
+                // Closed with no "done" and nothing written since they stopped (1008 is a refusal).
+                if (keep && stopped && !answered && code != 1008) giveSound() else finishClose()
             }
         })
+        startCapture()
+    }
+
+    /** The one terminal onLost(): over to whoever can read the sound without the server. */
+    private fun giveSound() {
+        synchronized(this) {
+            if (closed) return
+            closed = true
+        }
+        stopCapture()
+        onLost(synchronized(sound) { kept.toByteArray() }, sampleRate)
     }
 
     /** Fire the one terminal onClosed() + release the mic, at most once. */
     private fun finishClose() {
-        if (closed) return
-        closed = true
+        synchronized(this) {
+            if (closed) return
+            closed = true
+        }
         stopCapture()
         onClosed()
     }
@@ -121,7 +174,11 @@ class Stream(
             when (o.optString("type")) {
                 "ready" -> onReady()
                 "partial" -> onPartial(o.optString("text"))
-                "final" -> onFinal(o.optString("text"))
+                "final" -> {
+                    if (stopped) answered = true
+                    if (o.optString("text").isNotBlank()) synchronized(sound) { kept.reset() }
+                    onFinal(o.optString("text"))
+                }
                 // "done" is the terminal marker, NOT a transcript — it carries
                 // no text. Treating it as a final inserted a stray trailing
                 // space at the cursor. It's a clean close. Guarded so the socket
@@ -141,7 +198,7 @@ class Stream(
         } catch (_: Exception) { /* ignore malformed frames */ }
     }
 
-    private fun startCapture(webSocket: WebSocket) {
+    private fun startCapture() {
         val minBuf = AudioRecord.getMinBufferSize(
             sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
         )
@@ -192,6 +249,12 @@ class Stream(
                 // Publish a cheap RMS level so level-bound UI reacts while the
                 // mic is live (even for frames we end up dropping below).
                 onLevel(rmsLevel(buf, n))
+                val webSocket = synchronized(sound) {
+                    if (keep && kept.size() + n <= keepCapBytes) kept.write(buf, 0, n)
+                    if (open == null && early.size() + n <= earlyCapBytes) early.write(buf, 0, n)
+                    open
+                }
+                if (webSocket == null || lost) continue
                 // Drop newest frames when the socket is backlogged rather than
                 // queuing forever (keyboard process would OOM). Matches iOS.
                 if (webSocket.queueSize() + n > sendCapBytes) {
@@ -271,13 +334,31 @@ class Stream(
      * force-closes if "done" never arrives so we don't leak the socket.
      */
     fun finish() {
+        stopped = true
         stopCapture()
+        if (lost) { giveSound(); return }
         val socket = ws ?: run { finishClose(); return }
-        socket.send("{\"type\":\"stop\"}")
+        val answering = synchronized(sound) { open != null }
+        if (answering) socket.send(STOP)
         // How long the server gets to flush the tail and say "done"
         // (kb.stream.finishTimeoutMs, the watchdog iOS arms for the same wait).
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+        val timer = android.os.Handler(android.os.Looper.getMainLooper())
+        timer.postDelayed({
+            // Not even connected by now: the phone reads it, where it can.
+            if (keep && synchronized(sound) { open == null }) {
+                giveSound()
+                ws?.cancel()
+                return@postDelayed
+            }
             try { ws?.close(1000, null) } catch (_: Exception) {}
+            // A connection that died without a word takes a minute to say so.
+            // The words would then land in whatever is being typed by that time.
+            if (keep) timer.postDelayed({
+                if (!closed) {
+                    if (answered) finishClose() else giveSound()
+                    ws?.cancel()
+                }
+            }, knobLong("kb.stream.lostAfterMs", 3000L))
         }, knobLong("kb.stream.finishTimeoutMs", 2500L))
     }
 
@@ -290,5 +371,9 @@ class Stream(
         stopCapture()
         ws?.cancel()
         ws = null
+    }
+
+    private companion object {
+        const val STOP = "{\"type\":\"stop\"}"
     }
 }

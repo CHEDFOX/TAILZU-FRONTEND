@@ -51,6 +51,12 @@ export interface FlowArmOptions {
   streamPath?: string;
   /** One-shot upload endpoint path. "/v1/transcribe-clean". */
   uploadPath?: string;
+  /** Read what the server never answered on the phone itself, once the person has allowed it. true. */
+  offline?: boolean;
+  /** After stop, with not a word back yet: how long the server still gets. 4000. */
+  offlineAfterMs?: number;
+  /** How long the phone gets to read it, on top of the sound's own length. 10000. */
+  offlineReadMs?: number;
 }
 
 /**
@@ -119,6 +125,9 @@ interface TulmiBridgeNative {
   endBackgroundWork?(id: number): void;
   // What this binary can do that an update cannot add (src/device/binaryCore.ts).
   binaryFeatures?(): unknown;
+  // Dictation with no internet (OfflineSpeech.swift): the person's yes to the iPhone's own speech recognition.
+  speechStatus?(): string;
+  speechAsk?(): Promise<string>;
   // The Apple Watch (WatchLink.swift; src/watch/watchLink.ts).
   setWatchLink?(json: string): void;
   watchState?(): WatchState | undefined;
@@ -774,6 +783,24 @@ export function binaryFeatures(): unknown {
     return native?.binaryFeatures?.() ?? [];
   } catch {
     return [];
+  }
+}
+
+/** May the iPhone's own speech recognition be used: "granted", "denied" (only Settings can change it) or "undetermined". Never prompts. */
+export function speechStatus(): string {
+  try {
+    return native?.speechStatus?.() ?? "undetermined";
+  } catch {
+    return "undetermined";
+  }
+}
+
+/** Ask for it. The same words; the system shows its box only the first time. */
+export async function speechAsk(): Promise<string> {
+  try {
+    return (await native?.speechAsk?.()) ?? "undetermined";
+  } catch {
+    return "undetermined";
   }
 }
 

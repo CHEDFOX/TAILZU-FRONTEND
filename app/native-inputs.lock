@@ -153,6 +153,8 @@
       "setWidgetNow",
       "setWidgetTheme",
       "setWidgetToken",
+      "speechAsk",
+      "speechStatus",
       "startBotsActivity",
       "updateBotsActivity",
       "watchState",
@@ -206,5 +208,5 @@
       "stop"
     ]
   },
-  "sourcesSha256": "ad6399a4f2dddb5f27355600de80dbdff7afb768459e60157f8eeb9fc926a866"
+  "sourcesSha256": "956d98718b6d30f7b0b5dfb9e23ea0f0b6d0cb27977c7b6f6cea8012176c4ba8"
 }

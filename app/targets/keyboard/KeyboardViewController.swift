@@ -181,6 +181,8 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
   private var flowTailToken = 0
   /// Stopped, and waiting for the last words (awaitDictationTail).
   private var flowTailWaits = false
+  /// The longest the app gets to read words on the phone when there is no internet (awaitDictationTail).
+  private var flowReadingUntil = Date.distantPast
 
   // QWERTY letter rows.
   private let rows: [[String]] = [
@@ -1826,8 +1828,12 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
       } else {
         ug.removeObject(forKey: "tulmi.flow.fieldKind")
       }
+      // Which keys are up: with no internet the app reads the words itself,
+      // and it has to know the language (OfflineWords.language).
+      ug.set(sduiRenderer?.layoutLanguage ?? "", forKey: "tulmi.flow.layout")
       ug.removeObject(forKey: "tulmi.flow.failed")
       ug.removeObject(forKey: "tulmi.flow.preRefined")
+      ug.removeObject(forKey: "tulmi.flow.reading")
     }
     let token = flowDictationToken
     let hbAtStart = flow.heartbeatStamp    // liveness baseline (see watchdog below)
@@ -1919,6 +1925,7 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
     let settle = Double(kbConfig?.flags["kb.flow.settleMs"] as? Int ?? 450) / 1000.0
     let waitMs = kbConfig?.flags["kb.flow.tailWaitMs"] as? Int
       ?? (flowOneShot ? 20000 : 1200)
+    flowReadingUntil = Date().addingTimeInterval(knobDouble("kb.flow.readingWaitMs", 30000) / 1000.0)
     pollDictationTail(token: flowTailToken, settle: settle,
                       deadline: Date().addingTimeInterval(Double(waitMs) / 1000.0))
   }
@@ -1943,6 +1950,12 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
       // The app gave up sending the utterance. Say so rather than waiting out
       // the deadline in silence — the user needs to know the words are gone.
       let ug = UserDefaults(suiteName: TulmiFlow.appGroup)
+      // No internet, and the app is reading the words on the phone: they come
+      // in one piece, so the first half does not go in without the rest.
+      if ug?.bool(forKey: "tulmi.flow.reading") == true, Date() < self.flowReadingUntil {
+        self.pollDictationTail(token: token, settle: max(settle, 0.3), deadline: deadline)
+        return
+      }
       if ug?.bool(forKey: "tulmi.flow.failed") == true {
         self.flowTailWaits = false
         ug?.removeObject(forKey: "tulmi.flow.failed")

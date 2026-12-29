@@ -92,6 +92,35 @@ just the newest word), and after a `final` the engine should reset and send
 OpenAI Realtime `delta` + `completed` events (accumulate deltas into the segment
 text server-side before forwarding).
 
+## With no internet
+
+The server writes far better than a phone can, so it is used whenever it
+answers. When it does not, what was said is written by the phone's own speech
+recognition instead of being lost. The words are plain: no tone, no repair, no
+commands. Nothing said leaves the phone for it.
+
+| | iPhone | Android |
+|---|---|---|
+| Who listens | the app, for the keyboard (`FlowSessionManager`) | the keyboard itself |
+| No network when the mic is tapped | records as always, reads it at stop | the phone's recognizer listens; each thing said lands at a pause (`TulmiOffline.listen`) |
+| The connection drops, or never opens | the mic stays open until they stop, then what the server had not answered for is read | the same, on Android 13 and up (`Stream` `keep`, `TulmiOffline.read`) |
+| The server answers nothing after stop | read after `app.flow.offline.afterMs` (4 s) | read after `kb.stream.finishTimeoutMs` + `kb.stream.lostAfterMs` (5.5 s) |
+| A sign-in that ran out | as before: told to open the app | as before |
+| What it needs | the person's yes ("Write without internet" in Settings), iOS 15 | the microphone's yes, and the language downloaded for the phone's own voice typing |
+| Switch | `app.flow.offline.enabled` | `kb.offline.enabled` |
+
+The language is the one picked for dictation; on "auto", the one whose keys are
+up when they are an Indian language's, else the phone's own. A phone that cannot
+do it (no yes, no such language, an older Android) behaves as it did before.
+
+Whatever the server had already written before a drop is kept, on both phones.
+On Android the mic opens at the tap, and what is said while the socket connects
+is sent first, as the iPhone has always done.
+
+Tried on Linux against a server that drops, stalls and refuses, with stand-ins
+for the microphone and the recognizers. The real recognizers have to be tried on
+real phones: turn on airplane mode, tap the mic, talk, stop.
+
 ## Backend sketch (engine-agnostic)
 
 ```

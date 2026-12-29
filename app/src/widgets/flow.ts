@@ -122,5 +122,8 @@ function flowArmOptions(): FlowArmOptions {
     levelMs: num("app.flow.level.intervalMs", 50),
     levelFloorDb: num("app.flow.level.floorDb", -50),
     levelCeilDb: num("app.flow.level.ceilDb", -12),
+    offline: bool("app.flow.offline.enabled", true),
+    offlineAfterMs: num("app.flow.offline.afterMs", 4000),
+    offlineReadMs: num("app.flow.offline.readMs", 10000),
   };
 }

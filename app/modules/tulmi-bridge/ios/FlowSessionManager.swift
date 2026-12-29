@@ -61,6 +61,13 @@ struct FlowTuning {
   var levelInterval: TimeInterval = 0.05
   var levelFloorDb: Float = -50
   var levelCeilDb: Float = -12
+  /// Read what the server never answered with the iPhone's own speech
+  /// recognition (OfflineSpeech), once the person has allowed it.
+  var offline = true
+  /// After stop, with not a word back yet: how long the server still gets.
+  var offlineAfter: TimeInterval = 4.0
+  /// How long the phone gets to read it, on top of the sound's own length.
+  var offlineRead: TimeInterval = 10.0
 
   init() {}
 
@@ -103,6 +110,9 @@ struct FlowTuning {
     if let ms = num("levelMs"), ms >= 16 { levelInterval = ms / 1000.0 }
     if let d = num("levelFloorDb"), d < 0 { levelFloorDb = Float(d) }
     if let d = num("levelCeilDb"), d <= 0 { levelCeilDb = Float(d) }
+    if let b = o["offline"] as? Bool { offline = b }
+    offlineAfter = seconds("offlineAfterMs", offlineAfter)
+    offlineRead = seconds("offlineReadMs", offlineRead)
   }
 }
 
@@ -196,6 +206,18 @@ final class FlowSessionManager: NSObject {
   /// The utterance currently being uploaded — held so a failed request can be
   /// retried with the same audio rather than losing it.
   private var lastUtterance = Data()
+
+  // MARK: With no internet
+  //
+  // A streamed utterance is on the phone too, while OfflineSpeech could read it:
+  // the sound since the server's last words, under pcmLock, capped like `pcm`.
+  private var kept = Data()
+  /// This utterance is being kept (set before it starts; the audio thread reads it).
+  private var keepSound = false
+  /// Its socket went while the person was still talking. They have not stopped yet.
+  private var lost = false
+  /// Bumped by every dictation, so words read for an earlier one never land in it.
+  private var utterance = 0
 
   /// Guards the two OBJECT refs the realtime audio thread (sendBuffer) reads
   /// while the main thread frees them: `task` and `converter`. Reading an object
@@ -484,6 +506,9 @@ final class FlowSessionManager: NSObject {
     stopCapture()   // only now do we tear the engine down — end of the session
     task?.cancel(with: .goingAway, reason: nil); setTask(nil)
     heardOn = nil
+    lost = false
+    utterance &+= 1   // words still being read here have nowhere to go now
+    store?.removeObject(forKey: "tulmi.flow.reading")
     armed = false
     publishInactive()
     deactivateAudioSession()
@@ -623,6 +648,10 @@ final class FlowSessionManager: NSObject {
     }
     store?.removeObject(forKey: "tulmi.flow.startAt")
     resetIdleTimer()
+    utterance &+= 1
+    lost = false
+    keepSound = tuning.offline && !oneShot && OfflineSpeech.ready(offlineLanguage)
+    pcmLock.lock(); kept = Data(); pcmLock.unlock()
     dictating = true
     startLevel()
     if #available(iOS 16.2, *) { FlowLiveActivity.shared.listening() }
@@ -652,9 +681,17 @@ final class FlowSessionManager: NSObject {
     // handleServer; this long watchdog only force-closes if that never comes.
     // (How long is the server's: tuning.closeTimeout, 9 s by default.)
     guard let closing = task else { return }
+    if keepSound, lost { readHere(); return }
     finishing = true
     pendingClose = closing
     closing.send(.string("{\"type\":\"stop\"}")) { _ in }
+    if keepSound {
+      // A connection that died without a word takes a minute to say so.
+      DispatchQueue.main.asyncAfter(deadline: .now() + tuning.offlineAfter) { [weak self] in
+        guard let self = self, self.task === closing, self.finishing, self.heardOn !== closing else { return }
+        self.readHere()
+      }
+    }
     DispatchQueue.main.asyncAfter(deadline: .now() + tuning.closeTimeout) { [weak self] in
       self?.finalizeClose(closing)
     }
@@ -761,6 +798,12 @@ final class FlowSessionManager: NSObject {
   /// keyboard: it has something to write, and the flag would drop it.
   private func streamFailed(_ t: URLSessionWebSocketTask) {
     guard task === t, dictating || finishing else { return }
+    // Refused (a sign-in that ran out) is not a connection that went away.
+    let refused = (t.response as? HTTPURLResponse).map { (400...499).contains($0.statusCode) } ?? false
+    if keepSound, !refused {
+      if finishing { readHere() } else { lost = true }
+      return
+    }
     if heardOn !== t {
       store?.set(true, forKey: "tulmi.flow.failed")
     }
@@ -783,6 +826,7 @@ final class FlowSessionManager: NSObject {
         // Main-thread state, and queued before this socket's next receive can
         // report a failure, so streamFailed always sees it.
         DispatchQueue.main.async { [weak self] in self?.heardOn = t }
+        pcmLock.lock(); kept = Data(); pcmLock.unlock()
       }
       relay(finalText, isFinal: true)
       // A batch provider (Groq) emits ONE `final` after our stop and no partials;
@@ -902,6 +946,12 @@ final class FlowSessionManager: NSObject {
     }
     guard status != .error, out.frameLength > 0, let ch = out.int16ChannelData else { return }
     let data = Data(bytes: ch[0], count: Int(out.frameLength) * MemoryLayout<Int16>.size)
+    if keepSound {
+      let cap = pcmCap
+      pcmLock.lock()
+      if kept.count < cap { kept.append(data) }
+      pcmLock.unlock()
+    }
     if holdForSocket {
       // Realtime audio thread: a lock around an append is the cheapest safe
       // option, and anything heavier here glitches the capture.
@@ -924,6 +974,48 @@ final class FlowSessionManager: NSObject {
       return
     }
     snapTask?.send(.data(data)) { _ in }
+  }
+
+  // MARK: - With no internet
+
+  private var offlineLanguage: String {
+    OfflineWords.language(picked: language, layout: store?.string(forKey: "tulmi.flow.layout") ?? "",
+                          phone: Locale.preferredLanguages.first ?? "")
+  }
+
+  /// The server is not coming: close its socket and read what it never answered for.
+  private func readHere() {
+    let heard = heardOn != nil && heardOn === task
+    task?.cancel(with: .goingAway, reason: nil)
+    setTask(nil)
+    pendingClose = nil
+    finishing = false
+    lost = false
+    pcmLock.lock(); let sound = kept; kept = Data(); pcmLock.unlock()
+    read(sound, heard: heard)
+  }
+
+  /// `heard`: some of this utterance has reached the keyboard already, so
+  /// nothing more to add is not a failure.
+  private func read(_ sound: Data, heard: Bool) {
+    let mine = utterance
+    let language = offlineLanguage
+    let before = heard ? "" : (store?.string(forKey: "tulmi.flow.context") ?? "")
+    // The keyboard waits for these words rather than writing the first half without them.
+    store?.set(true, forKey: "tulmi.flow.reading")
+    OfflineSpeech.read(sound, language: language, timeout: tuning.offlineRead) { [weak self] said in
+      guard let self = self, self.utterance == mine else { return }
+      self.store?.removeObject(forKey: "tulmi.flow.reading")
+      let text = OfflineWords.written(said, after: before, language: language)
+      if text.isEmpty, !heard { self.giveUpOnUtterance(); return }
+      if !text.isEmpty {
+        // As good as it gets with no server: the keyboard must not send it to be written up.
+        self.store?.set(true, forKey: "tulmi.flow.preRefined")
+        self.relay(text, isFinal: true)
+      }
+      self.post(FlowSessionManager.nDrained)
+      if #available(iOS 16.2, *) { FlowLiveActivity.shared.ready() }
+    }
   }
 
   // MARK: - One-shot upload
@@ -1002,7 +1094,8 @@ final class FlowSessionManager: NSObject {
 
     URLSession.shared.dataTask(with: req) { [weak self] data, response, _ in
       guard let self = self else { return }
-      let ok = (response as? HTTPURLResponse).map { (200...299).contains($0.statusCode) } ?? false
+      let status = (response as? HTTPURLResponse)?.statusCode
+      let ok = status.map { (200...299).contains($0) } ?? false
       guard ok, let data = data,
             let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
       else {
@@ -1017,6 +1110,11 @@ final class FlowSessionManager: NSObject {
           // Out of retries. Tell the keyboard explicitly so it stops waiting and
           // shows a failure, instead of sitting on "Writing…" until its deadline.
           self.lastUtterance = Data()
+          // No answer, or a server that is down: the phone reads it, where it can.
+          if self.tuning.offline, status.map({ $0 >= 500 }) ?? true, OfflineSpeech.ready(self.offlineLanguage) {
+            self.read(audio, heard: false)
+            return
+          }
           self.giveUpOnUtterance()
         }
         return

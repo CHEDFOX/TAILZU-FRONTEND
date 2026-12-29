@@ -321,6 +321,11 @@
     "desktop.oauth.timedOut": "timed out waiting for the browser",
     "desktop.oauth.title": "Sign in",
     "desktop.oauth.unsupported": "unsupported provider",
+    "desktop.offline.gettingReady": "downloading",
+    "desktop.offline.hint": "Turn on “Write without internet” in the tray, and I'll write even then.",
+    "desktop.offline.noModel": "couldn't download, trying again",
+    "desktop.offline.selection": "You're offline, so the text you selected was left as it is.",
+    "desktop.offline.wrote": "No internet, so I wrote that on this computer. Give the words a quick look.",
     "desktop.oneKey.label.fn": "Fn",
     "desktop.oneKey.label.rightAlt": "Right Alt",
     "desktop.oneKey.label.rightCommand": "Right ⌘",
@@ -477,15 +482,12 @@
     "desktop.tasks.cancel": "Cancel",
     "desktop.tasks.couldNot": "Couldn't start it here. Try Go again in a moment.",
     "desktop.tasks.go": "Go",
-    "desktop.tasks.goNow": "Go now",
     "desktop.tasks.later": "Later",
     "desktop.tasks.more": "{n} more after this",
     "desktop.tasks.oneMore": "1 more after this",
-    "desktop.tasks.starting": "Starting…",
-    "desktop.tasks.startingIn": "Starting in {n}s",
     "desktop.tasks.stop": "Stop",
-    "desktop.tasks.waited": "Asked while your computer was off. Do it now?",
-    "desktop.tasks.whenBack": "Starting when you're back",
+    "desktop.tasks.waited": "Asked earlier. Do it now?",
+    "desktop.tasks.workingLine": "Working on it",
     "desktop.toast.copied": "Copied",
     "desktop.toast.copyFailed": "Couldn't copy that",
     "desktop.toast.listening": "Listening — {key} stops",
@@ -498,6 +500,7 @@
     "desktop.tray.notesSaving": "Saving notes…",
     "desktop.tray.notesStart": "Take notes",
     "desktop.tray.notesStarting": "Starting notes…",
+    "desktop.tray.offline": "Write without internet",
     "desktop.tray.oneKey": "Hold {key} to talk",
     "desktop.tray.oneKeyFallback": "{key} isn't available. Talk with {bound}",
     "desktop.tray.oneKeyTap": "Tap {key} to keep listening",
@@ -733,6 +736,9 @@
     "app.flow.level.floorDb": -50,
     "app.flow.level.intervalMs": 50,
     "app.flow.minUtteranceBytes": 3200,
+    "app.flow.offline.afterMs": 4000,
+    "app.flow.offline.enabled": true,
+    "app.flow.offline.readMs": 10000,
     "app.flow.oneShotCapBytes": 3840000,
     "app.flow.oneShotRetries": 1,
     "app.flow.oneShotRetryDelayMs": 800,
@@ -1312,9 +1318,11 @@
     "desktop.board.inMs": 380,
     "desktop.board.inkMax": 90,
     "desktop.board.inkWidth": 3.2,
+    "desktop.board.kept": true,
     "desktop.board.left": 0.06,
     "desktop.board.outMs": 260,
     "desktop.board.pad": 36,
+    "desktop.board.restOnXMs": 1500,
     "desktop.board.slate": "#1b1f1d",
     "desktop.board.tint": "rgba(12,10,9,.62)",
     "desktop.board.titleH": 56,
@@ -1564,6 +1572,28 @@
     "desktop.ocr.minChars": 80,
     "desktop.ocr.read": true,
     "desktop.ocr.timeoutMs": 3000,
+    "desktop.offline.allowed": true,
+    "desktop.offline.default": false,
+    "desktop.offline.idleMs": 60000,
+    "desktop.offline.models": {
+      "en": "https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz",
+      "en-in": "https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-in-0.4.tar.gz",
+      "hi": "https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip",
+      "te": "https://alphacephei.com/vosk/models/vosk-model-small-te-0.42.zip",
+      "es": "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip",
+      "fr": "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip",
+      "de": "https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip",
+      "pt": "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip",
+      "it": "https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip",
+      "ru": "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip",
+      "ja": "https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip",
+      "tr": "https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip"
+    },
+    "desktop.offline.patienceMs": 20000,
+    "desktop.offline.retryAfterMs": 300000,
+    "desktop.offline.sayEveryMs": 1800000,
+    "desktop.offline.tickMs": 5000,
+    "desktop.offline.timeoutMs": 60000,
     "desktop.oneKey.armMs": 200,
     "desktop.oneKey.default.linux": "rightCtrl",
     "desktop.oneKey.default.windows": "rightCtrl",
@@ -1756,6 +1786,7 @@
     "desktop.plan.addThis.chars": 12000,
     "desktop.plan.addThis.minChars": 40,
     "desktop.plan.addThis.path": "/v1/botsapp/bots/plan/box",
+    "desktop.problems.perDay": 5,
     "desktop.progress.height": 6,
     "desktop.progressBar.height": 3,
     "desktop.reach.firstMs": 2000,
@@ -1903,7 +1934,9 @@
     "desktop.tap.minGapMs": 70,
     "desktop.tap.minHoldMs": 15,
     "desktop.tap.otherKeyTtlMs": 8000,
-    "desktop.tasks.countdown": 10,
+    "desktop.tasks.retryMs": 4000,
+    "desktop.tasks.working": true,
+    "desktop.tasks.workingAfterMs": 1500,
     "desktop.toast.ms": 2600,
     "desktop.tone.default": "none",
     "desktop.tones": [
@@ -2749,23 +2782,27 @@
     },
     "desktop.agent.doWords": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1342"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1380"
     },
     "desktop.agent.handoverMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:903"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:931"
     },
     "desktop.agent.handsApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:1959"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2001"
     },
     "desktop.agent.jobDeadlineMs": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:933"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:961"
+    },
+    "desktop.agent.threadRecentMs": {
+      "kind": "num",
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:310"
     },
     "desktop.agent.videoApps": {
       "kind": "list",
-      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2079"
+      "at": "../TAILZU-DESKTOP/src/agent/run/agent.js:2121"
     },
     "desktop.draft.quietMs": {
       "kind": "num",
@@ -2785,7 +2822,7 @@
     },
     "desktop.guide.standNeck": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:563"
+      "at": "../TAILZU-DESKTOP/src/agent/guide/messages.js:564"
     },
     "desktop.hold.ms": {
       "kind": "num",
@@ -2793,7 +2830,7 @@
     },
     "desktop.oneKey.default.mac": {
       "kind": "str",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:972"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1023"
     },
     "desktop.pill.askListenGlow": {
       "kind": "num",
@@ -2801,11 +2838,11 @@
     },
     "desktop.rest.nearPx": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1823"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1874"
     },
     "desktop.rest.windowHeight": {
       "kind": "num",
-      "at": "../TAILZU-DESKTOP/src/main/main.js:1813"
+      "at": "../TAILZU-DESKTOP/src/main/main.js:1864"
     },
     "desktop.router.bots": {
       "kind": "list",
@@ -2945,15 +2982,15 @@
     },
     "motion.sharedDamp": {
       "kind": "num",
-      "at": "app/src/sdui/motion/Shared.tsx:214"
+      "at": "app/src/sdui/motion/Shared.tsx:210"
     },
     "motion.sharedK": {
       "kind": "num",
-      "at": "app/src/sdui/motion/Shared.tsx:213"
+      "at": "app/src/sdui/motion/Shared.tsx:209"
     },
     "motion.sharedMs": {
       "kind": "num",
-      "at": "app/src/sdui/motion/Shared.tsx:217"
+      "at": "app/src/sdui/motion/Shared.tsx:213"
     },
     "postLanguageScreenId": {
       "kind": "str",

@@ -10,6 +10,10 @@ on:
     paths:
       - "app/targets/keyboard/**"
       - "tools/keyboard-sim/**"
+      - "app/modules/tulmi-bridge/ios/OfflineWords.swift"
+      - "app/modules/tulmi-keyboard/android/OfflineSteps.kt"
+      - "tools/offline-words/**"
+      - "tools/android-compile/**"
       - ".github/workflows/keyboard-sim.yml"
   workflow_dispatch: {}
 
@@ -28,3 +32,17 @@ jobs:
             tools/keyboard-sim/build/*/report.txt
             tools/keyboard-sim/build/*/results.json
             tools/keyboard-sim/build/*/coverage.png
+
+  # What both phones do with a dictation written with no internet: the same cases, in Swift and in Kotlin.
+  offline-words:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: iPhone
+        run: tools/offline-words/test.sh
+      - name: Android
+        run: tools/android-compile/test.sh

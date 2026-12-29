@@ -28,6 +28,9 @@
  *   liveUpdate     Android: the ongoing "Bots at work" notice. Told as LiveUpdate1 (in the bootstrap AND on the push token, since
  *                  the server draws it from data-only pushes sent only to a phone that said so); promoted to a status-bar chip
  *                  on API 36, an ordinary ongoing progress notification below that.
+ *   offlineSpeech  (iOS) a dictation the server never answered is read by the iPhone's own speech recognition, on the phone
+ *                  (tulmi-bridge OfflineSpeech.swift), once the person allows it. Told as OfflineSpeech1, so the server draws the
+ *                  "Write without internet" row only where a yes does something. Android needs no yes for it.
  *   widgetBoard    the spare "X0 Board" widget kind is in this binary. Told as WidgetBoard1. A shipped widget kind can never
  *                  be removed, so this name, once said, is said for good.
  *
@@ -38,7 +41,7 @@
 
 export type BinaryFeature =
   | "timeSensitive" | "glanceSteps" | "realtimeCall"
-  | "nativeLook" | "keySkin" | "activityPushStart" | "liveUpdate" | "widgetBoard";
+  | "nativeLook" | "keySkin" | "activityPushStart" | "liveUpdate" | "widgetBoard" | "offlineSpeech";
 
 /** Each feature, the platforms that can have it, and the name the server knows it by. */
 const FEATURES: Record<BinaryFeature, { platforms: readonly string[]; cap: string }> = {
@@ -51,6 +54,7 @@ const FEATURES: Record<BinaryFeature, { platforms: readonly string[]; cap: strin
   activityPushStart: { platforms: ["ios"], cap: "ActivityPushStart" },
   liveUpdate: { platforms: ["android"], cap: "LiveUpdate1" },
   widgetBoard: { platforms: ["ios", "android"], cap: "WidgetBoard1" },
+  offlineSpeech: { platforms: ["ios"], cap: "OfflineSpeech1" },
 };
 
 const isFeature = (v: unknown): v is BinaryFeature => typeof v === "string" && Object.prototype.hasOwnProperty.call(FEATURES, v);

@@ -3925,6 +3925,9 @@ final class SDUIRenderer: NSObject {
   private var waveformTimer: Timer?
   private weak var waveformView: WaveformView?
 
+  /// The layout whose keys are up ("en", "hi", or a page such as "123").
+  var layoutLanguage: String { state.layoutId }
+
   init(controller: KBHostControllerProtocol, config: KBConfig) {
     self.host = controller
     self.config = config

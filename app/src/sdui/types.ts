@@ -1132,9 +1132,10 @@ export type ActionSpec =
       kind: "requestPermission";
       permission:
         | "microphone" | "camera" | "notifications" | "photoLibrary"
+        /** "speech" (the iPhone's own speech recognition, for a dictation with no internet) only with OfflineSpeech1. */
         /** "motion" only with Motion1; "backgroundLocation" only with Arrival1 on Android ("Allow all the time", a REQUEST
          *  and not a bare openSettings). "contacts", "calendar" and "tracking" stay unsupported. */
-        | "contacts" | "calendar" | "location" | "motion" | "backgroundLocation" | "tracking";
+        | "contacts" | "calendar" | "location" | "motion" | "backgroundLocation" | "tracking" | "speech";
       /** The server's own card already said what this reads and why, so the phone skips its "One permission first"
        *  card and goes straight to the system prompt (actions.ts). Only a card's own Continue may send it. */
       primed?: true;
@@ -1157,7 +1158,7 @@ export type ActionSpec =
       kind: "checkPermission";
       permission:
         | "microphone" | "camera" | "notifications" | "photoLibrary"
-        | "contacts" | "calendar" | "location" | "motion" | "backgroundLocation" | "tracking";
+        | "contacts" | "calendar" | "location" | "motion" | "backgroundLocation" | "tracking" | "speech";
       onGranted?: ActionRef;
       onDenied?: ActionRef;
       /** Optional: also write the boolean answer to this state path. */

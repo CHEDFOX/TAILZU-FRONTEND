@@ -390,11 +390,11 @@ const config: ExpoConfig = {
       // itself, actions.ts inCache), and the share sheet's Save Image.
       NSPhotoLibraryAddUsageDescription:
         "X0 Bot saves the images and videos you make to your Photos when you choose to save them.",
-      // Kept because the binary links Speech: expo-speech (read-aloud in a
-      // voice session) imports it. Dictation itself is transcribed on X0 Bot's
-      // servers; nothing asks for Apple's speech recognition.
+      // Dictation is written on X0 Bot's servers. Only when they cannot be
+      // reached, and only once the person has turned it on, is it read by the
+      // iPhone's own recognizer, on the phone (tulmi-bridge OfflineSpeech.swift).
       NSSpeechRecognitionUsageDescription:
-        "X0 Bot turns your speech into text on its own servers. It doesn't use Apple's speech recognition.",
+        "When there is no internet, X0 Bot uses your iPhone's own speech recognition to write what you say. It stays on this iPhone.",
       // ONE FIX WHEN THE PERSON TAPS "Use my location" (botsPlaces.ts's
       // day-starts card). While Using only: there is no Always key here and no
       // background location in the binary, so iOS never offers "Always".
