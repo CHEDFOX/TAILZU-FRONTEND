@@ -1,0 +1,33 @@
+name: tests
+
+# The app's own unit tests and its typecheck, on every push. A push to main goes out to phones over the air, so what
+# breaks a rule should be seen here first. The keyboards have their own checks (keyboard-*.yml).
+
+on:
+  push:
+    paths: ["app/**", ".github/workflows/tests.yml"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/tests.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --ignore-scripts
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Test
+        run: npm test

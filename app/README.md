@@ -19,6 +19,7 @@ eas.json            build and submit profiles
 ```bash
 npm install
 npx tsc --noEmit                 # type-check
+npm test                         # unit tests
 npx expo start                   # Metro
 npx expo run:ios                 # development build (needed for the keyboards, widgets and other native parts)
 npx expo run:android

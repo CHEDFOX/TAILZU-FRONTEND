@@ -12,8 +12,11 @@ navigation, labels and flags — and then for screens, each a JSON tree of nodes
 fixed registry of components. Nearly every product change ships from the server with no release; JavaScript changes
 ship over the air (`eas update`), native changes need a store build.
 
-**Only what serves on `main`:** the app, what builds and ships it, and its guides. Films, clips, store pictures, tests and previews are
-never merged; the ones there were are in the history (`docs/store-listing.md` says how to get them).
+**Only what serves on `main`:** the app, what builds and ships it, its tests, and its guides. Films, clips, store pictures and
+previews are never merged; the ones there were are in the history (`docs/store-listing.md` says how to get them).
+
+**Tests** sit beside their modules as `*.test.ts` (Node's test runner over the pure `*Core.ts` modules and helpers). They run on
+every push (`.github/workflows/tests.yml`). A change comes with its test, and a test that fails is fixed, never skipped.
 
 Sibling repos: `TAILZU-BACKEND` (the server and the screens' source), `TAILZU-DESKTOP` (the desktop app, which
 shares the bot tiles' engine with this one), `TAILZU-WEB` (the site).
@@ -21,7 +24,7 @@ shares the bot tiles' engine with this one), `TAILZU-WEB` (the site).
 ## The tree
 
 ```
-.github/workflows/        CI: OTA updates and store builds (eas-release), native compile checks
+.github/workflows/        CI: OTA updates and store builds (eas-release), the tests, native compile checks, the keyboard simulators
 app/                      the Expo app
 ├─ index.ts               entry: holds the splash, registers the notification background task, mounts App
 ├─ App.tsx                root: primes the knobs, loads the app inside an error boundary, Blip's overlay, the launch curtain
@@ -39,13 +42,15 @@ app/                      the Expo app
 ├─ plugins/               config plugins for the generated native projects: withNoMetaIos.js (no Meta and no tracking
 │                         prompt in the iPhone binary), withNoWebrtcFgs.js, withWebrtcPin.js
 └─ targets/               iOS extensions (@bacons/apple-targets)
-   ├─ keyboard/           the iOS keyboard extension
+   ├─ keyboard/           the iOS keyboard extension (+ ci/: the simulator harness)
    ├─ share/              the share extension
    └─ widgets/            WidgetKit: the X0 widget, Live Activities (Bots at work, the mic session, setup), controls
 docs/                     guides: launch, shipping, streaming protocol, SMS/OTP setup, keyboard spec, store listing
 tools/
 ├─ ci/                    scripts the workflows run (ios-version.mjs) and the Swift stand-in for ExpoModulesCore
-└─ knobs/                 knob manifests (app-knobs.json, keyboard-knobs.json) and the extractors that write them
+├─ knobs/                 knob manifests (app-knobs.json, keyboard-knobs.json) and the extractors that write them
+├─ keyboard-sim/          types into the iOS keyboard's real touch code on Linux (CI: keyboard-sim)
+└─ android-compile/       fast local type-check of the Android keyboard's Kotlin
 ```
 
 ### `app/src`
@@ -311,12 +316,13 @@ language can express is a server push, not a release.
   `modules/tulmi-keyboard/android/res/raw/tailzu_default_config.json` (`scripts/export-keyboard-snapshots.ts`).
 - `tools/ci/ios-version.mjs` reads the `version:` line of `app/app.config.ts`.
 
-## Run, build, ship
+## Run, test, build, ship
 
 ```bash
 cd app
 npm install
 npx tsc --noEmit        # type-check
+npm test                # node --test over src/**/*.test.ts
 npx expo start          # Metro; the native parts need a development build (npx expo run:ios / run:android)
 ```
 
