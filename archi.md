@@ -24,7 +24,7 @@ shares the bot tiles' engine with this one), `TAILZU-WEB` (the site).
 ## The tree
 
 ```
-.github/workflows/        CI: OTA updates and store builds (eas-release), the tests, native compile checks, the keyboard simulators
+.github/workflows/        CI: OTA updates and store builds (eas-release), taking an update back (undo-update), the tests, native compile checks, the keyboard simulators
 app/                      the Expo app
 ├─ index.ts               entry: holds the splash, registers the notification background task, mounts App
 ├─ App.tsx                root: primes the knobs, loads the app inside an error boundary, Blip's overlay, the launch curtain
@@ -47,7 +47,7 @@ app/                      the Expo app
    └─ widgets/            WidgetKit: the X0 widget, Live Activities (Bots at work, the mic session, setup), controls
 docs/                     guides: launch, shipping, streaming protocol, SMS/OTP setup, keyboard spec, store listing
 tools/
-├─ ci/                    scripts the workflows run (ios-version.mjs) and the Swift stand-in for ExpoModulesCore
+├─ ci/                    scripts the workflows run (ios-version.mjs, last-update.mjs) and the Swift stand-in for ExpoModulesCore
 ├─ knobs/                 knob manifests (app-knobs.json, keyboard-knobs.json) and the extractors that write them
 ├─ keyboard-sim/          types into the iOS keyboard's real touch code on Linux (CI: keyboard-sim)
 └─ android-compile/       fast local type-check of the Android keyboard's Kotlin
@@ -328,6 +328,7 @@ npx expo start          # Metro; the native parts need a development build (npx 
 
 - Builds and submissions: EAS (`app/eas.json`), started from GitHub Actions → **EAS Release**
   (`.github/workflows/eas-release.yml`): an OTA update, an iOS build to TestFlight, or an Android `.aab`.
+- **Take an update back**: Actions → Undo the last update (`.github/workflows/undo-update.yml`); then revert the commit on `main`.
 - A push to `main` that touches `app/` sends an **over-the-air update to every installed phone** — unless it also
   touched a native file (`app/targets`, `app/modules`, `app.config.ts`, `package.json`, …), in which case no update
   is sent and a store build is needed.

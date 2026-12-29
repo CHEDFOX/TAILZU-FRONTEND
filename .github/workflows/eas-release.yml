@@ -167,8 +167,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: node tools/ci/marked-regions.mjs --lang TS
 
+  # What goes to phones over the air has passed the app's own tests first.
+  tests:
+    needs: gate
+    if: needs.gate.outputs.ok == 'true' && (github.event_name == 'push' || inputs.update)
+    uses: ./.github/workflows/tests.yml
+
   update:
-    needs: [gate, marked-regions-ts]
+    needs: [gate, marked-regions-ts, tests]
     if: needs.gate.outputs.ok == 'true' && (github.event_name == 'push' || inputs.update)
     runs-on: ubuntu-latest
     steps:

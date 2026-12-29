@@ -5,10 +5,12 @@ name: tests
 
 on:
   push:
-    paths: ["app/**", ".github/workflows/tests.yml"]
+    paths: ["app/**", "tools/ci/**", ".github/workflows/tests.yml"]
   pull_request:
-    paths: ["app/**", ".github/workflows/tests.yml"]
+    paths: ["app/**", "tools/ci/**", ".github/workflows/tests.yml"]
   workflow_dispatch: {}
+  # eas-release.yml runs these before an update goes out.
+  workflow_call: {}
 
 permissions:
   contents: read
@@ -31,3 +33,5 @@ jobs:
         run: npx tsc --noEmit
       - name: Test
         run: npm test
+      - name: Test what picks the update to take back
+        run: node --test ../tools/ci/last-update.test.mjs

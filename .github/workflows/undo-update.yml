@@ -1,0 +1,62 @@
+# Take back a bad over-the-air update, started from GitHub: Actions → Undo the last update → Run workflow.
+#
+# The update before it is sent out again, so phones have it the next time the app is opened. With nothing before it, phones go back to
+# what their installed app came with. Only the JavaScript goes back: a store build is replaced by a new store build.
+#
+# The code on main is still the bad one, and the next update carries it out again: revert the commit there too. The server's half, and
+# the desktop's: TAILZU-BACKEND docs/undo.md.
+name: Undo the last update
+
+on:
+  workflow_dispatch:
+    inputs:
+      group:
+        description: "The bad update's group id, from expo.dev (blank: the newest one)"
+        type: string
+        default: ""
+      look:
+        description: "Only show what would be taken back"
+        type: boolean
+        default: false
+
+# In line with the releases: never while one is going out.
+concurrency:
+  group: eas-release-refs/heads/main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  undo:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: Undo
+        working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GROUP: ${{ inputs.group }}
+          LOOK: ${{ inputs.look }}
+        run: |
+          set -euo pipefail
+          [ -n "$EXPO_TOKEN" ] || { echo "::error::No EXPO_TOKEN secret, so nothing can be undone from here."; exit 1; }
+          # The branch the phones' channel is on, asked for rather than taken to have the channel's name.
+          branch=$(npx eas-cli@28.5.0 channel:view production --json --non-interactive | node -e '
+            let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => console.log(JSON.parse(s).currentPage.updateBranches[0].name));')
+          npx eas-cli@28.5.0 update:list --branch "$branch" --limit 10 --json --non-interactive > "$RUNNER_TEMP/updates.json"
+          if ! bad=$(node ../tools/ci/last-update.mjs "$RUNNER_TEMP/updates.json" "$GROUP" 2>> "$GITHUB_STEP_SUMMARY"); then echo "$bad"; exit 1; fi
+          cat "$GITHUB_STEP_SUMMARY"
+          if [ "$LOOK" = "true" ]; then echo "Only looked: nothing was changed."; exit 0; fi
+          npx eas-cli@28.5.0 update:rollback "$bad" --message "Taken back" --non-interactive
+          echo "Taken back. Revert the commit on \`main\` too, or the next update brings it out again." >> "$GITHUB_STEP_SUMMARY"
