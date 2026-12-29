@@ -36,6 +36,9 @@
  * are looking at away (the scroll follows the growth above it); new things at the end (a chat's `newAt: "bottom"`),
  * pulled from the end, are scrolled into view.
  *
+ * ONLY BY THE TAB (`tapOnly`; capability PULL_BOT_TAP_CAPABILITY): the finger pulls nothing, the page scrolls as any page does, and the
+ * tab tapped again (tabTap.ts) still plays the pull and refreshes. The Wall is this way: nothing but that tap brings it a new order.
+ *
  * Knobs (the prototype's values): pullBot.threshold 60, pullBot.rubber 300, pullBot.springRate 17, pullBot.springDamping
  * 0.58, pullBot.throwSpeed 1750, pullBot.throwBoost 2.6, pullBot.gravity 2600, pullBot.scale 0.5, pullBot.avatar "x0",
  * pullBot.looks {}, pullBot.checkMinMs 900, pullBot.pillMs 2200, pullBot.giveUpMs 15000, pullBot.pill.*; app.haptics.pullBot
@@ -312,8 +315,10 @@ export function PullBotScroll(p: PullBotScrollProps): React.ReactElement {
 
   // ---- the finger (usePullBot made sure the library is here)
   const G = gestures()!;
+  const tapOnly = spec.tapOnly === true;
   const gesture = useMemo(() => {
     const pan = G.Gesture.Pan()
+      .enabled(!tapOnly)
       .activeOffsetY([-6, 6])
       .failOffsetX([-24, 24])
       .cancelsTouchesInView(false)
@@ -342,7 +347,7 @@ export function PullBotScroll(p: PullBotScrollProps): React.ReactElement {
         if (r !== 0) { refreshing.value = 1; runOnJS(onRefresh)(r - 1); }
       });
     return G.Gesture.Simultaneous(G.Gesture.Native(), pan);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tapOnly]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: listY.value }] }));
 
@@ -507,7 +512,7 @@ export function PullBotScroll(p: PullBotScrollProps): React.ReactElement {
             onScroll={onScroll}
             scrollEventThrottle={16}
             onContentSizeChange={onContent}
-            overScrollMode={Platform.OS === "android" ? "never" : p.scroll.overScrollMode}
+            overScrollMode={Platform.OS === "android" && !tapOnly ? "never" : p.scroll.overScrollMode}
             contentContainerStyle={GROW}
           >
             <Animated.View style={[GROW, p.contentStyle, slide]}>

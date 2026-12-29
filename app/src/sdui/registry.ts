@@ -195,6 +195,16 @@ export const CORE_COMPONENTS = [
    */
   "TabAgain",
   /**
+   * NOT A COMPONENT — a screen's `pullBot.tapOnly` (types.ts PULL_BOT_TAP_CAPABILITY): nothing is pulled by the finger; the tab tapped
+   * again still plays the pull and refreshes (PullBot.tsx). The Wall keeps its order until that tap.
+   */
+  "PullBotTap",
+  /**
+   * A card from the bottom of the page that the finger drags open, down and away, with a list in it (components/DragSheet.tsx,
+   * dragSheetCore.ts). Who liked a post comes up in one; a build without it is sent a still card with no handle.
+   */
+  "DragSheet",
+  /**
    * NOT A COMPONENT — "Hey Xo" (types.ts WAKE_LISTEN_CAPABILITY): a screen's `wake` listens for the wake phrase while it is on show
    * (media/wake.ts: by loudness on the phone, a burst of speech sent to be checked), and the action `wakeSet` turns it on or off.
    */
