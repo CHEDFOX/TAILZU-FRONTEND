@@ -107,7 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
-          FILES="app/modules/tulmi-bridge/ios/FlowSessionManager.swift app/modules/tulmi-bridge/ios/FlowLiveActivity.swift app/modules/tulmi-bridge/ios/TulmiKeychain.swift"
+          FILES="app/modules/tulmi-bridge/ios/FlowSessionManager.swift app/modules/tulmi-bridge/ios/FlowLiveActivity.swift app/modules/tulmi-bridge/ios/TulmiKeychain.swift app/modules/tulmi-bridge/ios/OfflineWords.swift app/modules/tulmi-bridge/ios/OfflineSpeech.swift"
           echo "Type-checking:"; echo "$FILES"
           # No -application-extension here: this code runs in the MAIN APP, which
           # is allowed the full API surface the keyboard is denied.
