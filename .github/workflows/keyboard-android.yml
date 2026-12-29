@@ -59,6 +59,11 @@ jobs:
 
   compile:
     runs-on: ubuntu-latest
+    # Secrets cannot be read in a step `if:`, so the job env says whether the
+    # optional read token is there; the token itself goes to the one step that
+    # uses it. Without it the fixture test skips and says so.
+    env:
+      HAS_BACKEND_READ: ${{ secrets.BACKEND_READ_TOKEN != '' }}
     defaults:
       run:
         working-directory: app
@@ -111,3 +116,20 @@ jobs:
         # testing a configuration nobody ships. The module declares its own
         # version now; if that ever regresses, this job is supposed to fail.
         run: ./gradlew :app:compileDebugKotlin --console=plain --stacktrace
+
+      # Must come after the repo's own checkout: a later checkout at the
+      # workspace root would clean backend/.
+      - name: Check out the shared fixtures (read-only)
+        if: env.HAS_BACKEND_READ == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: chedfox/tailzu-backend
+          token: ${{ secrets.BACKEND_READ_TOKEN }}
+          path: backend
+          sparse-checkout: shared/native/fixtures
+
+      - name: Native look planner unit tests (tulmi-bridge)
+        working-directory: app/android
+        env:
+          NLOOK_FIXTURES: ${{ github.workspace }}/backend/shared/native/fixtures
+        run: ./gradlew :tulmi-bridge:testDebugUnitTest --console=plain

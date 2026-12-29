@@ -3,8 +3,8 @@ package expo.modules.tulmibridge
 /**
  * nlook on Android, part two: THE PLANNER. A node tree in, a tree of fragment operations out.
  *
- * PURE KOTLIN ON PURPOSE. Nothing here imports android.* or org.json, so every rule below stands on its own.
- * NLookRemote.kt turns a plan into RemoteViews;
+ * PURE KOTLIN ON PURPOSE. Nothing here imports android.* or org.json, so every rule below is testable on the JVM
+ * (src/test/java/.../NLookPlanTest.kt) against the shared fixtures' cases. NLookRemote.kt turns a plan into RemoteViews;
  * NLookPaint.kt draws the bitmaps a plan asks for. Neither decides anything.
  *
  * WHY A PLANNER AT ALL. RemoteViews can only inflate layouts compiled into the APK, so a server tree is composed from a kit of

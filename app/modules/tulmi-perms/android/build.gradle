@@ -87,4 +87,12 @@ dependencies {
   if (tulmiAndroidMotion || tulmiAndroidArrival) {
     implementation "com.google.android.gms:play-services-location:21.3.0"
   }
+
+  // The JVM test for the step ledger (src/test/java/.../TulmiMotionStepsTest.kt), which is the
+  // thing that holds the Kotlin and src/device/androidMotionCore.ts to the same arithmetic. Unit
+  // tests only — nothing here is in the app's own compile or in the APK. The same two coordinates
+  // modules/tulmi-bridge/android/build.gradle already uses for its planner tests, so no new
+  // artefact enters the build.
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20250517'
 }
