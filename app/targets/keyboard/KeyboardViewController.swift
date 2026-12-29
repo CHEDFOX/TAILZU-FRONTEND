@@ -123,6 +123,7 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
       if isFinal { self.commitFinal(text) }
       else if self.micLiveText { self.replacePartial(with: text) }
     }
+    f.onDrained = { [weak self] in self?.dictationDrained() }
     f.onLevel = { [weak self] level in
       // The ring moves with the voice. Only while this keyboard is the one
       // dictating — a level that lands after stop must not wake a still mark.
@@ -178,6 +179,8 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
   private var flowDictatedText = ""
   /// Invalidates an in-flight tail wait when a new dictation starts.
   private var flowTailToken = 0
+  /// Stopped, and waiting for the last words (awaitDictationTail).
+  private var flowTailWaits = false
 
   // QWERTY letter rows.
   private let rows: [[String]] = [
@@ -1802,6 +1805,7 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
     pendingPartial = ""
     flowDictatedText = ""
     flowRecording = true
+    flowTailWaits = false
     flowTailToken &+= 1                    // a still-waiting tail from the last
                                            // utterance must not write into this one
     flowDictationToken &+= 1
@@ -1911,11 +1915,24 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
   /// nothing ever arrives (silence, or an upload that failed).
   private func awaitDictationTail() {
     flowTailToken &+= 1
+    flowTailWaits = true
     let settle = Double(kbConfig?.flags["kb.flow.settleMs"] as? Int ?? 450) / 1000.0
     let waitMs = kbConfig?.flags["kb.flow.tailWaitMs"] as? Int
       ?? (flowOneShot ? 20000 : 1200)
     pollDictationTail(token: flowTailToken, settle: settle,
                       deadline: Date().addingTimeInterval(Double(waitMs) / 1000.0))
+  }
+
+  /// The app says the words are all here: write them now. The settle time is
+  /// for an app that cannot say so, and it was most of a second of waiting
+  /// after every dictation. With nothing heard and nothing failed, the wait
+  /// goes on as it was.
+  private func dictationDrained() {
+    guard flowTailWaits, !flowRecording else { return }
+    let failed = UserDefaults(suiteName: TulmiFlow.appGroup)?.bool(forKey: "tulmi.flow.failed") == true
+    guard failed || !flowDictatedText.isEmpty else { return }
+    flowTailToken &+= 1
+    pollDictationTail(token: flowTailToken, settle: 0, deadline: Date())
   }
 
   private func pollDictationTail(token: Int, settle: Double, deadline: Date) {
@@ -1927,6 +1944,7 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
       // the deadline in silence — the user needs to know the words are gone.
       let ug = UserDefaults(suiteName: TulmiFlow.appGroup)
       if ug?.bool(forKey: "tulmi.flow.failed") == true {
+        self.flowTailWaits = false
         ug?.removeObject(forKey: "tulmi.flow.failed")
         self.setStatus(self.label("dictation_failed", "Couldn't hear that — try again"))
         KeyboardTelemetry.bump(.refineFailed)
@@ -1937,10 +1955,11 @@ class KeyboardViewController: UIInputViewController, AVAudioRecorderDelegate {
         return
       }
       if self.flowDictatedText.isEmpty {
-        guard Date() < deadline else { self.setStatus(""); return }
+        guard Date() < deadline else { self.flowTailWaits = false; self.setStatus(""); return }
         self.pollDictationTail(token: token, settle: settle, deadline: deadline)
         return
       }
+      self.flowTailWaits = false
       self.refineDictation()
     }
   }

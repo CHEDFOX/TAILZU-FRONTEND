@@ -7,6 +7,7 @@ import Foundation
 ///   • check whether a session is live  (isSessionActive)
 ///   • start / stop a dictation          (startDictation / stopDictation → Darwin)
 ///   • receive live transcripts          (onTranscript, via Darwin + App Group)
+///   • learn that a stopped dictation is all here (onDrained)
 ///   • learn when the session ended       (onEnded)
 ///
 /// All cross-process signalling is Darwin notifications + the shared App Group,
@@ -17,6 +18,7 @@ final class TulmiFlow: NSObject {
   static let nStop       = "space.tailzu.tulmi.flow.stop"
   static let nTranscript = "space.tailzu.tulmi.flow.transcript"
   static let nEnded      = "space.tailzu.tulmi.flow.ended"
+  static let nDrained    = "space.tailzu.tulmi.flow.drained"
   /// The voice level: the app posts `level.<0…16>` while a dictation runs
   /// (FlowSessionManager). The number is in the name because a Darwin
   /// notification carries nothing else.
@@ -26,6 +28,8 @@ final class TulmiFlow: NSObject {
   /// A new partial/final transcript landed. `isFinal` distinguishes a finalized
   /// segment (commit) from an in-progress hypothesis (replace).
   var onTranscript: ((_ text: String, _ isFinal: Bool) -> Void)?
+  /// The dictation that was stopped has handed over all it had.
+  var onDrained: (() -> Void)?
   /// The Flow Session ended (idle-expired or turned off) — reset UI to idle.
   var onEnded: (() -> Void)?
   /// How loud the voice is right now, 0…1, while a dictation runs — what the
@@ -116,6 +120,12 @@ final class TulmiFlow: NSObject {
       let this = Unmanaged<TulmiFlow>.fromOpaque(p).takeUnretainedValue()
       DispatchQueue.main.async { this.onEnded?() }
     }, TulmiFlow.nEnded as CFString, nil, .deliverImmediately)
+    CFNotificationCenterAddObserver(center, ptr, { _, p, _, _, _ in
+      guard let p = p else { return }
+      let this = Unmanaged<TulmiFlow>.fromOpaque(p).takeUnretainedValue()
+      // The last words may still be waiting to be read: they come first.
+      DispatchQueue.main.async { this.readTranscript(); this.onDrained?() }
+    }, TulmiFlow.nDrained as CFString, nil, .deliverImmediately)
     for step in 0...TulmiFlow.levelSteps {
       CFNotificationCenterAddObserver(center, ptr, { _, p, name, _, _ in
         guard let p = p, let raw = name.map({ $0.rawValue as String }),

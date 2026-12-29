@@ -116,6 +116,10 @@ final class FlowSessionManager: NSObject {
   static let nStop       = "space.tailzu.tulmi.flow.stop"
   static let nTranscript = "space.tailzu.tulmi.flow.transcript"
   static let nEnded      = "space.tailzu.tulmi.flow.ended"
+  /// app → keyboard: every word of the stopped dictation has been handed over
+  /// (or none is coming), so the keyboard writes at once instead of waiting
+  /// out its settle time.
+  static let nDrained    = "space.tailzu.tulmi.flow.drained"
   /// widget → app: end the session (the Live Activity's End button).
   static let nEnd        = "space.tailzu.tulmi.flow.end"
   /// app → keyboard: the voice level, as one of 17 names — `level.0` (silent)
@@ -667,6 +671,8 @@ final class FlowSessionManager: NSObject {
     setTask(nil)
     pendingClose = nil
     finishing = false
+    // The transcript was announced before this, so the keyboard has it.
+    post(FlowSessionManager.nDrained)
     if #available(iOS 16.2, *) { FlowLiveActivity.shared.ready() }
   }
 
@@ -944,6 +950,7 @@ final class FlowSessionManager: NSObject {
   private func giveUpOnUtterance() {
     store?.set(true, forKey: "tulmi.flow.failed")
     relay("", isFinal: true)
+    post(FlowSessionManager.nDrained)
   }
 
   private func sendUtterance(retriesLeft: Int) {
@@ -1023,6 +1030,7 @@ final class FlowSessionManager: NSObject {
       // run a second refine over it.
       self.store?.set(true, forKey: "tulmi.flow.preRefined")
       self.relay(text, isFinal: true)
+      self.post(FlowSessionManager.nDrained)
     }.resume()
   }
 
