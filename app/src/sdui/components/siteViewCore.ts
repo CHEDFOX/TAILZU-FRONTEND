@@ -24,7 +24,7 @@
  * nowhere else. Everything below that is about it is a pure rule so it runs under `node --test`:
  *
  *   sessionAtOf(v)        the path on our API, or nothing (starts /v1/, no scheme, no //, no ..)
- *   siteHostsOf(p)        the site's own hosts; the Google / Apple hand-offs are not the site's session and never leave
+ *   siteHostsOf(p)        the site's own hosts; the hand-offs (signInHosts.ts) are not the site's session and never leave
  *   probeHosts(...)       the host names to ask a store that can only be asked by address
  *   cookieBelongs / fromLibCookie / toLibCookie   a cookie between the cookie library's shape and the server's, both ways
  *   expiryHeaders(h, n)   the "delete this cookie" Set-Cookie lines, for an Android WebView that cannot clear one by name
@@ -40,6 +40,8 @@
  *   actReplyOf(raw)       the server's answer, checked and held to sensible waits
  *   actRetryMs(e, n)      whether a failed ask is tried again, and when
  */
+
+import { SIGN_IN_HANDOFFS } from "./signInHosts.ts";
 
 export type SiteMode = "signin" | "read" | "act";
 
@@ -65,12 +67,6 @@ export interface SiteViewProps {
 const MAX_SCRIPT = 20_000;
 /** Only https: a SiteView keeps the person's cookies, and a page over http could be anyone's. */
 const isHttps = (u: string): boolean => /^https:\/\//i.test(u);
-
-/**
- * The sign-in pages a site may hand off to besides itself (Google's, Apple's and Facebook's), compiled in: a sign-in may go there,
- * a read never does, and no screen can add another. Facebook's came with the capability SiteViewSocial (registry.ts).
- */
-export const SIGN_IN_HANDOFFS: readonly string[] = Object.freeze(["accounts.google.com", "appleid.apple.com", "www.facebook.com", "m.facebook.com"]);
 
 const hostOfUrl = (u: string): string => {
   try { return new URL(u).hostname.toLowerCase().replace(/\.$/, ""); } catch { return ""; }
@@ -105,7 +101,7 @@ export function siteViewOf(p: Record<string, unknown> | null | undefined): SiteV
   const ok = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= MAX_SCRIPT;
   if (!mode || !url || !site || !hosts.length || !ok(s.shape) || !ok(s.findLogin) || !ok(s.read)) return null;
   // The page it starts on, the name shown, and every host it may go to are one site; a sign-in may also hand off to
-  // Google's, Apple's or Facebook's sign-in, and nothing else. A screen that pairs a site with someone else's host draws nothing.
+  // the sign-ins compiled in (signInHosts.ts), and nothing else. A screen that pairs a site with someone else's host draws nothing.
   const pageHost = hostOfUrl(url);
   if (!sameSite(site, pageHost)) return null;
   if (!hosts.every((h) => sameSite(h, pageHost) || (mode !== "read" && SIGN_IN_HANDOFFS.includes(h)))) return null;
@@ -306,8 +302,8 @@ export function sessionAtOf(v: unknown): string | undefined {
   return at;
 }
 
-/** The hosts that are the site itself: a sign-in's hand-offs (Google, Apple, Facebook) are other sites' sessions and are never kept or sent. */
-export const siteHostsOf = (p: { hosts: string[] }): string[] => p.hosts.filter((h) => !SIGN_IN_HANDOFFS.includes(h));
+/** The hosts that are the site itself: a sign-in's hand-offs (Google, Apple, a company's) are other sites' sessions and are never kept or sent. A site that is one of those (github.com) is still itself. */
+export const siteHostsOf = (p: { hosts: string[]; site?: string }): string[] => p.hosts.filter((h) => !SIGN_IN_HANDOFFS.includes(h) || (!!p.site && (h === p.site || h.endsWith(`.${p.site}`) || p.site === `www.${h}`)));
 
 /** The domain a cookie names, lowercased and without the leading dot a domain cookie carries; "" when it is not a host name. */
 export function bareDomain(d: unknown): string {

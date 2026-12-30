@@ -174,10 +174,15 @@ export const CORE_COMPONENTS = [
    */
   "SiteViewSession2",
   /**
-   * NOT A COMPONENT: a sign-in here may go to Facebook's sign-in as well as Google's and Apple's (siteViewCore.ts SIGN_IN_HANDOFFS).
+   * NOT A COMPONENT: a sign-in here may go to Facebook's sign-in as well as Google's and Apple's (signInHosts.ts SIGN_IN_HANDOFFS).
    * The server names Facebook only to a build that says this: one before it draws nothing then.
    */
   "SiteViewSocial",
+  /**
+   * NOT A COMPONENT: a sign-in here may go to a company's or a school's sign-in too (Microsoft, Okta, GitHub, Amazon…: signInHosts.ts
+   * COMPANY_HANDOFFS), and one at an address on no list is asked about, not refused (SignInGoesOn.tsx). JavaScript alone, so an update brings it.
+   */
+  "SiteViewSso",
   /**
    * NOT A COMPONENT: a SiteView that does a thing on the site while they watch (mode "act", SiteView.tsx): the page is looked at, our
    * API says the one next step, it is run, and the page is looked at again. JavaScript alone, so an update brings it.

@@ -184,7 +184,11 @@ test("session.at: a path on our API and nothing else", () => {
 });
 
 test("the hand-offs are not the site: Google's and Apple's cookies are never kept or sent", () => {
-  assert.deepStrictEqual(siteHostsOf({ hosts: ["swiggy.com", "accounts.google.com", "appleid.apple.com", "www.facebook.com", "m.facebook.com"] }), ["swiggy.com"]);
+  assert.deepStrictEqual(siteHostsOf({ hosts: ["swiggy.com", "accounts.google.com", "appleid.apple.com", "www.facebook.com", "m.facebook.com", "login.microsoftonline.com", "okta.com"] }), ["swiggy.com"]);
+  // Unless the site is one of them: its own session is the one that is kept.
+  assert.deepStrictEqual(siteHostsOf({ site: "github.com", hosts: ["github.com", "accounts.google.com", "gitlab.com"] }), ["github.com"]);
+  assert.deepStrictEqual(siteHostsOf({ site: "amazon.in", hosts: ["amazon.in", "www.amazon.in", "www.amazon.com"] }), ["amazon.in", "www.amazon.in"]);
+  assert.deepStrictEqual(siteHostsOf({ site: "acme.okta.com", hosts: ["acme.okta.com", "okta.com", "github.com"] }), ["acme.okta.com"]);
 });
 
 test("a cookie belongs to the site, a subdomain of it, or the parent the site owns, and nothing else", () => {

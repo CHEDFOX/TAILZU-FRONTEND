@@ -33,6 +33,8 @@ import {
   LOOK_WAIT_MS, actReplyOf, actRetryMs, freshSignIn, holdSource, hostAllowed, mergeStorage, parseSiteMessage, pressed, rowsForOrigin, signInStep, siteHostsOf, siteViewOf,
   storageReadScript, storageWriteScript, wrapScript, type SignInState, type StorageRow,
 } from "./siteViewCore";
+import { SignInGoesOn } from "./SignInGoesOn";
+import { goesOnTo } from "./signInHosts";
 import { siteSessionAvailable } from "./siteCookies";
 import { openSession, saveSession } from "./siteSession";
 import { callEndpoint } from "../client/endpoint";
@@ -76,6 +78,9 @@ export function SiteView({ props, style, fire }: CompProps) {
   const signedOut = useRef(false);               // the account said signed out: a read of it has nothing to renew
   const pushed = useRef(false);
   const hereRef = useRef("");
+  // A sign-in that wants to go on at an address on no list: asked about, and let on for as long as this view stands (signInHosts.ts).
+  const [asks, setAsks] = useState<{ host: string; url: string; form: boolean } | null>(null);
+  const letOn = useRef<string[]>([]);
   const seen = useRef<string[]>([]);             // hosts the page has been on, for a cookie store asked by address
   const storeWait = useRef<((v: { origin: string; rows: Array<[string, string]> }) => void) | null>(null);
   const ink = K.color("ui.SiteView.text", "#0A0A0A");
@@ -251,6 +256,15 @@ export function SiteView({ props, style, fire }: CompProps) {
 
   if (!p) return null;
   const read = p.mode === "read";
+  const mayGo = (url: string): boolean => hostAllowed(url, p.hosts) || (letOn.current.length > 0 && hostAllowed(url, letOn.current));
+  // They said yes: on to it. What a form was sending cannot be sent again by its address, so the page that sent it is loaded again and sends it.
+  const goOn = () => {
+    if (!asks) return;
+    letOn.current = [...letOn.current, asks.host];
+    setAsks(null);
+    if (asks.form) ref.current?.reload();
+    else ref.current?.injectJavaScript(`location.href=${JSON.stringify(asks.url)};true;`);
+  };
 
   const onLoaded = (url: string) => {
     if (held) { openSite(); return; }
@@ -288,7 +302,13 @@ export function SiteView({ props, style, fire }: CompProps) {
       // Everything is asked about here. Left to its default, the view hands an address that is not http (intent:, upi:, another app's)
       // to the phone to open before this is asked, so a page could open an app by itself.
       originWhitelist={["*"]}
-      onShouldStartLoadWithRequest={(req) => (req.isTopFrame === false ? /^(?:https?|about|blob|data):/i.test(req.url) : hostAllowed(req.url, p.hosts))}
+      onShouldStartLoadWithRequest={(req) => {
+        if (req.isTopFrame === false) return /^(?:https?|about|blob|data):/i.test(req.url);
+        if (mayGo(req.url)) return true;
+        const host = goesOnTo(req.url, { mode: p.mode, signingIn: p.mode === "signin" || turn.current.signIn, let: letOn.current });
+        if (host) setAsks({ host, url: req.url, form: req.navigationType === "formsubmit" });
+        return false;
+      }}
       onNavigationStateChange={(s) => {
         if (!s.url) return;
         setHere(s.url);
@@ -298,7 +318,7 @@ export function SiteView({ props, style, fire }: CompProps) {
       }}
       onFileDownload={() => { /* nothing is saved from a site */ }}
       // Only the site's own pages are listened to, never a frame of somebody else's in one.
-      onMessage={(e) => { if (hostAllowed(e.nativeEvent.url, p.hosts)) onMessage(e.nativeEvent.data); }}
+      onMessage={(e) => { if (mayGo(e.nativeEvent.url)) onMessage(e.nativeEvent.data); }}
       onLoadEnd={(e) => onLoaded(e.nativeEvent.url)}
       onError={() => { if (read && !sent.current) { sent.current = true; fire("onError", "load"); } }}
       onContentProcessDidTerminate={() => ref.current?.reload()}
@@ -323,6 +343,7 @@ export function SiteView({ props, style, fire }: CompProps) {
         <Text style={{ color: meta, fontSize: 12 }}>{K.txt("siteView.secure", "Secure")}</Text>
         <Text style={{ color: ink, fontSize: 13, fontWeight: "600" }} numberOfLines={1}>{hostOf(here) || p.site}</Text>
       </View>
+      {asks && <SignInGoesOn host={asks.host} onGo={goOn} onNo={() => setAsks(null)} />}
       <View style={{ flex: 1 }}>
         {view}
         {loading && (
