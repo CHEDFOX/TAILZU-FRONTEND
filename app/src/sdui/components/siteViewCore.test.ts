@@ -6,9 +6,9 @@ import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
 import {
-  ACT_TRIES, CLEAR_LOOKS, actAtOf, actReplyOf, actRetryMs, cookieBelongs, cookieUrl, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, holdSource, hostAllowed, mayPut, mergeStorage,
+  ACT_TRIES, CLEAR_LOOKS, COVER_MS, COVER_REST_MS, START_LOOKS, actAtOf, actReplyOf, actRetryMs, cookieBelongs, cookieUrl, covered, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, holdSource, hostAllowed, lookEvery, mayPut, mergeStorage,
   parseSiteMessage, pressed, probeHosts, readOf, rowsForOrigin, sessionAtOf, sessionOf, signInStep, siteHostsOf, siteViewOf,
-  storageReadScript, storageRowsOf, storageWriteScript, toLibCookie, wrapScript,
+  LOADS_AGAIN, loadedAgain, startGone, storageReadScript, storageRowsOf, storageWriteScript, toLibCookie, wrapScript,
   type PageShape, type SignInState, type SiteCookie, type StorageRow,
 } from "./siteViewCore.ts";
 
@@ -127,6 +127,72 @@ test("nothing to press at the start: try the site's home once, then leave it to 
   r = pressed(st, null, "https://www.amazon.in/", "https://www.amazon.in/");
   assert.strictEqual(r.next, "wait");
   assert.strictEqual(pressed(st, "Sign in", "https://www.amazon.in/", "https://www.amazon.in/").next, "wait");
+});
+
+// Straight to the sign-in: a start that is one, but draws its form a moment after it loads (Netflix, Myntra), and a page covered till it is there.
+const HOME = "https://www.netflix.com/", LOGIN = "https://www.netflix.com/login";
+test("a sign-in's own address is given the time to draw its form, and is never left for the site's home meanwhile", () => {
+  let st = freshSignIn();
+  for (let i = 0; i < 4; i++) { const r = signInStep(st, at(LOGIN), { home: HOME }); assert.strictEqual(r.next, "wait"); st = r.st; }
+  const r = signInStep(st, at(LOGIN, { signIn: true }), { home: HOME });
+  assert.ok(r.st.sawSignIn && !r.st.pressedOn.length && !r.st.wentHome);
+});
+
+test("on a slow line the time it gets starts once it has loaded", () => {
+  let st = freshSignIn();
+  for (let i = 0; i < 20; i++) st = signInStep(st, at(LOGIN), { home: HOME, loading: true }).st;
+  assert.strictEqual(st.startLooks, 0);
+  assert.strictEqual(signInStep(st, at(LOGIN, { loginLink: true }), { home: HOME, loading: true }).next, "findLogin");
+});
+
+test("a start that shows nothing in all that time is not one: the way in is looked for, then the site's home", () => {
+  let st = freshSignIn();
+  for (let i = 0; i < START_LOOKS; i++) st = signInStep(st, at(LOGIN), { home: HOME }).st;
+  let r = signInStep(st, at(LOGIN), { home: HOME });
+  assert.strictEqual(r.next, "findLogin");
+  r = pressed(r.st, null, LOGIN, HOME);
+  assert.strictEqual(r.next, "goHome");
+  // At home there is nothing to wait for: its "Sign in" is pressed at the first look.
+  assert.strictEqual(signInStep(r.st, at(HOME), { home: HOME }).next, "findLogin");
+});
+
+test("no waiting where there is a 'Sign in' to press, on the home page itself, or where the site says the page is gone", () => {
+  assert.strictEqual(signInStep(freshSignIn(), at(LOGIN, { loginLink: true }), { home: HOME }).next, "findLogin");
+  assert.strictEqual(signInStep(freshSignIn(), at(HOME), { home: HOME }).next, "findLogin");
+  assert.strictEqual(signInStep(startGone(freshSignIn(), 404), at(LOGIN), { home: HOME }).next, "findLogin");
+  // A door shut on a stranger (403) is often the sign-in drawing itself after a check.
+  assert.strictEqual(signInStep(startGone(freshSignIn(), 403), at(LOGIN), { home: HOME }).next, "wait");
+});
+
+test("sign-in: a page that loads again at the same address is asked again, a few times, and never once a sign-in was there", () => {
+  const front = { url: "https://www.licious.in/", title: "Meat", signIn: false, loginLink: false };
+  const first = signInStep(freshSignIn(), front);
+  assert.strictEqual(first.next, "findLogin");
+  // Not while it is only being looked at.
+  assert.strictEqual(signInStep(first.st, front).next, "wait");
+  // "Continue on web" was pressed, and the same address came up anew.
+  let st = loadedAgain(first.st, "https://www.licious.in/#top");
+  assert.strictEqual(signInStep(st, front).next, "findLogin");
+  st = freshSignIn();
+  let asked = 0;
+  for (let i = 0; i < 10; i++) { const r = signInStep(st, front); if (r.next === "findLogin") asked++; st = loadedAgain(r.st, front.url); }
+  assert.strictEqual(asked, 1 + LOADS_AGAIN);
+  // Another page, or one with a sign-in seen, is left as it is.
+  assert.strictEqual(loadedAgain(first.st, "https://www.licious.in/account"), first.st);
+  const seen = signInStep(first.st, { ...front, signIn: true }).st;
+  assert.strictEqual(loadedAgain(seen, front.url), seen);
+});
+
+test("the page is covered until its sign-in is there, never for long, and not once it is theirs to look at", () => {
+  const st = freshSignIn();
+  assert.ok(covered(st, { open: 0 }) && covered(st, { open: COVER_MS - 1 }));
+  assert.ok(!covered(st, { open: COVER_MS }));
+  assert.ok(!covered({ ...st, sawSignIn: true }, { open: 300 }));
+  const theirs = pressed({ ...st, wentHome: true }, null, HOME, HOME).st;
+  assert.ok(theirs.theirs && covered(theirs, { open: 1000, theirs: 0 }) && !covered(theirs, { open: 4000, theirs: COVER_REST_MS }));
+  assert.ok(!pressed(theirs, "Sign in", HOME, HOME).st.theirs);
+  // Looked at quickly while they wait, calmly while they type: "gone" is still two looks a couple of seconds apart.
+  assert.ok(lookEvery(st) < 1000 && lookEvery({ ...st, sawSignIn: true }) === 2000);
 });
 
 // THE GUARD. A page part way through loading looks like nothing — no sign-in, no "Sign in" link — and calling that

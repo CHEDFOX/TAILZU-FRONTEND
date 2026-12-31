@@ -627,6 +627,7 @@
     "share.off": "Sending things to X0 Bot isn't on for you yet.",
     "share.partly": "Some of it couldn't be added.",
     "siteView.error": "Couldn't open this site.",
+    "siteView.finding": "Opening the sign-in page",
     "siteView.goesOn": "This sign-in goes on at",
     "siteView.goesOnAsk": "Continue only if you know it.",
     "siteView.goesOnNo": "Not now",

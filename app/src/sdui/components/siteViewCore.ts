@@ -210,10 +210,32 @@ export interface SignInState {
   wentHome: boolean;
   /** Looks since the sign-in went away. Two in a row, a couple of seconds apart, before it counts. */
   clearLooks: number;
+  /** Looks at a start that is not the site's home and has shown nothing yet: it is given the time to draw itself. */
+  startLooks: number;
+  /** There is nothing (more) here to press: the page is theirs to look at. */
+  theirs: boolean;
+  /** How many times a page was asked again because it loaded anew at the same address. */
+  again: number;
   done: boolean;
 }
 
-export const freshSignIn = (): SignInState => ({ sawSignIn: false, pressedOn: [], wentHome: false, clearLooks: 0, done: false });
+export const freshSignIn = (): SignInState => ({ sawSignIn: false, pressedOn: [], wentHome: false, clearLooks: 0, startLooks: 0, theirs: false, again: 0, done: false });
+
+/** How often a sign-in page is looked at: quickly while it is still being found and they wait, then calmly while they type. */
+export const lookEvery = (st: SignInState): number => (st.sawSignIn ? 2000 : 700);
+/** How many looks a start gets to draw its form (about four seconds) before the site's home is tried in its place. */
+export const START_LOOKS = 6;
+/**
+ * THE PAGE IS COVERED UNTIL ITS SIGN-IN IS THERE. A front page that opens, shifts, opens a menu and turns into another page is not something to
+ * be shown, and a finger on it part way stops the walk. The cover never stands longer than this, whatever the page does; and only this long
+ * once there is nothing more to press, for a page that draws its button late.
+ */
+export const COVER_MS = 9000;
+export const COVER_REST_MS = 2500;
+
+/** Whether the page is still covered: `open` ms since the site was opened, `theirs` ms since there was nothing more to press (if so). */
+export const covered = (st: SignInState, ms: { open: number; theirs?: number }): boolean =>
+  !st.sawSignIn && !st.done && ms.open < COVER_MS && !(st.theirs && (ms.theirs ?? 0) >= COVER_REST_MS);
 
 /** How many quiet looks in a row before "they are through": one would catch the blink between a number and its code. */
 export const CLEAR_LOOKS = 2;
@@ -228,10 +250,12 @@ const pageOf = (url: string): string => url.split("#")[0] ?? url;
  *
  *   a sign-in is showing            wait — the person is typing; note that one has been seen
  *   it was, and now is not, twice   signedIn — and no "Sign in" link on the page either, which a signed-in page lacks
+ *   none yet, at a start of its own wait — a sign-in's address often draws its form a moment after it loads, and leaving it
+ *                                   for the site's home in that moment is leaving the very page they wanted
  *   none seen yet, page not pressed findLogin — press the site's own "Sign in" here
  *   otherwise                       wait — the person is looking at the real site and can tap it themselves
  */
-export function signInStep(st: SignInState, s: PageShape): { st: SignInState; next: SignInNext } {
+export function signInStep(st: SignInState, s: PageShape, o: { home?: string; loading?: boolean } = {}): { st: SignInState; next: SignInNext } {
   if (st.done) return { st, next: "wait" };
   if (s.signIn) return { st: { ...st, sawSignIn: true, clearLooks: 0 }, next: "wait" };
   if (st.sawSignIn) {
@@ -241,6 +265,9 @@ export function signInStep(st: SignInState, s: PageShape): { st: SignInState; ne
     return { st: { ...st, clearLooks }, next: "wait" };
   }
   const here = pageOf(s.url);
+  const atStart = !!o.home && here !== pageOf(o.home) && !s.loginLink && !st.wentHome && !st.pressedOn.length;
+  // Its time is counted from when it has loaded: on a slow line that is most of the wait.
+  if (atStart && st.startLooks < START_LOOKS) return { st: o.loading ? st : { ...st, startLooks: st.startLooks + 1 }, next: "wait" };
   if (!st.pressedOn.includes(here)) return { st: { ...st, pressedOn: [...st.pressedOn, here] }, next: "findLogin" };
   return { st, next: "wait" };
 }
@@ -251,10 +278,26 @@ export function signInStep(st: SignInState, s: PageShape): { st: SignInState; ne
  * that, leave it to the person, who is looking at the real site.
  */
 export function pressed(st: SignInState, clicked: string | null, url: string, home: string | undefined): { st: SignInState; next: SignInNext } {
-  if (st.done || clicked) return { st, next: "wait" };
+  if (st.done) return { st, next: "wait" };
+  if (clicked) return { st: { ...st, theirs: false }, next: "wait" };
   if (!st.wentHome && home && pageOf(url) !== pageOf(home)) return { st: { ...st, wentHome: true }, next: "goHome" };
-  return { st, next: "wait" };
+  return { st: { ...st, theirs: true }, next: "wait" };
 }
+
+/**
+ * A page has loaded, and it is one that was asked already: "Continue on web" loads the very same address, and the walk to the sign-in went with
+ * the page before it. So this one is asked too, a few times at most, for a page that never stops loading.
+ */
+export const LOADS_AGAIN = 3;
+export function loadedAgain(st: SignInState, url: string): SignInState {
+  const here = pageOf(url);
+  if (st.done || st.sawSignIn || st.again >= LOADS_AGAIN || !st.pressedOn.includes(here)) return st;
+  return { ...st, again: st.again + 1, pressedOn: st.pressedOn.filter((p) => p !== here), theirs: false };
+}
+
+/** The site answered its start with "not there" (404, 410) or an error of its own: no waiting for a form, on to the site's home. */
+export const startGone = (st: SignInState, status: number): SignInState =>
+  !st.sawSignIn && !st.wentHome && (status === 404 || status === 410 || status >= 500) ? { ...st, startLooks: START_LOOKS } : st;
 
 // ------------------------------------------------------------------ the account's session: cookies and localStorage
 

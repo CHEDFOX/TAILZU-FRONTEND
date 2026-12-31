@@ -3,7 +3,8 @@
  *
  * Three modes:
  *   signin  the site's own sign-in page, full size, in a WebView that KEEPS what the site sets — so the person signs in once,
- *           with their own keyboard and the SMS code filling itself in, and stays signed in here as any browser would. When
+ *           with their own keyboard and the SMS code filling itself in, and stays signed in here as any browser would. The page is
+ *           covered until its sign-in is there, so what they see first is where they type. When
  *           the sign-in has given way to a signed-in page it fires onComplete { site, url }: a host name, never a session.
  *   read    unseen: opens a page of that site with the session already here, reads it by the server's own walk, and fires
  *           onResult with the words. The server makes the card. Without a `session` prop nothing of the session leaves the phone.
@@ -26,12 +27,12 @@
  * a lying page can do is fake a read of itself for the one person looking at it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Platform, Text, View } from "react-native";
+import { ActivityIndicator, Keyboard, Platform, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import type { CompProps } from "./props";
 import {
-  LOOK_WAIT_MS, actReplyOf, actRetryMs, freshSignIn, holdSource, hostAllowed, mergeStorage, parseSiteMessage, pressed, rowsForOrigin, signInStep, siteHostsOf, siteViewOf,
-  storageReadScript, storageWriteScript, wrapScript, type SignInState, type StorageRow,
+  LOOK_WAIT_MS, actReplyOf, actRetryMs, covered, freshSignIn, holdSource, hostAllowed, loadedAgain, lookEvery, mergeStorage, parseSiteMessage, pressed, rowsForOrigin, signInStep, siteHostsOf, siteViewOf,
+  startGone, storageReadScript, storageWriteScript, wrapScript, type SignInState, type StorageRow,
 } from "./siteViewCore";
 import { SignInGoesOn } from "./SignInGoesOn";
 import { goesOnTo } from "./signInHosts";
@@ -40,8 +41,8 @@ import { openSession, saveSession } from "./siteSession";
 import { callEndpoint } from "../client/endpoint";
 import * as K from "../knobs";
 
-/** How often a sign-in page is looked at: drawers animate in, and single-page sites change without a load. */
-const LOOK_EVERY_MS = 2000;
+/** A page that never says it has finished loading is taken as loaded by now. */
+const LOAD_MOST_MS = 8000;
 /** How long a read waits after the page loads for a single-page site to draw its content. */
 const READ_SETTLE_MS = 2500;
 /** How long a read that said "not yet" waits before it is asked again. */
@@ -71,6 +72,10 @@ export function SiteView({ props, style, fire }: CompProps) {
   const [here, setHere] = useState(p?.url ?? "");
   const [loading, setLoading] = useState(true);
   const sign = useRef<SignInState>(freshSignIn());
+  // Over the page until its sign-in is there (siteViewCore.ts covered): when the site was opened, and when there was nothing more to press.
+  const [cover, setCover] = useState(p?.mode === "signin");
+  const since = useRef<{ open: number; theirs?: number }>({ open: 0 });
+  const arriving = useRef(true);                 // the first page has not finished loading
   const sent = useRef(false);
   const opening = useRef(false);
   const rows = useRef<StorageRow[]>([]);        // the account's localStorage, written once the site has loaded
@@ -121,12 +126,36 @@ export function SiteView({ props, style, fire }: CompProps) {
     await saveSession(p, hereRef.current || p.url, seen.current, mergeStorage(rows.current, dump, siteHostsOf(p)));
   }, [p, wants]);
 
-  // SIGN-IN: look at the page every couple of seconds until they are through.
+  // SIGN-IN: look at the page, quickly until its sign-in is there and then every couple of seconds, until they are through.
   useEffect(() => {
     if (!p || p.mode !== "signin" || held) return;
-    const t = setInterval(() => { if (!sign.current.done) run("shape"); }, LOOK_EVERY_MS);
-    return () => clearInterval(t);
+    since.current = { open: Date.now() };
+    let t: ReturnType<typeof setTimeout>;
+    const next = () => {
+      const st = sign.current, now = Date.now(), at = since.current;
+      at.theirs = st.theirs ? at.theirs ?? now : undefined;
+      setCover(covered(st, { open: now - at.open, ...(at.theirs ? { theirs: now - at.theirs } : {}) }));
+      if (!st.done) run("shape");
+      t = setTimeout(next, lookEvery(st));
+    };
+    t = setTimeout(next, lookEvery(sign.current));
+    return () => clearTimeout(t);
   }, [p, run, held]);
+
+  // Android draws the keyboard over the app and tells the page nothing of it, so the page gives up the room itself: the field they type in
+  // stays above it. The iPhone's web view does this by itself.
+  const frame = useRef<View>(null);
+  const [under, setUnder] = useState(0);
+  const typing = p?.mode === "signin" && Platform.OS === "android";
+  useEffect(() => {
+    if (!typing) return;
+    const show = Keyboard.addListener("keyboardDidShow", (e) => {
+      const top = e?.endCoordinates?.screenY;
+      if (typeof top === "number") frame.current?.measureInWindow((_x, y, _w, h) => setUnder(Math.max(0, Math.round(y + h - top))));
+    });
+    const hide = Keyboard.addListener("keyboardDidHide", () => setUnder(0));
+    return () => { show.remove(); hide.remove(); };
+  }, [typing]);
 
   // READ: one read, or an error — never a page left open waiting.
   useEffect(() => {
@@ -195,6 +224,7 @@ export function SiteView({ props, style, fire }: CompProps) {
   // What a finished load does: the sign-in looks at the page, a read waits for it to settle.
   const afterLoad = useCallback(() => {
     setLoading(false);
+    arriving.current = false;
     // A step's wait goes on across a page load; only a look that was lost with the old page, or none yet, starts one.
     if (p?.mode === "act") { if (turn.current.phase === "look" || (turn.current.phase === "idle" && !turn.current.timer)) lookIn(400); return; }
     if (p?.mode === "read") setTimeout(() => { if (!sent.current) run("read"); }, READ_SETTLE_MS);
@@ -237,8 +267,9 @@ export function SiteView({ props, style, fire }: CompProps) {
     }
     if (p.mode !== "signin") return;
     if (m.k === "shape") {
-      const r = signInStep(sign.current, m.v);
+      const r = signInStep(sign.current, m.v, { ...(p.home ? { home: p.home } : {}), loading: arriving.current && Date.now() - since.current.open < LOAD_MOST_MS });
       sign.current = r.st;
+      if (r.st.sawSignIn) setCover(false);
       if (r.next === "findLogin") run("login");
       else if (r.next === "signedIn") {
         const done = () => fire("onComplete", { site: p.site, url: m.v.url });
@@ -268,6 +299,7 @@ export function SiteView({ props, style, fire }: CompProps) {
 
   const onLoaded = (url: string) => {
     if (held) { openSite(); return; }
+    if (p.mode === "signin") sign.current = loadedAgain(sign.current, url);
     // The first page of an origin the account has storage for gets it, then loads again once.
     const mine = wrote.current === "no" ? rowsForOrigin(rows.current, url) : [];
     if (!mine.length) { afterLoad(); return; }
@@ -320,6 +352,7 @@ export function SiteView({ props, style, fire }: CompProps) {
       // Only the site's own pages are listened to, never a frame of somebody else's in one.
       onMessage={(e) => { if (mayGo(e.nativeEvent.url)) onMessage(e.nativeEvent.data); }}
       onLoadEnd={(e) => onLoaded(e.nativeEvent.url)}
+      onHttpError={(e) => { if (p.mode === "signin" && e.nativeEvent.url === p.url) sign.current = startGone(sign.current, e.nativeEvent.statusCode); }}
       onError={() => { if (read && !sent.current) { sent.current = true; fire("onError", "load"); } }}
       onContentProcessDidTerminate={() => ref.current?.reload()}
       // Android: the page's process is gone and this view with it; one that is not replaced takes the app down.
@@ -337,7 +370,7 @@ export function SiteView({ props, style, fire }: CompProps) {
   }
 
   return (
-    <View style={[{ flex: 1, overflow: "hidden" }, style]}>
+    <View ref={frame} style={[{ flex: 1, overflow: "hidden" }, style, under ? { paddingBottom: under } : null]}>
       {/* The address the page is really at, always: never a surprise what is being typed into. */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8 }} accessibilityRole="header">
         <Text style={{ color: meta, fontSize: 12 }}>{K.txt("siteView.secure", "Secure")}</Text>
@@ -346,9 +379,10 @@ export function SiteView({ props, style, fire }: CompProps) {
       {asks && <SignInGoesOn host={asks.host} onGo={goOn} onNo={() => setAsks(null)} />}
       <View style={{ flex: 1 }}>
         {view}
-        {loading && (
-          <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" }}>
+        {(loading || (cover && !asks)) && (
+          <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 14, backgroundColor: "#FFFFFF" }}>
             <ActivityIndicator color={ink} />
+            {p.mode === "signin" && <Text style={{ color: meta, fontSize: 14 }}>{K.txt("siteView.finding", "Opening the sign-in page")}</Text>}
           </View>
         )}
       </View>
