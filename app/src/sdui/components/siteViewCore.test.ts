@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
 import {
-  ACT_TRIES, CLEAR_LOOKS, COVER_MS, COVER_REST_MS, START_LOOKS, actAtOf, actReplyOf, actRetryMs, cookieBelongs, cookieUrl, covered, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, holdSource, hostAllowed, lookEvery, mayPut, mergeStorage,
+  ACT_TRIES, CLEAR_LOOKS, COVER_MS, COVER_REST_MS, START_LOOKS, actAtOf, actReplyOf, actRetryMs, cookieBelongs, cookieUrl, coverOf, dedupeCookies, expiryHeaders, freshSignIn, fromLibCookie, holdSource, hostAllowed, lookEvery, mayPut, mergeStorage,
   parseSiteMessage, pressed, probeHosts, readOf, rowsForOrigin, sessionAtOf, sessionOf, signInStep, siteHostsOf, siteViewOf,
   LOADS_AGAIN, loadedAgain, startGone, storageReadScript, storageRowsOf, storageWriteScript, toLibCookie, wrapScript,
   type PageShape, type SignInState, type SiteCookie, type StorageRow,
@@ -116,13 +116,13 @@ test("a home page with a 'Sign in' on it: press it once, then wait for the drawe
   assert.deepStrictEqual(nexts, ["findLogin", "wait", "wait"]);
 });
 
-test("nothing to press at the start: try the site's home once, then leave it to the person", () => {
+test("nothing to press at the start: try the site's home once, and then there is nothing more to press", () => {
   // amazon's old /ap/signin, as it really answered: a 404 with nothing to press on it.
   let st = freshSignIn();
   st = signInStep(st, at("https://www.amazon.in/ap/signin")).st;
   let r = pressed(st, null, "https://www.amazon.in/ap/signin", "https://www.amazon.in/");
   assert.strictEqual(r.next, "goHome");
-  // And at home, still nothing: no third place to try. The person is looking at the real site.
+  // And at home, still nothing: no third place to try.
   st = signInStep(r.st, at("https://www.amazon.in/")).st;
   r = pressed(st, null, "https://www.amazon.in/", "https://www.amazon.in/");
   assert.strictEqual(r.next, "wait");
@@ -183,16 +183,47 @@ test("sign-in: a page that loads again at the same address is asked again, a few
   assert.strictEqual(loadedAgain(seen, front.url), seen);
 });
 
-test("the page is covered until its sign-in is there, never for long, and not once it is theirs to look at", () => {
+test("the page is covered until its sign-in is there, and a site without one is said to have none, not shown", () => {
   const st = freshSignIn();
-  assert.ok(covered(st, { open: 0 }) && covered(st, { open: COVER_MS - 1 }));
-  assert.ok(!covered(st, { open: COVER_MS }));
-  assert.ok(!covered({ ...st, sawSignIn: true }, { open: 300 }));
-  const theirs = pressed({ ...st, wentHome: true }, null, HOME, HOME).st;
-  assert.ok(theirs.theirs && covered(theirs, { open: 1000, theirs: 0 }) && !covered(theirs, { open: 4000, theirs: COVER_REST_MS }));
-  assert.ok(!pressed(theirs, "Sign in", HOME, HOME).st.theirs);
+  assert.strictEqual(coverOf(st, { open: 0 }), "finding");
+  assert.strictEqual(coverOf(st, { open: COVER_MS - 1 }), "finding");
+  assert.strictEqual(coverOf(st, { open: COVER_MS }), "none");
+  const spent = pressed({ ...st, wentHome: true }, null, HOME, HOME).st;
+  assert.ok(spent.spent);
+  assert.strictEqual(coverOf(spent, { open: 1000, spent: 0 }), "finding");
+  assert.strictEqual(coverOf(spent, { open: 6000, spent: COVER_REST_MS }), "none");
+  assert.ok(!pressed(spent, "Sign in", HOME, HOME).st.spent);
+  // One that turns up late is shown, whatever was said by then.
+  assert.strictEqual(coverOf(signInStep(spent, at(HOME, { signIn: true }), { home: HOME }).st, { open: COVER_MS * 2, spent: COVER_REST_MS * 2 }), null);
   // Looked at quickly while they wait, calmly while they type: "gone" is still two looks a couple of seconds apart.
   assert.ok(lookEvery(st) < 1000 && lookEvery({ ...st, sawSignIn: true }) === 2000);
+});
+
+test("a check for people is theirs to pass: it is shown, the walk goes on after it, and after a sign-in it is a part of it", () => {
+  let st = signInStep(freshSignIn(), at(HOME, { wall: true }), { home: HOME }).st;
+  assert.ok(st.wall && !st.pressedOn.length);
+  assert.strictEqual(coverOf(st, { open: COVER_MS * 2 }), null);
+  const r = signInStep(st, at(HOME), { home: HOME });
+  assert.ok(!r.st.wall);
+  assert.strictEqual(r.next, "findLogin");
+  assert.strictEqual(coverOf(r.st, { open: 0 }), "finding");
+  st = { ...freshSignIn(), sawSignIn: true };
+  for (let i = 0; i < 5; i++) { const w = signInStep(st, at(HOME, { wall: true }), { home: HOME }); st = w.st; assert.strictEqual(w.next, "wait"); }
+  assert.ok(!st.done);
+});
+
+test("signed in there already, from another time: they are through, on two looks, and not told that it has no sign-in", () => {
+  const { nexts, st } = walk([at(HOME, { inside: true }), at(HOME, { inside: true })]);
+  assert.deepStrictEqual(nexts, ["wait", "signedIn"]);
+  assert.strictEqual(coverOf(st, { open: COVER_MS }), null);
+  // One look is a page on its way to somewhere else.
+  assert.ok(!walk([at(HOME, { inside: true }), at(HOME), at(HOME, { inside: true })]).nexts.includes("signedIn"));
+});
+
+test("what the server's look says of a check and of a way out is read, and only as yes", () => {
+  const said = (v: object) => (parseSiteMessage(JSON.stringify({ k: "shape", v: { url: HOME, title: "", ...v } })) as { v: PageShape }).v;
+  assert.deepStrictEqual(said({ wall: true, inside: true }), { url: HOME, title: "", signIn: false, loginLink: false, wall: true, inside: true });
+  assert.deepStrictEqual(said({ wall: "x", inside: 1 }), { url: HOME, title: "", signIn: false, loginLink: false });
 });
 
 // THE GUARD. A page part way through loading looks like nothing — no sign-in, no "Sign in" link — and calling that

@@ -139,7 +139,8 @@ export function wrapScript(kind: "shape" | "login" | "read" | "look" | "did", sc
   return `(function(){var k=${JSON.stringify(kind)};try{var v=(${script});window.ReactNativeWebView.postMessage(JSON.stringify({k:k,v:v}));}catch(e){window.ReactNativeWebView.postMessage(JSON.stringify({k:k,e:String(e&&e.message||e).slice(0,200)}));}})();true;`;
 }
 
-export interface PageShape { url: string; title: string; signIn: boolean; loginLink: boolean }
+/** `wall`: a check for people stands before the site, and is theirs to pass. `inside`: the page has a way out on it, so they are signed in already. */
+export interface PageShape { url: string; title: string; signIn: boolean; loginLink: boolean; wall?: boolean; inside?: boolean }
 export interface PageRead { url: string; title: string; text: string; elements: Array<{ id: string; role: string; label?: string }> }
 
 export type SiteMessage =
@@ -176,7 +177,7 @@ export function parseSiteMessage(data: unknown): SiteMessage | null {
   const k = m.k;
   if (typeof m.e === "string" && (k === "shape" || k === "login" || k === "read" || k === "look" || k === "did")) return { k: "error", kind: k, message: m.e.slice(0, 200) };
   const v = (m.v ?? {}) as Record<string, unknown>;
-  if (k === "shape") return { k, v: { url: str(v.url, 2000), title: str(v.title, 200), signIn: v.signIn === true, loginLink: v.loginLink === true } };
+  if (k === "shape") return { k, v: { url: str(v.url, 2000), title: str(v.title, 200), signIn: v.signIn === true, loginLink: v.loginLink === true, ...(v.wall === true ? { wall: true } : {}), ...(v.inside === true ? { inside: true } : {}) } };
   if (k === "login") return { k, v: { clicked: typeof v.clicked === "string" ? v.clicked.slice(0, 80) : null } };
   if (k === "store") return { k, v: { origin: str(v.origin, 300), rows: storeRowsOf(v.rows) } };
   if (k === "stored") return { k, n: typeof v.n === "number" && v.n >= 0 && v.n <= STORE_MAX_ROWS ? Math.floor(v.n) : 0 };
@@ -212,30 +213,36 @@ export interface SignInState {
   clearLooks: number;
   /** Looks at a start that is not the site's home and has shown nothing yet: it is given the time to draw itself. */
   startLooks: number;
-  /** There is nothing (more) here to press: the page is theirs to look at. */
-  theirs: boolean;
+  /** There is nothing (more) here to press. */
+  spent: boolean;
+  /** A check for people is on screen: theirs to pass, so it is shown. */
+  wall: boolean;
   /** How many times a page was asked again because it loaded anew at the same address. */
   again: number;
   done: boolean;
 }
 
-export const freshSignIn = (): SignInState => ({ sawSignIn: false, pressedOn: [], wentHome: false, clearLooks: 0, startLooks: 0, theirs: false, again: 0, done: false });
+export const freshSignIn = (): SignInState => ({ sawSignIn: false, pressedOn: [], wentHome: false, clearLooks: 0, startLooks: 0, spent: false, wall: false, again: 0, done: false });
 
 /** How often a sign-in page is looked at: quickly while it is still being found and they wait, then calmly while they type. */
 export const lookEvery = (st: SignInState): number => (st.sawSignIn ? 2000 : 700);
 /** How many looks a start gets to draw its form (about four seconds) before the site's home is tried in its place. */
 export const START_LOOKS = 6;
 /**
- * THE PAGE IS COVERED UNTIL ITS SIGN-IN IS THERE. A front page that opens, shifts, opens a menu and turns into another page is not something to
- * be shown, and a finger on it part way stops the walk. The cover never stands longer than this, whatever the page does; and only this long
- * once there is nothing more to press, for a page that draws its button late.
+ * THE PAGE IS COVERED UNTIL ITS SIGN-IN IS THERE, AND A SITE WITHOUT ONE IS NEVER SHOWN IN ITS PLACE. A front page that opens, shifts, opens a
+ * menu and turns into another page is not something to be shown, and a finger on it part way stops the walk. When this long has gone by, or this
+ * long since there was nothing more to press (a page may draw its button late), the cover says that no sign-in was found, and stays: they may ask
+ * to look for it themselves. The page goes on being looked at under it, and one that turns up late is shown.
  */
-export const COVER_MS = 9000;
-export const COVER_REST_MS = 2500;
+export const COVER_MS = 14_000;
+export const COVER_REST_MS = 5_000;
 
-/** Whether the page is still covered: `open` ms since the site was opened, `theirs` ms since there was nothing more to press (if so). */
-export const covered = (st: SignInState, ms: { open: number; theirs?: number }): boolean =>
-  !st.sawSignIn && !st.done && ms.open < COVER_MS && !(st.theirs && (ms.theirs ?? 0) >= COVER_REST_MS);
+export type Cover = "finding" | "none" | null;
+/** What stands over the page: `open` ms since the site was opened (or since a check on it was passed), `spent` ms since there was nothing more to press (if so). */
+export function coverOf(st: SignInState, ms: { open: number; spent?: number }): Cover {
+  if (st.sawSignIn || st.done || st.wall) return null;
+  return ms.open >= COVER_MS || (st.spent && (ms.spent ?? 0) >= COVER_REST_MS) ? "none" : "finding";
+}
 
 /** How many quiet looks in a row before "they are through": one would catch the blink between a number and its code. */
 export const CLEAR_LOOKS = 2;
@@ -249,21 +256,30 @@ const pageOf = (url: string): string => url.split("#")[0] ?? url;
  * One look at the page during a sign-in, and what to do about it.
  *
  *   a sign-in is showing            wait — the person is typing; note that one has been seen
+ *   a check for people              wait — it is theirs to pass, and after a sign-in it is a part of it
  *   it was, and now is not, twice   signedIn — and no "Sign in" link on the page either, which a signed-in page lacks
+ *   none seen, and a way out, twice signedIn — they were in already, from another time or on another device
  *   none yet, at a start of its own wait — a sign-in's address often draws its form a moment after it loads, and leaving it
  *                                   for the site's home in that moment is leaving the very page they wanted
  *   none seen yet, page not pressed findLogin — press the site's own "Sign in" here
- *   otherwise                       wait — the person is looking at the real site and can tap it themselves
+ *   otherwise                       wait — there is nothing more to press here
  */
 export function signInStep(st: SignInState, s: PageShape, o: { home?: string; loading?: boolean } = {}): { st: SignInState; next: SignInNext } {
   if (st.done) return { st, next: "wait" };
-  if (s.signIn) return { st: { ...st, sawSignIn: true, clearLooks: 0 }, next: "wait" };
+  if (s.signIn) return { st: { ...st, sawSignIn: true, wall: false, clearLooks: 0 }, next: "wait" };
+  if (s.wall) return { st: { ...st, wall: true, clearLooks: 0 }, next: "wait" };
+  if (st.wall) st = { ...st, wall: false };
   if (st.sawSignIn) {
     if (s.loginLink) return { st: { ...st, clearLooks: 0 }, next: "wait" };
     const clearLooks = st.clearLooks + 1;
     if (clearLooks >= CLEAR_LOOKS) return { st: { ...st, clearLooks, done: true }, next: "signedIn" };
     return { st: { ...st, clearLooks }, next: "wait" };
   }
+  if (s.inside) {
+    const clearLooks = st.clearLooks + 1, done = clearLooks >= CLEAR_LOOKS;
+    return { st: { ...st, clearLooks, done }, next: done ? "signedIn" : "wait" };
+  }
+  if (st.clearLooks) st = { ...st, clearLooks: 0 };
   const here = pageOf(s.url);
   const atStart = !!o.home && here !== pageOf(o.home) && !s.loginLink && !st.wentHome && !st.pressedOn.length;
   // Its time is counted from when it has loaded: on a slow line that is most of the wait.
@@ -275,13 +291,13 @@ export function signInStep(st: SignInState, s: PageShape, o: { home?: string; lo
 /**
  * What the site's "Sign in" press came to. Something pressed: wait, the next look will see the sign-in. Nothing to
  * press: try the site's home once — a start address that has moved, or a 404, has no "Sign in" on it — and after
- * that, leave it to the person, who is looking at the real site.
+ * that there is nothing more to press.
  */
 export function pressed(st: SignInState, clicked: string | null, url: string, home: string | undefined): { st: SignInState; next: SignInNext } {
   if (st.done) return { st, next: "wait" };
-  if (clicked) return { st: { ...st, theirs: false }, next: "wait" };
+  if (clicked) return { st: { ...st, spent: false }, next: "wait" };
   if (!st.wentHome && home && pageOf(url) !== pageOf(home)) return { st: { ...st, wentHome: true }, next: "goHome" };
-  return { st: { ...st, theirs: true }, next: "wait" };
+  return { st: { ...st, spent: true }, next: "wait" };
 }
 
 /**
@@ -292,7 +308,7 @@ export const LOADS_AGAIN = 3;
 export function loadedAgain(st: SignInState, url: string): SignInState {
   const here = pageOf(url);
   if (st.done || st.sawSignIn || st.again >= LOADS_AGAIN || !st.pressedOn.includes(here)) return st;
-  return { ...st, again: st.again + 1, pressedOn: st.pressedOn.filter((p) => p !== here), theirs: false };
+  return { ...st, again: st.again + 1, pressedOn: st.pressedOn.filter((p) => p !== here), spent: false };
 }
 
 /** The site answered its start with "not there" (404, 410) or an error of its own: no waiting for a form, on to the site's home. */
