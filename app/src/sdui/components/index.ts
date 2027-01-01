@@ -11,6 +11,7 @@ import { Grid } from "./Grid";
 import { Scroll } from "./Scroll";
 import { SafeArea } from "./SafeArea";
 import { SVGC } from "./Svg";
+import { DragSheet } from "./DragSheet";
 import { Screen } from "./Screen";
 import { Stack } from "./Stack";
 import { TextC } from "./Text";
@@ -62,6 +63,8 @@ export const REGISTRY: Record<string, React.ComponentType<CompProps>> = {
   Grid, SafeArea, SVG: SVGC,
   // A box that scrolls on its own inside a card (the terms and privacy card).
   Scroll,
+  // A card from the bottom of the page that the finger drags, with a list in it.
+  DragSheet,
   Screen, Stack, Text: TextC, Image: ImageC, Button, TextField,
   // The keyboard handoff screens' mic and dictation (keyboard_record, keyboard_primer, flow_arm).
   VoiceButton, VoiceToggle,

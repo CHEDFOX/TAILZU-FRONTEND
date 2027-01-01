@@ -383,6 +383,20 @@ export interface ScreenResponse {
 export const PULL_BOT_CAPABILITY = "PullBot";
 /** This bundle runs the action `tabAgain` (bots/tabTap.ts). */
 export const TAB_AGAIN_CAPABILITY = "TabAgain";
+/** This bundle knows a screen's `pullBot.tapOnly`: the finger pulls nothing, only the tab tapped again plays it (bots/PullBot.tsx). */
+export const PULL_BOT_TAP_CAPABILITY = "PullBotTap";
+/**
+ * A SHEET THE FINGER MOVES (backend shared/types/sdui.ts; components/DragSheet.tsx). Always in the tree: up when `openWhen` holds, down
+ * when it does not. Put away by the finger, a tap outside it or Back, it runs `on.onDismiss`, which makes `openWhen` false. Its style is
+ * the card's own; its first `head` children stay put over the list, the rest are the list.
+ */
+export interface DragSheetProps {
+  openWhen: Condition;
+  /** The heights it rests at, as shares of the screen (0.1 to 1), at most four; it opens at the smallest. */
+  detents?: number[];
+  head?: number;
+  accessibilityLabel?: string;
+}
 /** This bundle listens for the wake phrase (ScreenResponse.wake; media/wake.ts). */
 export const WAKE_LISTEN_CAPABILITY = "WakeListen";
 export const KEEP_AWAKE_CAPABILITY = "KeepAwake";
@@ -427,6 +441,8 @@ export interface PullBotSpec {
   avatar?: string | PullBotLook;
   /** The face the pill's words are set in (the page's own); none: the system's, semibold. */
   font?: string;
+  /** The finger does not pull it: only the tab tapped again plays it and refreshes (PULL_BOT_TAP_CAPABILITY). */
+  tapOnly?: boolean;
 }
 
 /**

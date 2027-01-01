@@ -34,6 +34,8 @@ export const VOCAB1_TYPES: readonly string[] = [
   "LiveView", "SiteView",
   "BotStage", "BotCrowd", "Vanish", "MentionField", "LiveWords",
   "PersonBot",
+  // DragSheet draws a still card, up in full, with gestures off: a page that has one keeps it in a rescue.
+  "DragSheet",
 ];
 const VOCAB1 = new Set(VOCAB1_TYPES);
 
