@@ -284,6 +284,22 @@ same mistake as one that hides it (Play help 12991134).
 The App Store text is NOT conditional: the Apple Health sentence is in the Description and What's New whenever the build
 carries `HEALTH_USAGE`, and the checker fails without it (App Review 2.5.1).
 
+### Add only when androidQuiet.production is on
+
+**Quiet phone** (`TULMI_ANDROID_QUIET`, backend `docs/quiet-phone.md`) puts a second home screen and a notification listener in the release, both off until
+the person asks for them. Play compares the listing with what the build can do, so before `production` is turned on in `app/eas.json`:
+
+1. **Full description**, a paragraph of its own after ON YOUR COMPUTER TOO:
+   > QUIET PHONE, IF YOU WANT IT
+   > X0 Bot can be your home screen: your apps by name, and a wait before the ones that pull at you. It all stays on your phone.
+2. **Release notes**, one line:
+   > Quiet phone: a home screen made of words, if you want one
+3. **App access instructions**, at the end:
+   > Quiet phone: You › Quiet phone › Make it my home screen. Usage access and notification access are each asked after a card that says what is read; none of
+   > it leaves the phone. To undo: hold the home screen › Go back to my old home screen.
+
+With the switch off none of these may be there.
+
 ### The three Android halves of 8.9.1 are ON, and the Play text above says so
 
 **`androidCalendar`, `androidMotion` and `androidArrival` are `on` for `preview` and `production`** in

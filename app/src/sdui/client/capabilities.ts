@@ -13,6 +13,7 @@ import { binaryFeatures } from "../../device/binary";
 import { siteSessionAvailable } from "../components/siteCookies";
 import { featureCaps } from "../../device/binaryCore";
 import { permCaps } from "../../device/permCaps";
+import { quietCaps } from "../../device/quiet";
 import { looksReport } from "../../botTiles/looks";
 import { deviceOff, safetyReport } from "../safety";
 import { VOCAB } from "../kernel/index.ts";
@@ -59,7 +60,7 @@ function declared(): readonly string[] {
   const cookies = siteSessionAvailable();
   const face = faceBuild(APP_VERSION);
   const js = CORE_COMPONENTS.filter((n) => (n !== "VoiceLive" || stream) && ((n !== "SiteViewSession" && n !== "SiteViewSession2") || cookies) && (n !== "LaunchFace" || face));
-  return [...js, ...featureCaps(binaryFeatures()), ...permCaps()];
+  return [...js, ...featureCaps(binaryFeatures()), ...permCaps(), ...quietCaps()];
 }
 
 export function buildCapabilities() {

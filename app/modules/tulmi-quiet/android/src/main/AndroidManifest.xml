@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Nothing here on purpose. The home screen, its permissions and its <queries> are written by plugin/withTulmiQuiet.js, and
+       only in a build whose TULMI_ANDROID_QUIET is on, so no other build declares any of them. -->
+</manifest>

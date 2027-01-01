@@ -16,7 +16,8 @@
         "TULMI_ANDROID_HEALTH_SLEEP": "off",
         "TULMI_ANDROID_CALENDAR": "off",
         "TULMI_ANDROID_MOTION": "off",
-        "TULMI_ANDROID_ARRIVAL": "off"
+        "TULMI_ANDROID_ARRIVAL": "off",
+        "TULMI_ANDROID_QUIET": "on"
       }
     },
     "preview": {
@@ -30,7 +31,8 @@
         "TULMI_ANDROID_HEALTH_SLEEP": "off",
         "TULMI_ANDROID_CALENDAR": "on",
         "TULMI_ANDROID_MOTION": "on",
-        "TULMI_ANDROID_ARRIVAL": "on"
+        "TULMI_ANDROID_ARRIVAL": "on",
+        "TULMI_ANDROID_QUIET": "on"
       }
     },
     "production": {
@@ -44,7 +46,8 @@
         "TULMI_ANDROID_HEALTH_SLEEP": "off",
         "TULMI_ANDROID_CALENDAR": "on",
         "TULMI_ANDROID_MOTION": "on",
-        "TULMI_ANDROID_ARRIVAL": "on"
+        "TULMI_ANDROID_ARRIVAL": "on",
+        "TULMI_ANDROID_QUIET": "off"
       }
     },
     "n0": {
@@ -57,7 +60,8 @@
         "TULMI_ANDROID_HEALTH_SLEEP": "on",
         "TULMI_ANDROID_CALENDAR": "on",
         "TULMI_ANDROID_MOTION": "on",
-        "TULMI_ANDROID_ARRIVAL": "on"
+        "TULMI_ANDROID_ARRIVAL": "on",
+        "TULMI_ANDROID_QUIET": "on"
       }
     }
   },

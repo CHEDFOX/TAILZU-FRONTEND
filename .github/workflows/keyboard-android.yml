@@ -29,6 +29,9 @@ on:
       # tulmi-paste: a chat box's own Paste takes a picture (the box's content
       # receiver). Autolinked, so the compile below builds it.
       - "app/modules/tulmi-paste/android/**"
+      # tulmi-quiet: the quiet home screen. Its plugin writes the manifest parts and the line that keeps the app out of its process.
+      - "app/modules/tulmi-quiet/android/**"
+      - "app/modules/tulmi-quiet/plugin/**"
       - "app/react-native.config.js"
       - "app/android/**"
       - "app/app.config.ts"
@@ -133,3 +136,8 @@ jobs:
         env:
           NLOOK_FIXTURES: ${{ github.workspace }}/backend/shared/native/fixtures
         run: ./gradlew :tulmi-bridge:testDebugUnitTest --console=plain
+
+      # Its rules, its count of time, its names and what it holds back are plain Kotlin.
+      - name: Quiet phone unit tests (tulmi-quiet)
+        working-directory: app/android
+        run: ./gradlew :tulmi-quiet:testDebugUnitTest --console=plain

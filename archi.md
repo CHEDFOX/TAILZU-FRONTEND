@@ -36,6 +36,7 @@ app/                      the Expo app
 │  ├─ tulmi-bridge/       app ↔ keyboard/widgets bridge: App Group, Keychain, Flow session, Live Activities, Android widgets, shortcuts
 │  ├─ tulmi-keyboard/     the Android keyboard (InputMethodService) and its config plugin
 │  ├─ tulmi-paste/        a chat box's own Paste takes a picture (iOS: hooks on the text boxes; Android: a content receiver)
+│  ├─ tulmi-quiet/        Quiet phone, an opt-in Android home screen made of words with the person's own waits, limits and shut hours (Kotlin, in a process of its own)
 │  ├─ tulmi-share/        share-in: the Android share intent, and the iOS share extension's App Group hand-off
 │  ├─ tulmi-stream/       live dictation over a WebSocket (native mic capture)
 │  └─ withPrivacyManifest.js   copies assets/PrivacyInfo.xcprivacy into the iOS app
@@ -138,6 +139,7 @@ mid-open, two taps, the warm-up still opening, the app going behind something wh
 | A dotted border with round corners; the screen behind an overlay, blurred | `sdui/components/dotted.tsx` (Stack draws it), `sdui/components/blur.tsx` (BotCard, BotStage) |
 | A card from the bottom that the finger drags open, down and away, with a list in it (capability `DragSheet`: who liked a Wall post) | `sdui/components/DragSheet.tsx`, its rules `dragSheetCore.ts` (whose a finger's move is, where it rests, where it lands) |
 | Actions (what a tap does) | `src/sdui/actions.ts`; media actions in `src/media/media.ts` |
+| Quiet phone (Android, in a build with `TULMI_ANDROID_QUIET`): the home screen made of words, the question before an app, limits, shut hours, held notifications, screen time. All of it is native and stays on the phone; JavaScript only opens it (`quiet.open`, capability `QuietPhone1`) | `modules/tulmi-quiet/` (`QuietPhone.kt` first; the rules in `QuietRules.kt`, `QuietUsage.kt`, `QuietHold.kt`, tested on the JVM), its parts in the manifest by `modules/tulmi-quiet/plugin/withTulmiQuiet.js`, `src/device/quiet.ts` + `quietCore.ts` (TAILZU-BACKEND/docs/quiet-phone.md) |
 | Copy and paste in a chat: selectable words (`TextSelect`), a picture copied (`copyImage`, `CopyImage`), a picture pasted into a box (`PasteFiles`: a long press in a box with `on.onPasteFiles` puts up our Paste bubble, the system's own paste button on iOS 16+, over the air; a binary with `modules/tulmi-paste` uses the box's own system Paste instead; uploadFile pick "clipboard") | `sdui/components/Text.tsx`, `sdui/components/pasteKey.tsx` + `pasteCore.ts` (used by `TextField.tsx`, `MentionField.tsx`), `modules/tulmi-paste/`, `sdui/actions.ts` copyImage, `src/media/media.ts` fromClipboard, declared in `sdui/registry.ts` (TAILZU-BACKEND/docs/copy-paste.md) |
 | What the build declares to the server | `src/sdui/registry.ts` |
 | Theme, type scale, styles | `src/sdui/theme/` |
@@ -200,7 +202,7 @@ outbox and are sent in order once the phone is back.
 **Native.** JavaScript reaches native code through the local modules: `tulmi-bridge` (App Group / Keychain shared
 with the keyboards and widgets, the background Flow session that keeps the mic warm for the keyboards, Live
 Activities, Android widgets and shortcuts), `tulmi-stream` (live dictation, and the phone's audio for a live call:
-`callAudio`), `tulmi-share`, `tulmi-paste` (a picture pasted through a chat box's own Paste). A store build also links `react-native-webrtc` for the live call. Optional native modules
+`callAudio`), `tulmi-share`, `tulmi-paste` (a picture pasted through a chat box's own Paste), `tulmi-quiet` (two functions: is it on, and open its screen). A store build also links `react-native-webrtc` for the live call. Optional native modules
 are `require()`d inside functions on purpose, so a binary without one keeps working. The keyboards fetch their own
 SDUI config from the server and run in their own processes.
 

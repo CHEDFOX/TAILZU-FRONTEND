@@ -33,11 +33,18 @@
     "preview": "on",
     "production": "on"
   },
+  "androidQuiet": {
+    "development": "on",
+    "n0": "on",
+    "preview": "on",
+    "production": "off"
+  },
   "throughNatives": [
     "@kingstinct/react-native-healthkit",
     "@react-native-healthkit/core",
     "react-native-health-connect",
-    "tulmi-perms"
+    "tulmi-perms",
+    "tulmi-quiet"
   ],
   "packages": {
     "@bacons/apple-targets": "4.0.7",
@@ -197,6 +204,10 @@
       "remindersRead",
       "remindersStatus"
     ],
+    "tulmi-quiet": [
+      "quietOpen",
+      "quietState"
+    ],
     "tulmi-share": [
       "consumeShared",
       "setShareConfig"
@@ -208,5 +219,5 @@
       "stop"
     ]
   },
-  "sourcesSha256": "956d98718b6d30f7b0b5dfb9e23ea0f0b6d0cb27977c7b6f6cea8012176c4ba8"
+  "sourcesSha256": "81d4b80e741792d124279b5984cb32f045ccf87a14df993cf6b7da1b87243610"
 }

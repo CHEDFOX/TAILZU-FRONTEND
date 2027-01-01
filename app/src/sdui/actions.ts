@@ -68,6 +68,7 @@ import { LIMITS, compileProp, isEvaluable, networkPathOk, runProp, tryCompileExp
 import type { CompiledProp } from "./kernel/index.ts";
 import { scopeOf } from "./blocks/scope";
 import { permCaps } from "../device/permCaps";
+import { openQuietPhone } from "../device/quiet";
 import { ARRIVAL_CAPABILITY, LOCATION_CAPABILITY, MOTION_CAPABILITY } from "./types";
 import { clearLocal, removeLocal, setLocal } from "./local";
 import { applyOptimistic, progressSink } from "./client/endpointCore";
@@ -1395,6 +1396,14 @@ export async function runAction(ref: ActionRef | undefined, outer: Ctx): Promise
     case "iap.checkEntitlement":
       ctx.store.set(action.assignTo, hasEntitlement(action.entitlement));
       break;
+
+    // ------------------------------------------------ Quiet phone (Android)
+    case "quiet.open": {
+      const r = openQuietPhone();
+      trackEvent("quiet_open", { outcome: r.outcome });
+      if (r.outcome !== "opened") await runAction(action.onUnavailable, ctx);
+      break;
+    }
 
     // ------------------------------------------------------- notifications
     case "scheduleNotification": {

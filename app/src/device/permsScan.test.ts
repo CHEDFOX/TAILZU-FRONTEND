@@ -25,8 +25,8 @@ const noComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^
 const rel = (f: string) => relative(app, f).split(sep).join("/");
 const src = files(join(app, "src")).map((f) => ({ r: rel(f), text: readFileSync(f, "utf8") }));
 
-test("the health packages and TulmiPerms are reached only through natives.ts", () => {
-  const names = ["@kingstinct/react-native-healthkit", "@react-native-healthkit/core", "react-native-health-connect", "TulmiPerms", "tulmi-perms"];
+test("the health packages, TulmiPerms and TulmiQuiet are reached only through natives.ts", () => {
+  const names = ["@kingstinct/react-native-healthkit", "@react-native-healthkit/core", "react-native-health-connect", "TulmiPerms", "tulmi-perms", "TulmiQuiet", "tulmi-quiet"];
   const bad: string[] = [];
   for (const f of src) {
     if (f.r === "src/device/natives.ts") continue;

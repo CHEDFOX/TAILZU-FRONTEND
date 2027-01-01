@@ -1,0 +1,10 @@
+<resources>
+  <!-- The quiet screens draw themselves, from the first frame, in the person's own colours (QuietKit.kt dress). -->
+  <style name="QuietTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@android:color/black</item>
+    <item name="android:windowAnimationStyle">@null</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+  </style>
+</resources>

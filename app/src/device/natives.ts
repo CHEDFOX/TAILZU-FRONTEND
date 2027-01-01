@@ -184,6 +184,19 @@ export function tulmiPaste(): TulmiPasteNative | null {
   return optionalNative<TulmiPasteNative>("TulmiPaste");
 }
 
+/**
+ * Quiet phone (modules/tulmi-quiet), Android builds whose TULMI_ANDROID_QUIET is on: whether this phone can have it, and its own
+ * screen. Its apps, rules, time and notifications stay in native code, and no function here returns any of them.
+ */
+export interface TulmiQuietNative {
+  quietState?: () => "on" | "off" | "unavailable";
+  quietOpen?: () => boolean;
+}
+
+export function tulmiQuiet(): TulmiQuietNative | null {
+  return optionalNative<TulmiQuietNative>("TulmiQuiet");
+}
+
 /** What health.ts uses of each health package. Typed here by hand so no package type is imported (they may be absent). */
 export interface HealthKitNative {
   isHealthDataAvailable?: () => boolean;

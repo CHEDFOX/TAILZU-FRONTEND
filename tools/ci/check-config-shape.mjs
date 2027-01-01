@@ -79,7 +79,26 @@ const SWITCHED = {
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_BACKGROUND_LOCATION",
   ],
+  // Quiet phone (app/modules/tulmi-quiet): the home screen's four.
+  quiet: [
+    "android.permission.PACKAGE_USAGE_STATS",
+    "android.permission.ACCESS_NOTIFICATION_POLICY",
+    "android.permission.EXPAND_STATUS_BAR",
+    "android.permission.REQUEST_DELETE_PACKAGES",
+  ],
 };
+
+// QUIET PHONE'S PARTS, in the manifest only with its switch: another home screen and a notification listener are the two things a
+// person and Play both notice first. Each is switched off there until the person turns Quiet phone on.
+const QUIET = "expo.modules.tulmiquiet.";
+const QUIET_PARTS = ["QuietHomeActivity", "QuietGateActivity", "QuietSettingsActivity", "QuietPinActivity", "QuietListener", "QuietSlotReceiver"];
+const QUIET_OFF_UNTIL_ASKED = ["QuietHomeActivity", "QuietPinActivity", "QuietListener", "QuietSlotReceiver"];
+// What would owe Play a form of its own, or is refused when <queries> is enough. Nothing in this app may declare one.
+const NEVER_DECLARED = [
+  "android.permission.QUERY_ALL_PACKAGES",
+  "android.permission.BIND_ACCESSIBILITY_SERVICE",
+  "android.permission.SYSTEM_ALERT_WINDOW",
+];
 
 // RECEIVE_BOOT_COMPLETED IS IN NEITHER LIST, ON PURPOSE. The two receivers do
 // have BOOT_COMPLETED filters, but expo-notifications already declares the
@@ -169,6 +188,7 @@ function introspect(health, sleep, extra = {}) {
       TULMI_ANDROID_CALENDAR: extra.calendar ? "on" : "",
       TULMI_ANDROID_MOTION: extra.motion ? "on" : "",
       TULMI_ANDROID_ARRIVAL: extra.arrival ? "on" : "",
+      TULMI_ANDROID_QUIET: extra.quiet ? "on" : "",
       META_APP_ID: extra.metaAppId ?? "",
       META_CLIENT_TOKEN: extra.metaAppId ? "test-client-token" : "",
     },
@@ -203,31 +223,34 @@ const bad = [];
 // Health off; health on and sleep off; both on. Sleep on with health off is
 // check-health-switch.mjs's and check-runtime.mjs's job.
 //
-// Then the four 8.9.1 Android shapes. Two exercise the switches in pairs —
+// Then the 8.9.1 Android shapes. Two exercise the switches in pairs —
 // calendar with motion, and arrival on its own — so a permission that leaks from
 // one switch to another is caught rather than hidden by a run where everything is
 // on. The third is THE SHIPPING SHAPE: calendar, motion and arrival on with health
 // and sleep off, which is what app/eas.json's `preview` and `production` profiles
 // build from 8.9.1, so the release candidate's merged manifest is read here. The
-// fourth is THE n0 SHAPE: all five on, exactly what the n0 profile builds, and the
-// only build that carries every new permission of 8.9.1 at once.
+// fourth is the preview build: the same with Quiet phone, which production leaves
+// out until the store listing says it. The last is THE n0 SHAPE: every switch on,
+// exactly what the n0 profile builds.
 const RUNS = [
   { health: false, sleep: false },
   { health: true, sleep: false },
   { health: true, sleep: true },
   { health: false, sleep: false, calendar: true, motion: true },
   { health: false, sleep: false, arrival: true },
-  // the shipping shape (preview and production)
+  // the shipping shape (production)
   { health: false, sleep: false, calendar: true, motion: true, arrival: true },
+  // preview: the same, with Quiet phone
+  { health: false, sleep: false, calendar: true, motion: true, arrival: true, quiet: true },
   // the n0 shape
-  { health: true, sleep: true, calendar: true, motion: true, arrival: true },
+  { health: true, sleep: true, calendar: true, motion: true, arrival: true, quiet: true },
 ];
 for (const run of RUNS) {
   const on = run.health;
   const sleep = run.sleep;
   const where =
     `TULMI_ANDROID_HEALTH=${on ? "on" : "off"} SLEEP=${sleep ? "on" : "off"}` +
-    ` CALENDAR=${run.calendar ? "on" : "off"} MOTION=${run.motion ? "on" : "off"} ARRIVAL=${run.arrival ? "on" : "off"}`;
+    ` CALENDAR=${run.calendar ? "on" : "off"} MOTION=${run.motion ? "on" : "off"} ARRIVAL=${run.arrival ? "on" : "off"} QUIET=${run.quiet ? "on" : "off"}`;
   const say = (message) => bad.push(`${where}: ${message}`);
 
   const config = introspect(on, sleep, run);
@@ -269,6 +292,16 @@ for (const run of RUNS) {
     const want = run[key] === true;
     if (receivers.includes(name) !== want) say(`the ${key} receiver is ${want ? "missing" : "there"}.`);
   }
+  // Quiet phone: all of its parts or none, off until the person asks, and no way to see every app on the phone.
+  const parts = [...(application.activity ?? []), ...(application.service ?? []), ...(application.receiver ?? [])]
+    .filter((p) => p.$["android:name"].startsWith(QUIET));
+  for (const name of QUIET_PARTS) {
+    const part = parts.find((p) => p.$["android:name"] === QUIET + name);
+    if (!!part !== (run.quiet === true)) say(`${name} is ${run.quiet ? "missing" : "there"}.`);
+    if (part && part.$["android:process"] !== ":quiet") say(`${name} is not in a process of its own.`);
+    if (part && QUIET_OFF_UNTIL_ASKED.includes(name) && part.$["android:enabled"] !== "false") say(`${name} is on before anyone asked for it.`);
+  }
+  for (const name of NEVER_DECLARED) if (asked.includes(name)) say(`${name} is declared.`);
   // And the Gradle property that chooses the source set says the same thing.
   for (const [key, prop] of Object.entries(SWITCH_PROPERTIES)) {
     const want = run[key] === true ? "on" : "off";
@@ -339,7 +372,7 @@ for (const run of RUNS) {
   console.log(`${where}: read ${asked.length} permissions, ${removed.length} removed, minSdk ${minSdk ?? "default"}.`);
 }
 
-// A SEVENTH RUN, FOR META. Every run above leaves META_APP_ID empty, which is
+// ONE MORE RUN, FOR META. Every run above leaves META_APP_ID empty, which is
 // what the release is built with — so none of them would notice the day someone
 // sets it for an iPhone build. This one sets it, and proves the iPhone shape is
 // the same either way: no Facebook key, no tracking string, no Meta SKAdNetwork
@@ -392,4 +425,4 @@ if (bad.length) {
   console.log(`::error::app/app.config.ts and its plugins resolve to the wrong shape (${bad.length} problems).`);
   process.exit(1);
 }
-console.log("All seven switch combinations resolve to the shape perms/SPEC.md 6.3, perms2/SPEC.md 10.1 and perms2/ANDROID-WIRING.md describe, and Meta stays off the iPhone.");
+console.log(`All ${RUNS.length} switch combinations resolve to the shape perms/SPEC.md 6.3, perms2/SPEC.md 10.1 and perms2/ANDROID-WIRING.md describe, and Meta stays off the iPhone.`);

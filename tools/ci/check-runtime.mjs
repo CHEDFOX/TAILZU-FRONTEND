@@ -89,6 +89,8 @@ const androidHealthSleep = () => androidSwitch("TULMI_ANDROID_HEALTH_SLEEP");
 const androidCalendar = () => androidSwitch("TULMI_ANDROID_CALENDAR");
 const androidMotion = () => androidSwitch("TULMI_ANDROID_MOTION");
 const androidArrival = () => androidSwitch("TULMI_ANDROID_ARRIVAL");
+/** Quiet phone, per profile: whether the home screen and its parts are in the merged manifest (modules/tulmi-quiet). */
+const androidQuiet = () => androidSwitch("TULMI_ANDROID_QUIET");
 
 // ARRIVAL IS NO LONGER REFUSED OUTSIDE n0 (8.9.1, Android halves on). This file
 // used to refuse TULMI_ANDROID_ARRIVAL in any profile but the proof build, while
@@ -187,6 +189,7 @@ function compute(prev) {
     androidCalendar: androidCalendar(),
     androidMotion: androidMotion(),
     androidArrival: androidArrival(),
+    androidQuiet: androidQuiet(),
     // Hand-kept, so --write carries it over instead of rebuilding it: nothing
     // in the tree tells an addition the running binary does not have from a
     // package that shipped with it. See the field's note below.
@@ -238,10 +241,10 @@ if (JSON.stringify(cur.androidHealth) !== JSON.stringify(prev.androidHealth ?? {
 if (JSON.stringify(cur.androidHealthSleep) !== JSON.stringify(prev.androidHealthSleep ?? {})) {
   add.push(`The Android sleep build switch changed: ${JSON.stringify(cur.androidHealthSleep)}.`);
 }
-// The three 8.9.1 Android switches, each on its own: a flip is an addition (the
+// The three 8.9.1 Android switches and Quiet phone's, each on its own: a flip is an addition (the
 // code is reached through src/device/natives.ts, so an older binary finds
 // nothing), and a lock refresh is all it needs.
-for (const k of ["androidCalendar", "androidMotion", "androidArrival"]) {
+for (const k of ["androidCalendar", "androidMotion", "androidArrival", "androidQuiet"]) {
   if (JSON.stringify(cur[k]) !== JSON.stringify(prev[k] ?? {})) {
     add.push(`The ${k} build switch changed: ${JSON.stringify(cur[k])}.`);
   }

@@ -92,6 +92,23 @@ const TULMI_ANDROID_MOTION = (process.env.TULMI_ANDROID_MOTION ?? "").trim().toL
 // Off: both permissions stay blocked, no geofencing is in the binary, no receiver is in the
 // manifest, and abilities().arrival is false, so the server draws no switch on an Android phone.
 const TULMI_ANDROID_ARRIVAL = (process.env.TULMI_ANDROID_ARRIVAL ?? "").trim().toLowerCase() === "on";
+// QUIET PHONE: an opt-in home screen made of words, with a wait before the apps the person picks, limits, shut hours and held
+// notifications (modules/tulmi-quiet; backend docs/quiet-phone.md). Android only. On, the four permissions below are declared and
+// withTulmiQuiet writes the home activity, its screens, the notification listener and the alarm receiver, all switched off in the
+// manifest until the person asks for them, in a process of their own. Off, the permissions are blocked and none of that is in the
+// manifest, so quietState() is "unavailable" and the server draws no row.
+// IT IS ON ITS OWN SWITCH BECAUSE PLAY WILL SEE A SECOND HOME SCREEN IN THE RELEASE: the listing has to say so first
+// (docs/store-listing.md), and usage access and notification access have to be in the Data safety answers as read on the phone only.
+const TULMI_ANDROID_QUIET = (process.env.TULMI_ANDROID_QUIET ?? "").trim().toLowerCase() === "on";
+const QUIET_PERMISSIONS = [
+  // Which app is in front and for how long: the wait, the limits and the time screen. The person turns it on in Android's settings.
+  "android.permission.PACKAGE_USAGE_STATS",
+  // Android 15's own mode that takes the colour away. Nothing else is read or changed with it.
+  "android.permission.ACCESS_NOTIFICATION_POLICY",
+  // Swipe down on the home screen for the notification shade; and Uninstall, which Android itself asks about.
+  "android.permission.EXPAND_STATUS_BAR",
+  "android.permission.REQUEST_DELETE_PACKAGES",
+];
 const metaPlugin: [string, Record<string, unknown>][] =
   /^\d+$/.test(META_APP_ID) && META_CLIENT_TOKEN
     ? [[
@@ -689,6 +706,8 @@ const config: ExpoConfig = {
       // answers "unknown" for ever there. play-services-location declares no permissions of its own,
       // so nothing else brings it in.
       ...(TULMI_ANDROID_MOTION ? ["com.google.android.gms.permission.ACTIVITY_RECOGNITION"] : []),
+      // QUIET PHONE, behind TULMI_ANDROID_QUIET: see QUIET_PERMISSIONS at the top.
+      ...(TULMI_ANDROID_QUIET ? QUIET_PERMISSIONS : []),
       // ARRIVAL, behind TULMI_ANDROID_ARRIVAL, which is ON in the shipping profiles from 8.9.1 and
       // needs Play's approved background-location declaration before the release is uploaded (the
       // switch is the build's half; the declaration is the owner's). A geofence needs precise location, and
@@ -744,8 +763,8 @@ const config: ExpoConfig = {
       "android.permission.SYSTEM_ALERT_WINDOW",
       // LOCATION, CONTACTS, ACTIVITY AND THE CALENDAR, blocked so no library can
       // merge them in behind the app's back. ACCESS_NOTIFICATION_POLICY is only
-      // for CHANGING Do Not Disturb; reading it with getCurrentInterruptionFilter
-      // needs nothing.
+      // for CHANGING Do Not Disturb (Quiet phone's grey mode, with its switch);
+      // reading it with getCurrentInterruptionFilter needs nothing.
       //
       // From 8.9.1 three of these move with their own build switch (see the
       // switches at the top): ACTIVITY_RECOGNITION with TULMI_ANDROID_MOTION,
@@ -774,6 +793,8 @@ const config: ExpoConfig = {
       // --clean would keep yesterday's entry. Each is blocked whenever its own
       // switch is off, and must not appear here when it is on.
       //
+      // Quiet phone's four, the same way (TULMI_ANDROID_QUIET).
+      ...(TULMI_ANDROID_QUIET ? [] : QUIET_PERMISSIONS),
       // ACTIVITY_RECOGNITION: the step counter and the "in a car?" check
       // (TULMI_ANDROID_MOTION), with the API 24-28 Play services twin beside it so
       // neither can be left behind by a prebuild over an older native folder.
@@ -1008,6 +1029,8 @@ const config: ExpoConfig = {
         androidArrival: TULMI_ANDROID_ARRIVAL,
       },
     ],
+    // Quiet phone's home screen and its parts, only in a build whose switch is on.
+    ["./modules/tulmi-quiet/plugin/withTulmiQuiet", { androidQuiet: TULMI_ANDROID_QUIET }],
     "./modules/withPrivacyManifest",
     "@bacons/apple-targets",
     // ANDROID'S META SDK. Everything the iPhone half of these two would write is taken back out by

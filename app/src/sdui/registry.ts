@@ -413,6 +413,8 @@ export const CORE_ACTIONS = [
   // "Wait while I'm driving", on or off (Motion1). ANDROID can only answer the driving check while it is registered, and off
   // has to delete that registration, so the person's switch has to reach the phone both ways (perms2 5.2).
   "motion.watch",
+  // Quiet phone's own screen (Android, QuietPhone1).
+  "quiet.open",
   // auth
   "biometricPrompt", "signOut",
   // IAP
