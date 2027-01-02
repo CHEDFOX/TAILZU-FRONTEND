@@ -109,7 +109,7 @@ export const SPECS = [
 
 // The window's screens; `from` takes a phone spec's sample data.
 export const DESK_SPECS = [
-  { key: "home", id: "bots.talk" },
+  { key: "home", id: "bots.talk", scroll: { to: "Every Friday at 5 pm:", offset: 34 } },
   { key: "keylessbord", id: "bots.keybot" },
   { key: "ask", id: "bots.ask" },
   { key: "xode", id: "bots.code.job" },

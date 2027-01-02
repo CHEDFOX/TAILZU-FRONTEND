@@ -27,6 +27,20 @@ const { sample, apiFor } = await imp("scripts/bots-render/samples/index.ts");
 const { buildBotsScreen } = await imp("src/experience/bots/index.ts");
 const { fakeDeps, IST } = await imp("src/experience/bots/fixtures.ts");
 
+// `scroll: { to, offset }`: put the row holding `to` that far under the top of its scrolling part, so no line is half hidden.
+const SCROLL = `(({ to, offset }) => {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (!n.textContent.includes(to) || !n.parentElement.getClientRects().length) continue;
+    for (let box = n.parentElement; box; box = box.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(box).overflowY) || box.scrollHeight <= box.clientHeight + 4) continue;
+      box.scrollTop += n.parentElement.getBoundingClientRect().top - box.getBoundingClientRect().top - offset;
+      return "ok";
+    }
+  }
+  return "nothing to scroll to: " + to;
+})`;
+
 const browser = await R.launchBrowser();
 fs.mkdirSync(OUT, { recursive: true });
 for (const d of DESK_SPECS as any[]) {
@@ -45,7 +59,10 @@ for (const d of DESK_SPECS as any[]) {
     can: new Set(["BotsKit", ...R.DESKTOP_COMPONENTS]), desk: { pages: true, notes: true },
   }, fakeDeps({ ...fake, api: answers })), SCREEN_SWAP) as any;
   if (spec.state) screen.state = { ...(screen.state ?? {}), ...spec.state };
-  const r = await R.renderClient(browser, { screenId: spec.id, client: "desktop", params, api: answers, fake, served: screen, out: OUT, base: d.key, compare: false, shot: { width: 1440, height: 900 } });
+  const r = await R.renderClient(browser, { screenId: spec.id, client: "desktop", params, api: answers, fake, served: screen, out: OUT, base: d.key, compare: false, shot: {
+    width: 1440, height: 900,
+    act: spec.scroll && (async (page: any) => { const done = await page.evaluate(`${SCROLL}(${JSON.stringify(spec.scroll)})`); if (done !== "ok") console.log(`CHECK ${d.key}  ${done}`); }),
+  } });
   console.log(`${r.errors.length || r.misses.length ? "CHECK" : "ok   "} ${d.key}  ${r.errors.join("; ").slice(0, 200)} ${r.misses.join(", ").slice(0, 200)}`);
 }
 await browser.close();
