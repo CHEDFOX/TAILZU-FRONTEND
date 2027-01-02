@@ -54,7 +54,7 @@ async function build(spec: any, platform: "ios" | "android", misses: string[]) {
     screenId: spec.id, client: "phone", platform,
     params: swapDeep({ ...(s.params ?? {}), ...(spec.params ?? {}) }, swap) as Record<string, string>,
     tzOffsetMinutes: IST, user: spec.noSwap ? { ...USER, name: "Aanya Sharma" } : USER,
-    can: new Set(["BotsKit", ...R.PHONE_COMPONENTS]), desk: { pages: false, notes: false },
+    can: new Set(["BotsKit", "LaunchFace", ...R.PHONE_COMPONENTS]), desk: { pages: false, notes: false },
   }, deps), SCREEN_SWAP) as any;
   // `drop`: rows (a node holding only a label or two) to leave out, by a text they carry.
   if (spec.drop) {
@@ -63,13 +63,26 @@ async function build(spec: any, platform: "ios" | "android", misses: string[]) {
     prune(screen.root);
   }
   if (spec.state) screen.state = { ...(screen.state ?? {}), ...spec.state };
+  faces(screen);
   return screen;
+}
+
+// The face pictures a phone build carries by name: pointed at the same files, which this page can load.
+function faces(node: any) {
+  if (!node || typeof node !== "object") return;
+  const asset = node.asset;
+  if (typeof asset === "string" && /^Launch(Face|Head)(\.|$)/.test(asset)) {
+    const colour = asset.split(".")[1];
+    delete node.asset;
+    node.url = `https://api.local/${colour ? `faces/face-${colour}.png` : `launch/${asset === "LaunchHead" ? "head" : "face"}.png`}`;
+  }
+  Object.values(node).forEach(faces);
 }
 
 function serveAssets(route: any) {
   const u = new URL(route.request().url());
-  const file = path.join(TULMI, u.pathname);
-  if (/^\/(fonts|blip|icons|faces|photos)\//.test(u.pathname) && !u.pathname.includes("..") && fs.existsSync(file)) {
+  const file = u.pathname.startsWith("/launch/") ? path.join(HERE, "../../../app/assets", u.pathname) : path.join(TULMI, u.pathname);
+  if (/^\/(fonts|blip|icons|faces|photos|launch)\//.test(u.pathname) && !u.pathname.includes("..") && fs.existsSync(file)) {
     return route.fulfill({ body: fs.readFileSync(file), contentType: file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : file.endsWith(".jpg") ? "image/jpeg" : "font/ttf" });
   }
   return route.fulfill({ status: 404, body: "" });
@@ -130,26 +143,6 @@ for (const platform of platforms) {
       }
       const text = await page.evaluate(`document.getElementById("root").innerText`);
       await page.screenshot({ path: path.join(dir, `${spec.key}.png`) });
-      // Lifted parts: the card (or block) on the screen that holds every text in `has`, shot on its own.
-      for (const L of spec.lifts ?? []) {
-        const box = await page.evaluate(`((has) => {
-          const root = document.getElementById("root");
-          const holders = has.map((t) => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.includes(t)) return n.parentElement; const i = [...root.querySelectorAll("input,textarea")].find((e) => (e.placeholder || e.value || "").includes(t)); return i || null; });
-          if (holders.some((h) => !h)) return null;
-          let el = holders[0]; while (el && !holders.every((h) => el.contains(h))) el = el.parentElement;
-          const card = (e) => { const s = getComputedStyle(e); return parseFloat(s.borderTopLeftRadius) >= 12 && (parseFloat(s.borderTopWidth) >= 0.5 || (s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "rgb(255, 255, 255)")); };
-          let c = el; while (c && c !== root && !card(c)) c = c.parentElement;
-          if (c && c !== root) el = c;
-          el.setAttribute("data-lift", "1");
-          return { radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 };
-        })(${JSON.stringify(L.has)})`) as { radius: number } | null;
-        if (!box) { errors.push(`lift ${L.name}: not found`); continue; }
-        const el = page.locator("[data-lift]");
-        const bb = await el.boundingBox();
-        await el.screenshot({ path: path.join(dir, `${spec.key}.${L.name}.png`) });
-        await el.evaluate((e: any) => e.removeAttribute("data-lift"));
-        fs.writeFileSync(path.join(dir, `${spec.key}.${L.name}.json`), JSON.stringify({ ...bb, radius: box.radius }));
-      }
       await page.close();
       report[`${platform}/${spec.key}`] = { errors, misses: [...new Set(misses)], text };
       console.log(`${errors.length || misses.length ? "CHECK" : "ok   "} ${platform} ${spec.key}${errors.length ? "  errors: " + errors.join("; ").slice(0, 200) : ""}${misses.length ? "  misses: " + [...new Set(misses)].join(", ").slice(0, 300) : ""}`);

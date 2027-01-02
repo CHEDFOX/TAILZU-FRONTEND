@@ -1,5 +1,5 @@
 // Applied to the finished screen too (strings written into the builders): store art names no other company.
-export const SCREEN_SWAP = [["my Gmail", "my email"], ["under ₹5,000", "nonstop"], ["by UPI", "online"], ["Google Calendar", "Calendar"], ["WhatsApp", "Messages"], ["Gmail", "Mail"], ["Slack", "Team chat"], ["BESCOM", "City Power"], ["Zara", "Lina"], ["Goa", "Seville"], ["free, no sign-in", "no sign-in"], ["tailzu/fix-cart", "fix-cart"]];
+export const SCREEN_SWAP = [["my Gmail", "my email"], ["under ₹5,000", "nonstop"], ["by UPI", "online"], ["Google Calendar", "Calendar"], ["WhatsApp", "Messages"], ["Gmail", "Mail"], ["Slack", "Team chat"], ["BESCOM", "City Power"], ["Zara", "Lina"], ["Goa", "Seville"], ["free, no sign-in", "no sign-in"], ["tailzu/fix-cart", "fix-cart"], ["Electricity ₹2,140", "Electricity bill"], ["Upgrade to Next 15", "Upgrade the build tools"]];
 // `fit` screens are drawn this tall so their bottom controls stay on the shot.
 export const FIT = { ios: 815, android: 800 };
 export const GLOBAL_SWAP = [
@@ -72,8 +72,49 @@ const MOVE_DINNER = { params: { task: "a7" }, api: { "GET /v1/tasks": { tasks: [
 
 const edit = (key, fn) => (a) => ({ [key]: fn(structuredClone(a[key])) });
 
+// Odd jobs anyone can hand a bot they made: each a short thread in Talk, with sample words.
+const EIGHT = Date.UTC(2026, 9, 28, 2, 30); // 8 am where the sample day is
+const thread = (bot, lines) => ({ "GET /v1/botsapp/talk?limit=40&window=1": { session: "s-talk-1", people: [], commands: [], start: true,
+  turns: lines.map(([role, text, minutes, more], i) => ({ id: `t${i}`, role, text, at: EIGHT + minutes * MIN, opens: [], approvals: [], paise: 0, ...(role === "bot" ? { by: bot } : {}), ...more })) } });
+// Every bot a person made wears the same grey face (the server's palette, "made").
+const [SITTER, SPROUT, COACH, DREAMS] = ["Sitter", "Sprout", "Coach", "Dreams"].map((name) => ({ slug: name.toLowerCase(), name, color: "#6E6E6E" }));
+// Few turns each: a thread that overflows would start half hidden under the head.
+const ODD = [
+  { key: "sourdough", id: "bots.talk", api: thread(SITTER, [
+    ["bot", "Morning. Feed Doug: 50 g flour, 50 g water.", 0],
+    ["me", "done. he doubled overnight!!", 4],
+    ["bot", "Look at him go. Day 12, doubled. Noted.", 5],
+    ["me", "is he ready to bake with?", 7],
+    ["bot", "Doubled two days running and smells sour-sweet? Then yes. Bake today.", 8],
+  ]) },
+  { key: "plants", id: "bots.talk", api: thread(SPROUT, [
+    ["bot", "The monstera hasn't had water since Monday.", 0],
+    ["me", "ugh, later", 2],
+    ["bot", "Fine. I'll ask again at 7. The monstera is watching.", 3],
+    ["bot", "It's 7. The monstera is still watching.", 660],
+    ["me", "ok ok. watered", 668],
+  ]) },
+  { key: "rehearsal", id: "bots.talk", api: thread(COACH, [
+    ["me", "be my landlord. I need the heater fixed", 0],
+    ["bot", "Okay. I'm your landlord: “The heater? It worked fine last winter.”", 1],
+    ["me", "It broke Sunday, and the lease says repairs are yours.", 2],
+    ["bot", "“Fine. Someone will come Friday.” Nicely done: calm, and you named the lease.", 3],
+  ]) },
+  { key: "dreams", id: "bots.talk", api: thread(DREAMS, [
+    ["me", "flew over a library again", 0],
+    ["bot", "Saved. Your third flying dream this month.", 1],
+    ["me", "what else keeps showing up?", 3],
+    ["bot", "These come back the most.", 4, { show: { lists: "drawn", blocks: [{ type: "steps", items: [
+      { title: "A library, 5 times", note: "Always at night", state: "now" },
+      { title: "Your old school, 3 times", note: "You're late every time", state: "next" },
+      { title: "A talking dog, once", note: "He gave directions", state: "next" },
+    ] }] } }],
+  ]) },
+];
+
 export const SPECS = [
-  { key: "home", id: "bots.home", lifts: [{ name: "needs", has: ["Round the cart", "Per item"] }, { name: "ask", has: ["Ask any bot"] }] },
+  ...ODD,
+  { key: "activity", id: "bots.activity", fit: true },
   { key: "ask", id: "bots.ask", fit: true, drop: ["project this week", "weekend in"] },
   { key: "plan", id: "bots.plan", variant: "home", api: (a) => ({ [`GET ${A}/plan/day?tz=330&weeks=5`]: a[`GET ${A}/plan/day?tz=330`] }) },
   { key: "job", id: "bots.code.job", fit: true },
@@ -109,7 +150,8 @@ export const SPECS = [
 
 // The window's screens; `from` takes a phone spec's sample data.
 export const DESK_SPECS = [
-  { key: "home", id: "bots.talk", scroll: { to: "Every Friday at 5 pm:", offset: 34 } },
+  ...ODD.map(({ key, id }) => ({ key, id, from: key })),
+  { key: "make", id: "bots.make", from: "make" },
   { key: "keylessbord", id: "bots.keybot" },
   { key: "ask", id: "bots.ask" },
   { key: "xode", id: "bots.code.job" },

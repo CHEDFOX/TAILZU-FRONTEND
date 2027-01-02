@@ -1,6 +1,6 @@
 /**
  * Builds the store art: graded photo + real app screens in a drawn device + serif headline, at each store's exact size.
- *   node compose.mjs [--target ios-69,play,...] [--only 01,02]      -> build/<target>/*.png (export.py makes out/)
+ *   node compose.mjs [--target ios-69,play,...] [--only 01,plants]  -> build/<target>/*.png (export.py makes out/)
  * Design space is 1320 wide; other targets scale it and take their own height.
  */
 import fs from "node:fs";
@@ -31,10 +31,10 @@ for (const name of targets) {
   if (!T) throw new Error(`no target ${name}`);
   const zoom = T.w / (T.design ?? 1320);
   const dir = path.join(OUT, name);
-  fs.mkdirSync(dir, { recursive: true });
+  if (!only) fs.rmSync(dir, { recursive: true, force: true }); // so a renamed shot leaves no old file behind
   const ctx = await browser.newContext({ viewport: { width: T.w, height: T.h }, deviceScaleFactor: 1 });
   for (const shot of shotsFor(name)) {
-    if (only && !only.some((o) => shot.key.startsWith(o))) continue;
+    if (only && !only.some((o) => shot.key.includes(o))) continue;
     const html = page(shot, { ...T, zoom, dw: T.design ?? 1320, dh: Math.round(T.h / zoom) });
     const p = await ctx.newPage();
     const errors = [];
@@ -52,7 +52,9 @@ for (const name of targets) {
       await document.fonts.ready;
       await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
     });
-    await p.screenshot({ path: path.join(dir, `${shot.key}.png`) });
+    const file = path.join(dir, `${shot.key}.png`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    await p.screenshot({ path: file });
     await p.close();
     console.log(errors.length ? `CHECK ${name}/${shot.key}: ${errors.slice(0, 4).join("; ")}` : `ok ${name}/${shot.key}`);
   }

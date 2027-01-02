@@ -3,7 +3,7 @@
 
     python3 grade.py            # fetches the pictures shots.mjs names (Pexels), grades them -> graded/
 """
-import os, re, urllib.request
+import json, os, re, urllib.request
 import numpy as np
 from PIL import Image
 
@@ -27,6 +27,10 @@ TUNE = {
     "17361249": dict(ev=0.05, black=0.05),
     "8037008": dict(ev=0.35, black=0.02),
     "11208032": dict(ev=0.15, black=0.04),
+    "30862315": dict(ev=0.0, black=0.05),
+    "4894418": dict(ev=0.45, black=0.015),
+    "6071653": dict(ev=0.45, black=0.02),
+    "11783256": dict(ev=0.15, black=0.04),
 }
 
 
@@ -49,6 +53,7 @@ def grade(a, ev, black, white, sat):
 def main():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(SRC, exist_ok=True)
+    sizes = {}
     for key in sorted(set(re.findall(r'file: "(\d+)"', open(os.path.join(HERE, "shots.mjs")).read()))):
         f = os.path.join(SRC, f"{key}.jpg")
         if not os.path.exists(f):
@@ -61,7 +66,10 @@ def main():
         a = np.asarray(im, dtype=np.float32) / 255.0
         out = (grade(a, **p) * 255 + 0.5).astype(np.uint8)
         Image.fromarray(out).save(os.path.join(OUT, f"{key}.jpg"), quality=93, subsampling=0)
+        sizes[key] = {"w": im.width, "h": im.height}
         print(key, im.size)
+    with open(os.path.join(OUT, "sizes.json"), "w") as h:
+        json.dump(sizes, h)
     # Film grain tile, laid over the photographs only (never over type or UI).
     rng = np.random.default_rng(7)
     g = np.clip(128 + rng.normal(0, 26, (512, 512)), 0, 255).astype(np.uint8)

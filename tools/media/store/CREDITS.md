@@ -6,17 +6,21 @@ From Pexels, under the [Pexels License](https://www.pexels.com/license/): free f
 
 | Photo | Used in |
 | --- | --- |
-| https://www.pexels.com/photo/40492941/ | hero, feature graphic, Windows and Mac home, box, poster, 16:9 |
-| https://www.pexels.com/photo/6415573/ | Keylessbord |
-| https://www.pexels.com/photo/19807727/ | Ask any bot |
-| https://www.pexels.com/photo/5496463/ | Xode |
-| https://www.pexels.com/photo/3217366/ | Nudj, Activity |
-| https://www.pexels.com/photo/6466385/ | Nomaz |
-| https://www.pexels.com/photo/8037008/ | Notes |
-| https://www.pexels.com/photo/40059814/ | Spaces |
-| https://www.pexels.com/photo/8283485/ | Make a bot |
-| https://www.pexels.com/photo/35626454/ | Your call |
+| https://www.pexels.com/photo/40492941/ | Everything, Handled; feature graphic, box, poster, 16:9 |
+| https://www.pexels.com/photo/19807727/ | Just Say The Word |
+| https://www.pexels.com/photo/6415573/ | Your Voice, Typed |
+| https://www.pexels.com/photo/5496463/ | Code, Shipped |
+| https://www.pexels.com/photo/3217366/ | Your Day, Arranged |
+| https://www.pexels.com/photo/6466385/ | Your Trips, Planned |
+| https://www.pexels.com/photo/8283485/ | A Bot For Anything |
+| https://www.pexels.com/photo/30862315/ | Your Sourdough, Babysat |
+| https://www.pexels.com/photo/11783256/ | Awkward Talks, Rehearsed |
+| https://www.pexels.com/photo/6071653/ | Your Dreams, Filed |
+| https://www.pexels.com/photo/4894418/ | Your Plants, Policed |
+| https://www.pexels.com/photo/8037008/ | Your Meetings, Noted |
+| https://www.pexels.com/photo/40059814/ | Your Family, In Sync |
+| https://www.pexels.com/photo/35626454/ | Always Your Call |
 
 ## Fonts
 
-Instrument Serif, Geist and Geist Mono, SIL Open Font License 1.1 (`fonts/OFL-*.txt`).
+Newsreader and Geist, SIL Open Font License 1.1 (`fonts/OFL-*.txt`).

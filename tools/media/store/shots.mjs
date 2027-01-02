@@ -1,4 +1,4 @@
-/** What each store shot shows. Photo focus (fx, fy) lands at (tx, ty) in the 1320-wide design. */
+/** What each store shot shows and says. A photograph is `width` wide; its point (fx, fy) lands at (tx, ty) in the design. */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,119 +9,117 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const TARGETS = {
   "ios-69": { w: 1320, h: 2868, platform: "ios" },
   "ios-65": { w: 1284, h: 2778, platform: "ios" },
-  "play-feature": { w: 1024, h: 500, design: 2048, platform: "android" },
-  "windows": { w: 3840, h: 2160, design: 1920, platform: "desktop", os: "win", win: { w: 1180, top: 250 }, headline: { top: 56, size: 80, kick: 24, gap: 24 } },
-  "mac": { w: 2880, h: 1800, design: 1440, platform: "desktop", os: "mac", win: { w: 1040, top: 184 }, headline: { top: 40, size: 60, kick: 19, gap: 18 } },
-  "ms-box": { w: 2160, h: 2160, design: 1080, platform: "art" },
-  "ms-poster": { w: 1440, h: 2160, design: 720, platform: "art" },
-  "ms-hero": { w: 3840, h: 2160, design: 1920, platform: "art" },
-  "play": { w: 1080, h: 1920, platform: "android", phone: { sw: 820, top: 765 }, headline: { top: 118, size: 136 } },
+  "play": { w: 1080, h: 1920, platform: "android", phone: { sw: 660, top: 740 }, headline: { top: 226, size: 116 }, dark: [450, 800] },
+  "play-feature": { w: 1024, h: 500, design: 2048, platform: "android", dark: [0, 0] },
+  "windows": { w: 3840, h: 2160, design: 1920, platform: "desktop", os: "win", win: { w: 1180, top: 268 }, headline: { top: 96, size: 88 }, dark: [180, 420] },
+  "mac": { w: 2880, h: 1800, design: 1440, platform: "desktop", os: "mac", win: { w: 930, top: 228 }, headline: { top: 78, size: 72 }, dark: [150, 360] },
+  "ms-box": { w: 2160, h: 2160, design: 1080, platform: "art", dark: [260, 640] },
+  "ms-poster": { w: 1440, h: 2160, design: 720, platform: "art", dark: [230, 640] },
+  "ms-hero": { w: 3840, h: 2160, design: 1920, platform: "art", dark: [0, 360] },
 };
 
-const C = { brand: "#FF6B5B", clay: "#FF9466", moss: "#A6DB72", ochre: "#F7C04A", sea: "#69C6F5", sand: "#E9D3A6", peach: "#FFAE8A", violet: "#C3ACFF", rose: "#FF93A8" };
-const json = (f) => JSON.parse(fs.readFileSync(path.join(HERE, f), "utf8"));
+const PHONE = { sw: 752, top: 900 };
 
-/** A phone shot of one captured screen. */
-const phone = (screen, o = {}) => (T) => {
-  const p = { sw: 944, top: 950, ...(T.phone ?? {}), ...(o[T.platform] ?? {}) };
-  return device({ platform: T.platform, sw: p.sw, top: p.top, accent: o.accent, dw: T.dw, glow: o.glow ?? 0.42,
-    inner: screenImg(`/screens/${T.platform}/${screen}.png`) + homeBar(T.platform) });
+/** One captured screen on a phone, whole, with air around it. */
+const phone = (screen, extra) => (T) => {
+  const p = T.phone ?? PHONE, w = T.platform === "ios" ? 402 : 412;
+  return device({ platform: T.platform, sw: p.sw, top: p.top, dw: T.dw, inner: screenImg(`/screens/${T.platform}/${screen}.png`) + (extra ? extra(w, T.platform) : homeBar(T.platform)) });
 };
 
-/** The chat with the app's own keyboard up. */
-const typing = (o) => (T) => {
-  const p = { sw: 944, top: o.top ?? 950, ...(T.phone ?? {}), ...(o[T.platform] ?? {}) };
-  const w = T.platform === "ios" ? 402 : 412;
-  return device({ platform: T.platform, sw: p.sw, top: p.top, accent: o.accent, dw: T.dw, glow: 0.42,
-    inner: screenImg(`/screens/${T.platform}/chat.png`) + keyboard({ w, bar: homeBar(T.platform) }) });
-};
+// The chat with the app's own keyboard up: it is listening.
+const typing = phone("chat", (w, platform) => keyboard({ w, bar: homeBar(platform) }));
 
-/** A piece of the app lifted off its screen, as a floating card. */
-const card = (src, { x, y, w, r, shadow = true }) => `<img src="${src}" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;border-radius:${r}px;${shadow ? "box-shadow:0 60px 130px rgba(0,0,0,.7),0 20px 50px rgba(0,0,0,.5)" : ""}">`;
-
-const BOTS = [["head-code", "Xode"], ["head-keybot", "Keylessbord"], ["head-tailzu", "X0"], ["head-plan", "Nudj"], ["head-travel", "Nomaz"]];
-const team = (y) => `<div style="position:absolute;left:70px;right:70px;top:${y}px;display:flex;justify-content:space-between">${BOTS.map(([img, name]) => `
-  <div style="width:200px;display:flex;flex-direction:column;align-items:center;gap:26px">
-    <div style="width:158px;height:158px;border-radius:50%;background:#F6F5F2;box-shadow:0 30px 70px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="/assets/${img}.png" style="width:128px;height:128px"></div>
-    <div style="font:500 25px/1 GeistMono;letter-spacing:.14em;text-transform:uppercase;color:#FCFBF8;text-shadow:0 0 14px rgba(0,0,0,.95),0 2px 6px rgba(0,0,0,.9)">${name}</div>
-  </div>`).join("")}</div>`;
-
-const hero = (T) => {
-  const b = (f) => json(`screens/${T.platform}/${f}.json`);
-  const needs = b("home.needs"), ask = b("home.ask");
-  const w = 1120, kn = w / needs.width;
-  const y = T.dh - 1170;
-  return team(y) +
-    card(`/screens/${T.platform}/home.needs.png`, { x: 100, y: y + 330, w, r: needs.radius * kn }) +
-    card(`/screens/${T.platform}/home.ask.png`, { x: 100, y: y + 330 + needs.height * kn + 44, w, r: (ask.height / 2) * (w / ask.width) });
-};
-
+// `playAlt`: a spare on Google Play, which takes 8.
 export const SHOTS = [
-  { key: "01-team", kicker: "X0 Bot", head: "Your team<br>of <em>bots.</em>", accent: C.brand, body: hero, fade: [1750, 2500], floor: 0.9, scrim: 0.8,
-    photo: { file: "40492941", w: 4320, h: 2880, s: 0.94, fx: 0.637, fy: 0.365, tx: 690, ty: 1230 } },
-  { key: "02-keylessbord", kicker: "Keylessbord", head: "Speak it.<br><em>It’s written.</em>", accent: C.clay, body: typing({ accent: C.clay, top: 848, android: { sw: 752, top: 690 } }), play: { photo: { ty: 590 } },
-    photo: { file: "6415573", w: 4320, h: 2880, s: 0.62, fx: 0.585, fy: 0.59, tx: 760, ty: 690 } },
-  { key: "03-ask", kicker: "Ask any bot", head: "Ask once.<br><em>The right bot</em> takes it.", accent: C.brand, body: phone("ask", { accent: C.brand }),
-    photo: { file: "19807727", w: 4469, h: 2880, s: 0.56, fx: 0.47, fy: 0.42, tx: 700, ty: 690 } },
-  { key: "04-xode", kicker: "Xode", head: "Code ships<br><em>when you say yes.</em>", accent: C.moss, body: phone("job", { accent: C.moss }),
-    photo: { file: "5496463", w: 1920, h: 2880, s: 0.72, fx: 0.55, fy: 0.5, tx: 700, ty: 790 } },
-  { key: "05-nudj", kicker: "Nudj", head: "Your day,<br><em>already in order.</em>", accent: C.ochre, body: phone("plan", { accent: C.ochre }), scrim: 0.9,
-    photo: { file: "3217366", w: 4320, h: 2880, s: 0.47, fx: 0.51, fy: 0.75, tx: 520, ty: 850 } },
-  { key: "06-nomaz", kicker: "Nomaz", head: "Every trip,<br><em>sorted.</em>", accent: C.sea, body: phone("travel", { accent: C.sea }), scrim: 0.9, play: { photo: { ty: 640 } },
-    photo: { file: "6466385", w: 3603, h: 2402, s: 0.65, fx: 0.47, fy: 0.47, tx: 660, ty: 790 } },
-  { key: "07-notes", kicker: "Notes", head: "Meetings,<br><em>written up.</em>", accent: C.sand, body: phone("note", { accent: C.sand }),
-    photo: { file: "8037008", w: 4320, h: 2880, s: 0.62, fx: 0.57, fy: 0.6, tx: 700, ty: 760 } },
-  { key: "08-spaces", kicker: "Spaces", head: "Your people,<br><em>in one place.</em>", accent: C.peach, body: phone("spaces", { accent: C.peach }), scrim: 0.72,
-    photo: { file: "40059814", w: 2160, h: 2880, s: 0.64, fx: 0.5, fy: 0.72, tx: 660, ty: 800 } },
-  { key: "09-make", kicker: "Make a bot", head: "One sentence.<br><em>A new bot.</em>", accent: C.violet, body: phone("make", { accent: C.violet }), scrim: 0.84,
-    photo: { file: "8283485", w: 1920, h: 2880, s: 0.72, fx: 0.52, fy: 0.51, tx: 660, ty: 780 } },
-  { key: "10-yes", kicker: "Your call", head: "It asks.<br><em>You decide.</em>", accent: C.brand, body: phone("approve", { accent: C.brand }), scrim: 0.7,
-    photo: { file: "35626454", w: 1920, h: 2880, s: 0.8, fx: 0.5, fy: 0.5, tx: 660, ty: 820 } },
+  { key: "all", head: "Everything,<br>Handled.", body: phone("activity"),
+    photo: { file: "40492941", width: 2900, fx: 0.637, fy: 0.365, tx: 1127, ty: 1346, b: 0.82 } },
+  { key: "ask", head: "Just Say<br>The Word.", body: phone("ask"),
+    photo: { file: "19807727", width: 2100, fx: 0.47, fy: 0.32, tx: 660, ty: 760, b: 0.78 } },
+  { key: "voice", head: "Your Voice,<br>Typed.", body: typing,
+    photo: { file: "6415573", width: 2500, fx: 0.58, fy: 0.58, tx: 1180, ty: 1300, b: 0.8 } },
+  { key: "code", head: "Code,<br>Shipped.", body: phone("job"),
+    photo: { file: "5496463", width: 2000, fx: 0.7, fy: 0.4, tx: 1070, ty: 1760, b: 0.98 } },
+  { key: "day", head: "Your Day,<br>Arranged.", body: phone("plan"),
+    photo: { file: "3217366", width: 2500, fx: 0.49, fy: 0.75, tx: 140, ty: 1600, b: 0.86 } },
+  { key: "trips", head: "Your Trips,<br>Planned.", body: phone("travel"), playAlt: true,
+    photo: { file: "6466385", width: 2300, fx: 0.47, fy: 0.25, tx: 150, ty: 800, b: 0.84 } },
+  { key: "anything", head: "A Bot For<br>Anything.", body: phone("make"), dark: [430, 760],
+    photo: { file: "8283485", width: 1600, fx: 0.57, fy: 0.48, tx: 660, ty: 770, b: 0.95 } },
+  { key: "sourdough", head: "Your Sourdough,<br>Babysat.", body: phone("sourdough"), dark: [470, 800],
+    photo: { file: "30862315", width: 1400, fx: 0.5, fy: 0.19, tx: 660, ty: 640, b: 0.92 } },
+  { key: "rehearsed", head: "Awkward Talks,<br>Rehearsed.", body: phone("rehearsal"), dark: [470, 820],
+    photo: { file: "11783256", width: 1700, fx: 0.6, fy: 0.45, tx: 660, ty: 1000, b: 0.92 } },
+  { key: "dreams", head: "Your Dreams,<br>Filed.", body: phone("dreams"), playAlt: true, dark: [400, 700],
+    photo: { file: "6071653", width: 2400, fx: 0.62, fy: 0.36, tx: 660, ty: 800, b: 1.15 } },
+  // Alternates: swap any of these in.
+  { key: "plants", head: "Your Plants,<br>Policed.", body: phone("plants"), alt: true, dark: [470, 820],
+    photo: { file: "4894418", width: 1900, fx: 0.53, fy: 0.4, tx: 660, ty: 800, b: 1.35 } },
+  { key: "meetings", head: "Your Meetings,<br>Noted.", body: phone("note"), alt: true,
+    photo: { file: "8037008", width: 3000, fx: 0.57, fy: 0.6, tx: 1190, ty: 1300, b: 1 } },
+  { key: "family", head: "Your Family,<br>In Sync.", body: phone("spaces"), alt: true,
+    photo: { file: "40059814", width: 1900, fx: 0.515, fy: 0.56, tx: 660, ty: 1000, b: 0.82 } },
+  { key: "your-call", head: "Always<br>Your Call.", body: phone("approve"), alt: true, dark: [470, 820],
+    photo: { file: "35626454", width: 1700, fx: 0.56, fy: 0.5, tx: 660, ty: 850, b: 0.95 } },
 ];
 
 // Google Play's feature graphic: words left, the night street right.
-const banner = () => `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,4,6,.94) 0,rgba(4,4,6,.82) 38%,rgba(4,4,6,0) 70%)"></div>
-  <div style="position:absolute;left:150px;top:190px">
-    <div style="display:flex;align-items:center;gap:18px;font:500 38px/1 GeistMono;letter-spacing:.3em;text-transform:uppercase;color:${C.brand}"><i style="width:17px;height:17px;border-radius:50%;background:${C.brand};box-shadow:0 0 22px ${C.brand}"></i>X0 Bot</div>
-    <h1 style="margin:44px 0 0;font:400 196px/.98 Instr;letter-spacing:-.012em;color:#FCFBF8">Your team<br>of <em>bots.</em></h1>
-    <div style="display:flex;gap:26px;margin-top:70px">${BOTS.map(([img]) => `<div style="width:112px;height:112px;border-radius:50%;background:#F6F5F2;display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="/assets/${img}.png" style="width:90px;height:90px"></div>`).join("")}</div>
+const banner = () => `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgb(6,6,7) 0,rgba(6,6,7,.93) 40%,rgba(6,6,7,0) 74%)"></div>
+  <div style="position:absolute;left:160px;top:196px;color:#F3F1EC">
+    <div style="display:flex;align-items:center;gap:26px;font:500 54px/1 Headline"><img src="/assets/app-icon.png" style="width:84px;height:84px;border-radius:21px;box-shadow:0 0 0 2px rgba(255,255,255,.16)">X0 Bot</div>
+    <h1 style="margin:84px 0 0;font:500 172px/1.04 Headline;font-variation-settings:'opsz' 72;letter-spacing:-.018em">Everything,<br>Handled.</h1>
   </div>`;
-const FEATURE = { key: "feature-graphic", noHead: true, accent: C.brand, body: banner, fade: [1200, 1300], floor: 0, photo: { file: "40492941", w: 4320, h: 2880, s: 0.56, fx: 0.637, fy: 0.365, tx: 1520, ty: 450 } };
+const FEATURE = { key: "feature-graphic", body: banner, floor: 0.4, photo: { file: "40492941", width: 2300, fx: 0.637, fy: 0.365, tx: 1500, ty: 450, b: 0.95 } };
 
-// Windows and Mac: the subject sits in a side strip, beside the window. Photo numbers are for the 1920 design.
-const desk = (screen, accent) => (T) => deskWindow({ src: `/screens/desktop/${screen}.png`, w: T.win.w, top: T.win.top, os: T.os, accent, dw: T.dw });
+// Windows and Mac: one line of serif over the app's window. Photo numbers are for the 1920 design.
+const desk = (screen) => (T) => deskWindow({ src: `/screens/desktop/${screen}.png`, w: T.win.w, top: T.win.top, os: T.os, dw: T.dw });
 const DESK = [
-  { key: "01-home", kicker: "X0 Bot", head: "Your bots, <em>all in one place.</em>", accent: C.brand, screen: "home",
-    photo: { file: "40492941", w: 4320, h: 2880, s: 0.66, fx: 0.637, fy: 0.365, tx: 1742, ty: 560 } },
-  { key: "02-keylessbord", kicker: "Keylessbord", head: "Speak it. <em>It’s written.</em>", accent: C.clay, screen: "keylessbord",
-    photo: { file: "6415573", w: 4320, h: 2880, s: 0.66, fx: 0.585, fy: 0.59, tx: 1742, ty: 760 } },
-  { key: "03-ask", kicker: "Ask any bot", head: "Ask once. <em>The right bot takes it.</em>", accent: C.brand, screen: "ask",
-    photo: { file: "19807727", w: 4469, h: 2880, s: 0.72, fx: 0.47, fy: 0.42, tx: 196, ty: 560 } },
-  { key: "04-xode", kicker: "Xode", head: "Code ships <em>when you say yes.</em>", accent: C.moss, screen: "xode",
-    photo: { file: "5496463", w: 1920, h: 2880, s: 1.0, fx: 0.86, fy: 0.42, tx: 1740, ty: 520 } },
-  { key: "05-notes", kicker: "Notes", head: "Meetings, <em>written up.</em>", accent: C.sand, screen: "notes",
-    photo: { file: "8037008", w: 4320, h: 2880, s: 0.74, fx: 0.575, fy: 0.62, tx: 1736, ty: 640 } },
-  { key: "06-activity", kicker: "Activity", head: "Everything they did, <em>on record.</em>", accent: C.ochre, screen: "activity",
-    photo: { file: "3217366", w: 4320, h: 2880, s: 0.9, fx: 0.51, fy: 0.72, tx: 196, ty: 700 } },
-].map((d) => ({ ...d, body: desk(d.screen, d.accent), scrimH: 420, scrim: 0.82, floor: 0.6, fade: [820, 1080] }));
-const deskFor = (target) => (target === "windows" ? DESK : DESK.map((d) => ({ ...d, scrimH: 320, fade: [640, 900], photo: { ...d.photo, s: d.photo.s * 0.75, tx: d.photo.tx * 0.75, ty: d.photo.ty * 0.8 } })));
+  { key: "all", head: "Everything, Handled.", body: desk("activity"),
+    photo: { file: "40492941", width: 2900, fx: 0.637, fy: 0.365, tx: 1742, ty: 560, b: 0.8 } },
+  { key: "ask", head: "Just Say The Word.", body: desk("ask"),
+    photo: { file: "19807727", width: 3000, fx: 0.47, fy: 0.42, tx: 200, ty: 600, b: 0.75 } },
+  { key: "voice", head: "Your Voice, Typed.", body: desk("keylessbord"),
+    photo: { file: "6415573", width: 2800, fx: 0.585, fy: 0.59, tx: 1742, ty: 760, b: 0.8 } },
+  { key: "code", head: "Code, Shipped.", body: desk("xode"),
+    photo: { file: "5496463", width: 1920, fx: 0.86, fy: 0.42, tx: 1740, ty: 560, b: 0.78 } },
+  { key: "meetings", head: "Your Meetings, Noted.", body: desk("notes"),
+    photo: { file: "8037008", width: 3200, fx: 0.575, fy: 0.62, tx: 1736, ty: 660, b: 1 } },
+  { key: "anything", head: "A Bot For Anything.", body: desk("make"),
+    photo: { file: "8283485", width: 1920, fx: 0.57, fy: 0.48, tx: 200, ty: 560, b: 0.9 } },
+  { key: "sourdough", head: "Your Sourdough, Babysat.", body: desk("sourdough"),
+    photo: { file: "30862315", width: 1500, fx: 0.5, fy: 0.42, tx: 1700, ty: 640, b: 0.95, free: true } },
+  { key: "rehearsed", head: "Awkward Talks, Rehearsed.", body: desk("rehearsal"),
+    photo: { file: "11783256", width: 1500, fx: 0.6, fy: 0.4, tx: 1660, ty: 560, b: 0.9, free: true } },
+  { key: "dreams", head: "Your Dreams, Filed.", body: desk("dreams"),
+    photo: { file: "6071653", width: 2300, fx: 0.62, fy: 0.36, tx: 1710, ty: 520, b: 1.05, free: true } },
+  { key: "plants", head: "Your Plants, Policed.", body: desk("plants"),
+    photo: { file: "4894418", width: 1920, fx: 0.5, fy: 0.5, tx: 960, ty: 620, b: 1.1 } },
+];
 
 // Microsoft's art: box and poster carry the name; the 16:9 hero must carry no words.
-const faces = (size, gap) => `<div style="display:flex;gap:${gap}px;justify-content:center">${BOTS.map(([img]) => `<div style="width:${size}px;height:${size}px;border-radius:50%;background:#F6F5F2;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="/assets/${img}.png" style="width:${size * 0.8}px;height:${size * 0.8}px"></div>`).join("")}</div>`;
-const named = (top, big, small, bottom) => (T) => `<div style="position:absolute;left:0;right:0;top:${top}px;text-align:center">
-    <h1 style="margin:0;font:400 ${big}px/1 Instr;letter-spacing:-.015em;color:#FCFBF8;text-shadow:0 4px 40px rgba(0,0,0,.6)">X0 <em>Bot</em></h1>
-    <div style="margin-top:${small * 0.75}px;font:500 ${small}px/1 GeistMono;letter-spacing:.3em;text-transform:uppercase;color:#FCFBF8;text-shadow:0 2px 16px rgba(0,0,0,.9)">Your team of bots</div>
-  </div><div style="position:absolute;left:0;right:0;bottom:${bottom}px">${faces(T.dw * 0.11, T.dw * 0.032)}</div>`;
+const named = (top, big, small) => () => `<div style="position:absolute;left:0;right:0;top:${top}px;text-align:center;color:#F3F1EC;font-variation-settings:'opsz' 72">
+    <h1 style="margin:0;font:500 ${big}px/1 Headline;letter-spacing:-.02em">X0 Bot</h1>
+    <p style="margin:${Math.round(small * 0.6)}px 0 0;font:500 ${small}px/1.2 Headline;color:rgba(243,241,236,.86)">Everything, Handled.</p>
+  </div>`;
 const ART = {
-  "ms-box": { key: "box-art-1x1", body: named(76, 210, 26, 70), scrimH: 520, fade: [780, 1080], floor: 0.85,
-    photo: { file: "40492941", w: 4320, h: 2880, s: 0.46, fx: 0.637, fy: 0.365, tx: 590, ty: 640 } },
-  "ms-poster": { key: "poster-2x3", body: named(96, 180, 21, 74), scrimH: 460, fade: [800, 1080], floor: 0.88,
-    photo: { file: "40492941", w: 4320, h: 2880, s: 0.46, fx: 0.637, fy: 0.365, tx: 420, ty: 610 } },
-  "ms-hero": { key: "hero-16x9", body: () => `<div style="position:absolute;left:0;right:0;bottom:84px">${faces(104, 34)}</div>`, scrimH: 0, fade: [780, 1080], floor: 0.75,
-    photo: { file: "40492941", w: 4320, h: 2880, s: 0.5, fx: 0.637, fy: 0.365, tx: 1250, ty: 520 } },
+  "ms-box": { key: "box-art-1x1", body: named(96, 188, 66), floor: 0.8, photo: { file: "40492941", width: 1990, fx: 0.637, fy: 0.365, tx: 590, ty: 660, b: 0.95 } },
+  "ms-poster": { key: "poster-2x3", body: named(116, 162, 58), floor: 0.85, photo: { file: "40492941", width: 1990, fx: 0.637, fy: 0.365, tx: 420, ty: 620, b: 0.95 } },
+  "ms-hero": { key: "hero-16x9", body: () => "", floor: 0.6, photo: { file: "40492941", width: 2160, fx: 0.637, fy: 0.365, tx: 1250, ty: 520, b: 0.95 } },
 };
 
-// Play takes 8; drop the two that say the least there.
-export const shotsFor = (target) => (target === "play-feature" ? [FEATURE] : target === "windows" || target === "mac" ? deskFor(target) : ART[target] ? [{ ...ART[target], noHead: true, accent: C.brand }] : target === "play"
-  ? SHOTS.filter((s) => !/^(07|09)/.test(s.key)).map((s) => (s.play ? { ...s, ...s.play, photo: { ...s.photo, ...s.play.photo } } : s))
-  : SHOTS);
+// grade.py writes the graded pictures' own sizes.
+const sized = (shot) => {
+  const size = JSON.parse(fs.readFileSync(path.join(HERE, "graded/sizes.json"), "utf8"))[shot.photo.file];
+  return { ...shot, photo: { ...shot.photo, ...size, s: shot.photo.width / size.w } };
+};
+// Numbered in the order a store shows them; the spares go to alternates/.
+const numbered = (list) => { let n = 0; return list.map((s) => ({ ...s, key: s.alt ? `alternates/${s.key}` : `${String(++n).padStart(2, "0")}-${s.key}` })); };
+
+// Google Play's canvas is shorter and its phone sits higher, so the pictures move up with it.
+const onPlay = (s) => ({ ...s, alt: s.alt || s.playAlt, dark: s.dark && [s.dark[0] - 20, s.dark[1] - 20], photo: { ...s.photo, ty: s.photo.ty - 170 } });
+const phoneShots = (target) => numbered(target === "play" ? SHOTS.map(onPlay) : SHOTS);
+// The Mac canvas is three quarters of the Windows one.
+const onMac = (d) => ({ ...d, photo: { ...d.photo, width: d.photo.width * 0.78, tx: d.photo.tx * 0.75, ty: d.photo.ty * 0.82 } });
+const deskShots = (target) => numbered(target === "mac" ? DESK.map(onMac) : DESK);
+
+export const shotsFor = (target) => (target === "play-feature" ? [FEATURE] : ART[target] ? [ART[target]]
+  : target === "windows" || target === "mac" ? deskShots(target) : phoneShots(target)).map(sized);

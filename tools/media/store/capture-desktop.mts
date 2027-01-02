@@ -42,6 +42,7 @@ const SCROLL = `(({ to, offset }) => {
 })`;
 
 const browser = await R.launchBrowser();
+const report: Record<string, string> = {}; // each window's words, to check against the store rules
 fs.mkdirSync(OUT, { recursive: true });
 for (const d of DESK_SPECS as any[]) {
   if (only && !only.test(d.key)) continue;
@@ -59,10 +60,14 @@ for (const d of DESK_SPECS as any[]) {
     can: new Set(["BotsKit", ...R.DESKTOP_COMPONENTS]), desk: { pages: true, notes: true },
   }, fakeDeps({ ...fake, api: answers })), SCREEN_SWAP) as any;
   if (spec.state) screen.state = { ...(screen.state ?? {}), ...spec.state };
+  const act = async (page: any) => {
+    if (spec.scroll) { const done = await page.evaluate(`${SCROLL}(${JSON.stringify(spec.scroll)})`); if (done !== "ok") console.log(`CHECK ${d.key}  ${done}`); }
+    report[d.key] = await page.evaluate("document.body.innerText");
+  };
   const r = await R.renderClient(browser, { screenId: spec.id, client: "desktop", params, api: answers, fake, served: screen, out: OUT, base: d.key, compare: false, shot: {
-    width: 1440, height: 900,
-    act: spec.scroll && (async (page: any) => { const done = await page.evaluate(`${SCROLL}(${JSON.stringify(spec.scroll)})`); if (done !== "ok") console.log(`CHECK ${d.key}  ${done}`); }),
+    width: 1440, height: 900, act,
   } });
   console.log(`${r.errors.length || r.misses.length ? "CHECK" : "ok   "} ${d.key}  ${r.errors.join("; ").slice(0, 200)} ${r.misses.join(", ").slice(0, 200)}`);
 }
 await browser.close();
+fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 1));

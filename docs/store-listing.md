@@ -464,24 +464,28 @@ A team of bots for your day: a voice keyboard, plans, trips, notes and more.
 
 ## Screenshots
 
-Made by `tools/media/store` (its README has the commands): the app's real screens over graded photographs, headlines in
-Instrument Serif, each accent in its bot's colour. Files are in `tools/media/store/out/`, RGB without alpha; upload them in
-file-name order: `app-store/iphone-6.9/` (1320 x 2868), `app-store/iphone-6.5/` (1284 x 2778), `google-play/phone/`
-(1080 x 1920), `google-play/feature-graphic.jpg` (1024 x 500) and `mac-app-store/` (2880 x 1800). The Microsoft Store's are
-in `windows/` (TAILZU-DESKTOP `docs/microsoft-store.md`).
+Made by `tools/media/store` (its README has the commands): the app's real screens over graded photographs, white Newsreader
+headlines on black. Files are in `tools/media/store/out/`, RGB without alpha; upload them in file-name order:
+`app-store/iphone-6.9/` (1320 x 2868), `app-store/iphone-6.5/` (1284 x 2778), `google-play/phone/` (1080 x 1920),
+`google-play/feature-graphic.jpg` (1024 x 500) and `mac-app-store/` (2880 x 1800). The Microsoft Store's are in `windows/`
+(TAILZU-DESKTOP `docs/microsoft-store.md`). Each `alternates/` folder holds spares to swap in.
 
-| App Store | Google Play | Headline | What it shows |
-| --- | --- | --- | --- |
-| 1 | 1 | Your team of bots. | The bots, what needs you, and Ask |
-| 2 | 2 | Speak it. It's written. | Keylessbord typing into a chat |
-| 3 | 3 | Ask once. The right bot takes it. | Ask |
-| 4 | 4 | Code ships when you say yes. | A Xode job |
-| 5 | 5 | Your day, already in order. | Nudj's plan |
-| 6 | 6 | Every trip, sorted. | Nomaz |
-| 7 | | Meetings, written up. | A note |
-| 8 | 7 | Your people, in one place. | Spaces |
-| 9 | | One sentence. A new bot. | Make a bot |
-| 10 | 8 | It asks. You decide. | An approval |
+| Headline | What it shows | App Store | Google Play | Mac |
+| --- | --- | --- | --- | --- |
+| Everything, Handled. | Activity | 1 | 1 | 1 |
+| Just Say The Word. | Ask any bot | 2 | 2 | 2 |
+| Your Voice, Typed. | Keylessbord | 3 | 3 | 3 |
+| Code, Shipped. | A Xode job | 4 | 4 | 4 |
+| Your Day, Arranged. | Nudj's plan | 5 | 5 | |
+| Your Trips, Planned. | Nomaz | 6 | spare | |
+| A Bot For Anything. | Make a bot | 7 | 6 | 6 |
+| Your Sourdough, Babysat. | A bot you made | 8 | 7 | 7 |
+| Awkward Talks, Rehearsed. | A bot you made | 9 | 8 | 8 |
+| Your Dreams, Filed. | A bot you made | 10 | spare | 9 |
+| Your Plants, Policed. | A bot you made | spare | spare | 10 |
+| Your Meetings, Noted. | A note | spare | spare | 5 |
+| Your Family, In Sync. | A space | spare | spare | |
+| Always Your Call. | An approval | spare | spare | |
 
 The Apple Watch shots and the App Preview below are the earlier art and were not remade. Bring back only the file you need
 (`git checkout 4b027cb3 -- tools/media/store/watch.mjs`, say): restoring all of `tools/media` would overwrite the new
