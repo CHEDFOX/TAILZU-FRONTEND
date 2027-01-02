@@ -2,6 +2,7 @@
 
 The pictures, films and scripts named here (`tools/media`) are not kept on `main`, which holds only what the app serves. They are in this
 repository's history: `git checkout 4b027cb3 -- tools/media`.
+The screenshots are the exception: they were remade, and are in `tools/media/store` (see [Screenshots](#screenshots)).
 
 Paste-ready text for the App Store and Google Play, for the version that turns the keyboard into a team of bots.
 Every field is in a `text` block; copy the block as it is. The number in each heading is the field's length and its
@@ -463,60 +464,28 @@ A team of bots for your day: a voice keyboard, plans, trips, notes and more.
 
 ## Screenshots
 
-> **THE SCREENSHOTS AND THE FRAMES STILL DRAW THE OLD BOT.** On 13 Nov the app's icon became the dotted Blip
-> (`tools/media/brand/blip-icon/cool`), and `art.mjs` still paints the earlier black bot with the cream eyes from
-> `tools/media/brand/x0-icon` — so re-running `build.mjs` reproduces the old character, it does not fix it. The four
-> **icon files and the Play feature graphic are fixed**: `node tools/media/store/store-icons.mjs` makes them from
-> `app/assets/icon.png` itself, the file the binary ships, so they can never fall behind the app again, and its
-> `play-feature.png` supersedes `build.mjs`'s. Porting `art.mjs` to the Blip is its own job, and until it is done the
-> phone screenshots are the one part of the Play listing that is off-brand. Listing graphics can be replaced at any
-> time, with no new build and no re-review, so this does not hold up an upload.
+Made by `tools/media/store` (its README has the commands): the app's real screens over graded photographs, headlines in
+Instrument Serif, each accent in its bot's colour. Files are in `tools/media/store/out/`, RGB without alpha; upload them in
+file-name order: `app-store/iphone-6.9/` (1320 x 2868), `app-store/iphone-6.5/` (1284 x 2778), `google-play/phone/`
+(1080 x 1920), `google-play/feature-graphic.jpg` (1024 x 500) and `mac-app-store/` (2880 x 1800). The Microsoft Store's are
+in `windows/` (TAILZU-DESKTOP `docs/microsoft-store.md`).
 
-Built by `node tools/media/store/build.mjs` (one command: it renders the app's real screens with the server's own
-builders and the phone's own renderer, then composes every frame). Files are in `tools/media/store/out/`:
-`ios-6.9/` (1320 x 2868), `ios-6.5/` (1284 x 2778), `play-phone/` (1080 x 1920) and `play-feature.png` (1024 x 500),
-all RGB PNG without alpha, sRGB, and `search-mock.png`, the first three as App Store search shows them. Upload them in
-this order. The frames are data (`tools/media/store/frames.mjs`): a new bot's frame is one entry there.
+| App Store | Google Play | Headline | What it shows |
+| --- | --- | --- | --- |
+| 1 | 1 | Your team of bots. | The bots, what needs you, and Ask |
+| 2 | 2 | Speak it. It's written. | Keylessbord typing into a chat |
+| 3 | 3 | Ask once. The right bot takes it. | Ask |
+| 4 | 4 | Code ships when you say yes. | A Xode job |
+| 5 | 5 | Your day, already in order. | Nudj's plan |
+| 6 | 6 | Every trip, sorted. | Nomaz |
+| 7 | | Meetings, written up. | A note |
+| 8 | 7 | Your people, in one place. | Spaces |
+| 9 | | One sentence. A new bot. | Make a bot |
+| 10 | 8 | It asks. You decide. | An approval |
 
-The look is the app's own: white paper, ink and greys, colour only where it is a bot's (Code moss, Keybot clay, Plan
-ochre, Travel sea) and the icon's clay bar. A heavy Geist headline, left aligned, two lines with no full stop, one word
-written by hand with a brush underline in the frame's bot's colour (ink when it is no one bot's). The painted black bot of
-the icon is on every frame.
-
-**The first three are one idea each, and one panorama.** App Store search shows an app's first three portrait
-screenshots side by side, tiny, and Google Play shows its first ones large; so each of the three says one thing in three
-or four words of big type, with one big picture, and one clay bar (the icon's) runs across all three at the same height:
-from it hang the bot, the X0 widget and a phone. After them come the app's screens as white cards: the top of a real
-screen, one part lifted out with an arrow at it, and the bot peeking over the card's edge with a face for the frame.
-
-| # (App Store) | # (Play) | Frame | Headline | What it shows |
-| --- | --- | --- | --- | --- |
-| 1 | 1 | x0 | Your team of bots | The icon's bot hanging from the bar, big; under him the four bots, each in its colour, with what it does |
-| 2 | 2 | widget | Answer in one tap | The X0 widget (large) on a Home Screen, Code bot asking "Round the cart total per item, or once at the end?", an arrow at "Per item". Play: the 4 x 4 Android widget |
-| 3 | 3 | live | Watch them work | A phone on its Lock Screen with Bots at work: "Fixing cart · Code bot · Build, step 3 of 5". Play (no Live Activities there): the app's own job screen, its steps and its question |
-| 4 | | team | Players that make your life easy | Home ("Good evening, Maya"), the bots' tiles lifted out |
-| 5 | 4 | ask | Ask once, and the right bot takes it | Ask, in Hinglish: "Travel bot will take this", every other bot a tap away (kept Indian) |
-| 6 | 5 | keybot | Say it, and Keybot writes it | X0's family chat with the Keybot keyboard up, the Peek-a-bot key listening, "Running late, start without me." written in the box |
-| 7 | 6 | plan | Your day, planned for you | Plan bot, with tomorrow's evening lifted out: when to leave, Dr. Lee, dinner with Mom |
-| 8 | 7 | travel | Your trips, all sorted | Lisbon, 14–16 Nov: the train, and two stays lifted out |
-| 9 | 8 | spaces | Your people, in sync | A family space; "Call Nani, from Mom" lifted out (kept Indian) |
-| 10 | | make | Make a bot of your own | Make a bot, with the one sentence it was made from lifted out |
-
-Out of both sets, still defined in `frames.mjs`: notes (the meetings are noted on the computer), code (the first three
-are Code bot's: its question on the widget, its job at work) and connect (other companies' marks; `off`). The widget, the
-Live Activity and the keyboard are drawn from their own specs by `tools/media/store/surfaces.mjs` (they are drawn by the
-phone itself, not by the screens' renderer); the bot under the bar is the launch's own art, drawn big by the brand's
-`launch.mjs` code (`art.mjs` renderHang). The photographs in `tools/media/store/photos/` belong to the earlier, dark set
-and are not used by this one.
-
-The default set is global: international names and places (Maya, Sofia, Kenji, Amara; Lisbon, Porto). Two frames keep an
-Indian moment on purpose: Ask (a Hinglish request) and Spaces (a family with Nani).
-`node tools/media/store/build.mjs --set india` builds the India set (Aanya, Pune) into `out/india/` for Google Play's
-English (India) and Hindi listings.
-
-The App Store takes ten (its limit), Google Play eight. The feature graphic is the icon's bot hanging from his bar, the
-mark "X0" and one line, "Your team of bots", on white, everything that reads well inside its middle (Play crops its
-edges on some devices).
+The Apple Watch shots and the App Preview below are the earlier art and were not remade. Bring back only the file you need
+(`git checkout 4b027cb3 -- tools/media/store/watch.mjs`, say): restoring all of `tools/media` would overwrite the new
+`out/windows/`.
 
 ### Apple Watch
 

@@ -1,0 +1,45 @@
+--- a/tulmi/scripts/bots-render/render.ts
++++ b/tulmi/scripts/bots-render/render.ts
+@@ -63,7 +63,7 @@
+ const DESKTOP = process.env.BOTS_RENDER_DESKTOP ? path.resolve(process.env.BOTS_RENDER_DESKTOP) : path.resolve(TULMI, "../../TAILZU-DESKTOP");
+ const APP = path.resolve(TULMI, "../../TAILZU-FRONTEND/app");
+ const DEPS = path.join(HERE, ".deps");
+-const DEP_VERSIONS = ["react-native-web@0.21.2", "react-dom@19.2.3", "react@19.2.3", "esbuild@0.25.10"];
++const DEP_VERSIONS = ["react-native-web@0.21.2", "react-dom@19.2.3", "react@19.2.3", "esbuild@0.25.10", "react-native-svg@15.15.4"];
+ export const DEFAULT_DESIGN = process.env.BOTS_DESIGN ?? path.resolve(TULMI, "../../bots-design");
+ 
+ export type Client = "phone" | "desktop";
+@@ -76,7 +76,7 @@
+   console.log("bots-render: installing react-native-web, react-dom and esbuild into scripts/bots-render/.deps (once)…");
+   fs.mkdirSync(DEPS, { recursive: true });
+   fs.writeFileSync(path.join(DEPS, "package.json"), JSON.stringify({ name: "bots-render-deps", private: true, version: "0.0.0" }));
+-  execFileSync("npm", ["install", "--no-audit", "--no-fund", "--prefix", DEPS, ...DEP_VERSIONS], { stdio: "inherit" });
++  execFileSync("npm", ["install", "--no-audit", "--no-fund", "--legacy-peer-deps", "--prefix", DEPS, ...DEP_VERSIONS], { stdio: "inherit" });
+ }
+ 
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+@@ -146,6 +146,7 @@
+         if (a.path === "react-native") return { path: path.join(HERE, "phone/react-native.js") };
+         if (a.path === "react-native-web" && a.importer.endsWith(path.join("phone", "react-native.js"))) return { path: req.resolve("react-native-web") };
+         if (a.path === "react-native" || a.path.startsWith("react-native/")) return { path: req.resolve("react-native-web") };
++        if (a.path.startsWith("@react-native/assets-registry")) return { path: path.join(HERE, "phone/stub.js") };
+         if (own[name]) return { path: own[name] };
+         if (name === "react" || name === "react-dom" || name === "scheduler") return { path: req.resolve(a.path) };
+         if (name === "react-native-web" || name === "react-native-svg" || a.path.startsWith("@app/")) return undefined;
+@@ -320,6 +321,7 @@
+ /** How a render is taken beyond the screen: a taller page, and what to do on it before the shot (type "@" into a field…). */
+ export interface Shot {
+   height?: number;
++  width?: number;
+   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   act?: (page: any) => Promise<void>;
+ }
+@@ -365,7 +367,7 @@
+   const errors: string[] = [];
+   const LOOKS_PATH = looks ? `/v1/bots/looks?v=${looks.v}&f=${looks.f}` : "";
+   // bypassCSP: the window's policy refuses the checks this script runs in the page (it allows its own scripts only).
+-  const page = await browser.newPage({ viewport: { width: 1280, height: shot.height ?? 800 }, deviceScaleFactor: 2, bypassCSP: true, reducedMotion: motion ? "no-preference" : "reduce" });
++  const page = await browser.newPage({ viewport: { width: shot.width ?? 1280, height: shot.height ?? 800 }, deviceScaleFactor: 2, bypassCSP: true, reducedMotion: motion ? "no-preference" : "reduce" });
+   try {
+     page.on("pageerror", (e: Error) => errors.push(e.message));
+     const session = { access_token: "render-check", refresh_token: "render-check", expires_at: 4_102_444_800 };

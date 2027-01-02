@@ -1,0 +1,6 @@
+# Made by the build; only out/ is kept.
+photos/
+graded/
+screens/
+build/
+__pycache__/
